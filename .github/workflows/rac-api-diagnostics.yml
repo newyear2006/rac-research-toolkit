@@ -1,0 +1,180 @@
+name: RAC API Diagnostics
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rac-api-diagnostics
+  cancel-in-progress: false
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Compare HTTP clients and capture responses
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://api.rockarch.org/facets'
+          $ua = 'rac-research-toolkit/0.1.0 (independent research; monthly monitor)'
+          $dir = Join-Path $env:GITHUB_WORKSPACE 'rac-api-diagnostics'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $results = [System.Collections.Generic.List[object]]::new()
+          $stopReason = $null
+
+          function Save-Headers($Headers, [string]$Path) {
+              $lines = foreach ($h in $Headers.GetEnumerator()) {
+                  if ([string]$h.Key -match '^(Set-Cookie2?|Cookie|Authorization|Proxy-Authorization)$') { continue }
+                  '{0}: {1}' -f $h.Key, ($h.Value -join ', ')
+              }
+              @($lines) | Set-Content -LiteralPath $Path -Encoding utf8
+          }
+
+          function Add-Result([string]$Name, $Status, [string]$Protocol, [string]$ErrorText) {
+              $bodyPath = Join-Path $dir "$Name.body.txt"
+              $headerPath = Join-Path $dir "$Name.headers.txt"
+              $contentType = $null
+              $retryAfter = $null
+              if (Test-Path -LiteralPath $headerPath) {
+                  $headerText = Get-Content -LiteralPath $headerPath -Raw
+                  if ($headerText -match '(?im)^Content-Type:\s*([^\r\n]+)') { $contentType = $Matches[1].Trim() }
+                  if ($headerText -match '(?im)^Retry-After:\s*([^\r\n]+)') { $retryAfter = $Matches[1].Trim() }
+              }
+              $online = $null
+              $valid = $false
+              $bytes = $null
+              $body = ''
+              if (Test-Path -LiteralPath $bodyPath) {
+                  $bytes = (Get-Item -LiteralPath $bodyPath).Length
+                  $body = Get-Content -LiteralPath $bodyPath -Raw
+                  if ($Status -eq 200) {
+                      try {
+                          $j = ConvertFrom-Json -InputObject $body -AsHashtable -ErrorAction Stop
+                          $n = $j.online.doc_count
+                          if (($n -is [int] -or $n -is [long]) -and $n -ge 0) {
+                              $online = $n
+                              $valid = $true
+                          }
+                      } catch { }
+                  }
+              }
+              $results.Add([ordered]@{
+                  test = $Name; url = $url; observed_utc = [DateTimeOffset]::UtcNow.ToString('o')
+                  http_status = $Status; http_version = $Protocol; content_type = $contentType
+                  bytes = $bytes; valid_facets_json = $valid; online_doc_count = $online
+                  retry_after = $retryAfter; error = $ErrorText
+              })
+              # Do not print untrusted response bodies in Actions logs.
+              Write-Host "$Name : HTTP $Status ; valid facets JSON = $valid"
+              if ($Status -eq 429 -or $retryAfter) { $script:stopReason = 'Rate limit or Retry-After received.' }
+              elseif ($Status -in @(401, 451)) { $script:stopReason = "HTTP $Status indicates an access restriction." }
+              elseif ($Status -eq 403 -and $body -match '(?i)request\s+(?:was\s+|has\s+been\s+)?blocked|access\s+denied|accessdenied|ip\s+(?:address\s+)?(?:is\s+)?blocked|not authorized|captcha|security policy|explicit deny') {
+                  $script:stopReason = 'Response indicates an explicit access/security restriction; no further RAC requests.'
+              }
+          }
+
+          $envInfo = [ordered]@{
+              utc = [DateTimeOffset]::UtcNow.ToString('o')
+              runner_os = $env:RUNNER_OS; runner_arch = $env:RUNNER_ARCH
+              runner_image = $env:ImageOS; runner_image_version = $env:ImageVersion
+              powershell = $PSVersionTable.PSVersion.ToString()
+              dotnet = [System.Runtime.InteropServices.RuntimeInformation]::FrameworkDescription
+              curl = @(curl --version)
+              monitor_user_agent = $ua
+              monitor_accept = 'application/json'
+              redirects = 'disabled'; retries = 0
+              proxy_environment_present = @('HTTP_PROXY','HTTPS_PROXY','ALL_PROXY','NO_PROXY' | Where-Object { [Environment]::GetEnvironmentVariable($_) })
+          }
+          try { $envInfo['dns_addresses'] = @([System.Net.Dns]::GetHostAddresses('api.rockarch.org') | ForEach-Object IPAddressToString) }
+          catch { $envInfo['dns_error'] = $_.Exception.Message }
+          $envInfo | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $dir 'environment.json') -Encoding utf8
+
+          # Test 1: reproduce the existing monitor's HttpClient configuration.
+          $name = '01-monitor-httpclient'
+          $status = $null; $protocol = ''; $err = ''; $response = $null
+          $handler = [System.Net.Http.HttpClientHandler]::new()
+          $handler.AllowAutoRedirect = $false
+          $client = [System.Net.Http.HttpClient]::new($handler)
+          $client.Timeout = [TimeSpan]::FromSeconds(60)
+          $client.DefaultRequestHeaders.UserAgent.ParseAdd($ua)
+          $client.DefaultRequestHeaders.Accept.ParseAdd('application/json')
+          try {
+              $response = $client.GetAsync($url).GetAwaiter().GetResult()
+              $status = [int]$response.StatusCode
+              $protocol = $response.Version.ToString()
+              $headers = [ordered]@{}
+              foreach ($h in $response.Headers) { $headers[$h.Key] = $h.Value }
+              foreach ($h in $response.Content.Headers) { $headers[$h.Key] = $h.Value }
+              Save-Headers $headers (Join-Path $dir "$name.headers.txt")
+              $response.Content.ReadAsStringAsync().GetAwaiter().GetResult() | Set-Content -LiteralPath (Join-Path $dir "$name.body.txt") -Encoding utf8 -NoNewline
+          } catch { $err = $_.Exception.Message }
+          finally { if ($null -ne $response) { $response.Dispose() }; $client.Dispose() }
+          Add-Result $name $status $protocol $err
+
+          # Test 2: standard PowerShell client, without a custom User-Agent.
+          if (-not $stopReason) {
+              Start-Sleep -Seconds 10
+              $name = '02-powershell-default'
+              $status = $null; $protocol = ''; $err = ''
+              try {
+                  $r = Invoke-WebRequest -Uri $url -Method Get -SkipHttpErrorCheck -MaximumRedirection 0 -MaximumRetryCount 0 -TimeoutSec 60
+                  $status = [int]$r.StatusCode
+                  $protocol = $r.BaseResponse.Version.ToString()
+                  Save-Headers $r.Headers (Join-Path $dir "$name.headers.txt")
+                  $r.Content | Set-Content -LiteralPath (Join-Path $dir "$name.body.txt") -Encoding utf8 -NoNewline
+              } catch {
+                  $err = $_.Exception.Message
+                  if ($null -ne $_.Exception.Response -and $null -ne $_.Exception.Response.StatusCode) { $status = [int]$_.Exception.Response.StatusCode }
+              }
+              Add-Result $name $status $protocol $err
+          }
+
+          # Test 3: independent curl transport, same declared UA and Accept as monitor.
+          if (-not $stopReason) {
+              Start-Sleep -Seconds 10
+              $name = '03-curl-monitor-headers'
+              $status = $null; $protocol = ''; $err = ''
+              $headerPath = Join-Path $dir "$name.headers.txt"
+              $bodyPath = Join-Path $dir "$name.body.txt"
+              $errPath = Join-Path $dir "$name.curl-stderr.txt"
+              try {
+                  $raw = & curl --disable --silent --show-error --http1.1 --connect-timeout 15 --max-time 60 --max-redirs 0 --retry 0 --user-agent $ua --header 'Accept: application/json' --dump-header $headerPath --output $bodyPath --write-out '%{json}' $url 2> $errPath
+                  $exitCode = $LASTEXITCODE
+                  if ($exitCode -ne 0) { $err = "curl exit code $exitCode" }
+                  $m = ($raw -join "`n") | ConvertFrom-Json -ErrorAction Stop
+                  if ([int]$m.http_code -gt 0) { $status = [int]$m.http_code }
+                  $protocol = [string]$m.http_version
+                  [ordered]@{exit_code=$exitCode; remote_ip=$m.remote_ip; http_version=$m.http_version; time_total=$m.time_total; ssl_verify_result=$m.ssl_verify_result} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $dir "$name.transport.json") -Encoding utf8
+              } catch { $err = "$err $($_.Exception.Message)".Trim() }
+              finally {
+                  if (Test-Path -LiteralPath $headerPath) {
+                      @(Get-Content -LiteralPath $headerPath | Where-Object { $_ -notmatch '^(?i:Set-Cookie2?|Cookie|Authorization|Proxy-Authorization):' }) | Set-Content -LiteralPath $headerPath -Encoding utf8
+                  }
+              }
+              Add-Result $name $status $protocol $err
+          }
+
+          $out = [ordered]@{completed_utc=[DateTimeOffset]::UtcNow.ToString('o'); stop_reason=$stopReason; tests=$results.ToArray()}
+          $out | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath (Join-Path $dir 'results.json') -Encoding utf8
+          $summary = @('# RAC API diagnostics', '', 'HTTP 403 is recorded as a diagnostic result, not a workflow error.', '', '| Test | HTTP | Valid facets JSON | Online count |', '|---|---:|---|---:|')
+          foreach ($x in $results) {
+              $code = if ($null -eq $x.http_status) { 'No response' } else { $x.http_status }
+              $count = if ($null -eq $x.online_doc_count) { '-' } else { $x.online_doc_count }
+              $summary += "| $($x.test) | $code | $($x.valid_facets_json) | $count |"
+          }
+          if ($stopReason) { $summary += @('', "Stopped early: $stopReason") }
+          $summary += @('', 'See the artifact for response headers, bodies and environment details. Review before sharing.')
+          $summary | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rac-api-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: rac-api-diagnostics/
+          if-no-files-found: warn
+          retention-days: 7
