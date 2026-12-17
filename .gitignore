@@ -1,0 +1,5 @@
+.monitor-work/
+data/latest.*.tmp
+__pycache__/
+*.pdf
+*.epub

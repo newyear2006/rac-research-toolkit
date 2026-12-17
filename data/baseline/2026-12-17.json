@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "toolkit_version": null,
+  "source": "manual_transcription",
+  "run_id": "2026-12-17_manual_baseline",
+  "started_utc": "2026-12-17 (facets time not recorded)",
+  "finished_utc": "2026-12-17T15:54:36.9135985Z",
+  "code_commit": null,
+  "previous_run_id": null,
+  "facets": {
+    "online_records": 23902,
+    "format": {
+      "documents": 675413,
+      "photographs": 33360,
+      "moving image": 5230,
+      "audio": 4257
+    },
+    "format_assignments": 718260,
+    "min_date": 1004,
+    "max_date": 2974
+  },
+  "collections": [
+    {
+      "id": "iqYdKDR7vDiPyXDWrD9R9C",
+      "name": "RG 12 - Officers' Diaries",
+      "total": 3092,
+      "total_hits": 3092,
+      "objects": 2773,
+      "collections": 319,
+      "online_objects": 1980,
+      "offline_objects": 793,
+      "online_collections": 0,
+      "online_descendants": 1980,
+      "online_quote_percent": 71.4028128380815,
+      "consistency_passed": true,
+      "observed_utc": "2026-12-17T15:54:05.2334226Z"
+    },
+    {
+      "id": "PLKRUEwmSxoyJhnPuDtj28",
+      "name": "Cox and Reece Investigations, 1952-1954",
+      "total": 1289,
+      "total_hits": 1289,
+      "objects": 1283,
+      "collections": 6,
+      "online_objects": 2,
+      "offline_objects": 1281,
+      "online_collections": 0,
+      "online_descendants": 2,
+      "online_quote_percent": 0.1558846453624318,
+      "consistency_passed": true,
+      "observed_utc": "2026-12-17T15:54:15.7602634Z"
+    },
+    {
+      "id": "JFbFudGLtoTnc2YhTiTPtt",
+      "name": "RG 16 - Minutes, Officers' Actions and Annual Reports",
+      "total": 380,
+      "total_hits": 380,
+      "objects": 365,
+      "collections": 15,
+      "online_objects": 0,
+      "offline_objects": 365,
+      "online_collections": 0,
+      "online_descendants": 0,
+      "online_quote_percent": 0.0,
+      "consistency_passed": true,
+      "observed_utc": "2026-12-17T15:54:25.9830024Z"
+    },
+    {
+      "id": "evWGvn4x3pcncmFBPmGxnS",
+      "name": "RG 3 - Administration, Program and Policy",
+      "total": 3234,
+      "total_hits": 3234,
+      "objects": 3136,
+      "collections": 98,
+      "online_objects": 74,
+      "offline_objects": 3062,
+      "online_collections": 0,
+      "online_descendants": 74,
+      "online_quote_percent": 2.3596938775510203,
+      "consistency_passed": true,
+      "observed_utc": "2026-12-17T15:54:36.9135985Z"
+    }
+  ],
+  "compared_collection_ids": [],
+  "provenance": "Manually transcribed from researcher-provided PowerShell console outputs on 2026-12-17. Raw API response files are not included. Facet observation time is unknown; collection timestamps are recorded individually."
+}

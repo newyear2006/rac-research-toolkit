@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "request_delay_seconds": 5,
+  "timeout_seconds": 180,
+  "max_attempts": 3,
+  "max_retry_wait_seconds": 120,
+  "collections": [
+    {"id": "iqYdKDR7vDiPyXDWrD9R9C", "name": "RG 12 - Officers' Diaries"},
+    {"id": "PLKRUEwmSxoyJhnPuDtj28", "name": "Cox and Reece Investigations, 1952-1954"},
+    {"id": "JFbFudGLtoTnc2YhTiTPtt", "name": "RG 16 - Minutes, Officers' Actions and Annual Reports"},
+    {"id": "evWGvn4x3pcncmFBPmGxnS", "name": "RG 3 - Administration, Program and Policy"}
+  ]
+}

@@ -1,0 +1,42 @@
+# Measurement methodology — version 0.1.0
+
+## Scope and reproducibility
+
+This monitor measures the publicly exposed catalogue, not the physical holdings or internal preservation systems. It uses the official, unauthenticated GET API. Every successful run records UTC start/end times, per-request times and statuses, SHA-256 of stored response bytes, configuration, source Git commit (where available), normalized summary and dated report. Exact JSON response bodies are stored without reserialization. A run is sequential, not a transactional point-in-time snapshot of RAC; the index may change between requests. The local SHA-256 identifies the captured response, not an independently authenticated statement by RAC.
+
+## Global metrics
+
+`GET https://api.rockarch.org/facets` — `online.doc_count` is the aggregation of index records with `online=true`. It is not a PDF, page or unique digital object count. The ordinary paginated endpoint's `count=10000` is not used as a global total. `format` buckets are media assignments, may overlap and may not cover all records. Their sum is not a denominator for a global online-coverage ratio. A bucket that is absent is not treated as zero. Creator and subject are nested top-bucket aggregations; raw returned buckets are stored, not extrapolated. `min_date.value` and `max_date.value` are recorded as returned; no historical date interpretation is applied.
+
+## Collection metrics
+
+`GET https://api.rockarch.org/collections/{id}/minimap` without query filters. A valid response has `total == total_hits == hits.length`, unique case-sensitive URIs, recognizable `/objects/` or `/collections/` paths, string titles and Boolean online status. Object coverage = 100 × online objects / objects. It is undefined when no objects exist; collections never enter that denominator. Online collections are counted separately. Unknown types/statuses or inconsistent counts cause failure, not silently imputed values. A successful check establishes internal response consistency, not independent index completeness. The root collection itself is not counted. Nested scopes may overlap; the recurring reports do not sum scopes. An object marked offline may still exist digitally elsewhere or be accessible on site.
+
+## Changes
+
+The most recent successful observation is the reference for comparison (or the manually transcribed baseline for the first run). Changes in aggregate counts are reported absolutely and relatively; zero previous values yield undefined relative change, and coverage differences are percentage points. Newly configured scopes lack a previous comparison. The first run cannot identify changed records because the baseline lacks raw Minimap responses. Subsequent comparisons match exact URI strings within the same configured scope, independent of result order.
+
+| Event | Interpretation |
+|---|---|
+| `NEW_IN_SCOPE` | URI absent from previous scope, present now; not necessarily new to RAC. |
+| `MISSING_FROM_SCOPE` | URI absent now; not proof of deletion. |
+| `BECAME_ONLINE` | Existing URI changed from false to true. |
+| `NO_LONGER_ONLINE` | Existing URI changed from true to false. |
+| `TITLE_CHANGED` | Exact Minimap title string changed. |
+
+Changes include collections as well as objects and may overlap across monitored scopes. Changes in index position alone are not events. These observations are not evidence of digitization dates, motives or takedowns. The Minimap does not expose all metadata fields or file versions. The monitor therefore makes no claims about changes to full descriptions, PDFs, OCR or physical holdings. The global count may change without any changes in monitored scopes.
+
+## Request policy
+
+Use only public documented endpoints. One request at a time; a delay before each attempt. Temporary HTTP 408/429/500/502/503/504 and transport failures may be retried with exponential backoff; honor Retry-After or stop when the configured wait budget would be exceeded. Other HTTP failures, parse errors and schema failures stop the run. No retry loop to bypass access restrictions. No PDF downloads. Respect RAC access conditions and rights, and revise the frequency if the service requests it.
+
+## Sources
+
+- [RAC API guide](https://docs.rockarch.org/argo-docs/use-api/)
+- [Argo implementation (FacetView and CollectionViewSet)](https://github.com/RockefellerArchiveCenter/argo/blob/base/api_formatter/views.py)
+- [RAC takedown policy](https://docs.rockarch.org/takedown-policy/)
+- [GitHub schedule and workflow_dispatch](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
+- [GitHub token permissions](https://docs.github.com/en/actions/concepts/security/github_token)
+- [Manual baseline](../reports/2026/2026-12-17_RAC_Monitor_baseline.md)
+
+The linked implementation may evolve; the monitor deliberately fails on incompatible response structures. The 2026-12-17 baseline is a transcription of supplied console output, not raw data. All later observations should be clearly distinguished from it.

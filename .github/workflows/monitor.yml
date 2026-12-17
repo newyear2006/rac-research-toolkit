@@ -1,0 +1,49 @@
+name: RAC Archive Monitor
+on:
+  schedule:
+    - cron: '23 4 1 * *'  # 04:23 UTC on the first day of each month
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: rac-monitor-default-branch
+  cancel-in-progress: false
+jobs:
+  monitor:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out default branch
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Run offline self-tests
+        shell: pwsh
+        run: ./tests/Test-Monitor.ps1
+      - name: Collect and build report
+        shell: pwsh
+        run: ./scripts/Update-Monitor.ps1
+      - name: Commit and push successful observation
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- reports data/snapshots data/latest.json
+          if git diff --cached --quiet; then
+            echo 'No changes to commit.'
+            exit 0
+          fi
+          git commit -m "RAC monitor: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git push origin HEAD
+      - name: Preserve failed-run diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rac-monitor-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            .monitor-work/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
