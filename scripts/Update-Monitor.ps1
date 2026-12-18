@@ -6,11 +6,16 @@ $ErrorActionPreference='Stop'
 $Root = [IO.Path]::GetFullPath($Root)
 Import-Module (Join-Path $PSScriptRoot 'RacApi.psm1') -Force
 . (Join-Path $PSScriptRoot 'New-Report.ps1')
+. (Join-Path $PSScriptRoot 'Extended-Monitor.ps1')
 $config=Get-RacJson (Join-Path $Root 'config/monitor.json')
 if ($config.schema_version -ne 1 -or $config.request_delay_seconds -lt 1 -or $config.timeout_seconds -lt 1 -or $config.max_attempts -lt 1 -or $config.max_attempts -gt 5 -or $config.max_retry_wait_seconds -lt 10) { throw 'Invalid monitor configuration.' }
 $ids=[System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 foreach ($c in $config.collections) {
     if ($c.id -cnotmatch '^[A-Za-z0-9]+$' -or [string]::IsNullOrWhiteSpace($c.name) -or -not $ids.Add($c.id)) { throw 'Invalid or duplicate collection configuration.' }
+}
+if (-not $ids.Contains('iqYdKDR7vDiPyXDWrD9R9C')) { throw 'RG12 is required in collections for the online-filter control.' }
+foreach ($s in $config.online_scopes) {
+    if ($s.id -cnotmatch '^[A-Za-z0-9]+$' -or [string]::IsNullOrWhiteSpace($s.name) -or -not $ids.Add($s.id)) { throw 'Invalid or duplicate online scope configuration.' }
 }
 $started=[DateTimeOffset]::UtcNow
 $runId=$started.ToString('yyyy-MM-dd_HHmmssfff')+'_UTC'
@@ -49,6 +54,7 @@ try {
             $compared.Add($c.id)
         }
     }
+    $extended=Get-RacExtendedObservation $config $stage $log $dataDir $previous
     $commit='not available'
     if (Get-Command git -ErrorAction SilentlyContinue) {
         $revision=& git -C $Root rev-parse HEAD 2>$null
@@ -57,7 +63,7 @@ try {
     if ($commit -eq 'not available' -and $env:GITHUB_SHA) { $commit=$env:GITHUB_SHA }
     $priorId=$null
     if ($null -ne $previous) { $priorId=$previous.run_id }
-    $summary=[ordered]@{schema_version=1;toolkit_version='0.1.1';source='automated_api';run_id=$runId;started_utc=$started.ToString('o');finished_utc=[DateTimeOffset]::UtcNow.ToString('o');code_commit=$commit;previous_run_id=$priorId;facets=$facets;collections=$collections.ToArray();compared_collection_ids=$compared.ToArray()}
+    $summary=[ordered]@{schema_version=1;toolkit_version='0.2.0';source='automated_api';run_id=$runId;started_utc=$started.ToString('o');finished_utc=[DateTimeOffset]::UtcNow.ToString('o');code_commit=$commit;previous_run_id=$priorId;facets=$facets;collections=$collections.ToArray();compared_collection_ids=$compared.ToArray();extended=$extended}
     Write-RacJson $summary (Join-Path $stage 'summary.json')
     Write-RacJson ($events.ToArray()) (Join-Path $stage 'changes.json')
     New-RacReport -Current $summary -Previous $previous -Events ($events.ToArray()) -Path (Join-Path $stage $reportName)

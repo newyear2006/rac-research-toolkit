@@ -1,4 +1,4 @@
-# Measurement methodology — version 0.1.1
+# Measurement methodology — version 0.2.0
 
 ## Scope and reproducibility
 
@@ -28,7 +28,7 @@ Changes include collections as well as objects and may overlap across monitored 
 
 ## Request policy
 
-Use only public documented endpoints. Version 0.1.1 uses `Invoke-WebRequest` with standard headers, no custom identity headers, no redirects and no built-in retries. HTTP 403 stops immediately; no alternative client is tried. Non-200 responses normally produce a bounded diagnostic preview and allowlisted response headers. A malformed Retry-After on a retryable response stops the run. The configured timeout applies to connection and individual read operations, not a total response deadline. One request at a time; a delay before each attempt. Temporary HTTP 408/429/500/502/503/504 and transport failures may be retried with exponential backoff; honor Retry-After or stop when the configured wait budget would be exceeded. Other HTTP failures, parse errors and schema failures stop the run. No retry loop to bypass access restrictions. No PDF downloads. Respect RAC access conditions and rights, and revise the frequency if the service requests it.
+Use only public documented endpoints. Version 0.2.0 retains `Invoke-WebRequest` with standard headers, no custom identity headers, no redirects and no built-in retries. HTTP 403 stops immediately; no alternative client is tried. Non-200 responses normally produce a bounded diagnostic preview and allowlisted response headers. A malformed Retry-After on a retryable response stops the run. The configured timeout applies to connection and individual read operations, not a total response deadline. One request at a time; a delay before each attempt. Temporary HTTP 408/429/500/502/503/504 and transport failures may be retried with exponential backoff; honor Retry-After or stop when the configured wait budget would be exceeded. Other HTTP failures, parse errors and schema failures stop the run. No retry loop to bypass access restrictions. No PDF downloads. Respect RAC access conditions and rights, and revise the frequency if the service requests it.
 
 ## Sources
 
@@ -40,3 +40,19 @@ Use only public documented endpoints. Version 0.1.1 uses `Invoke-WebRequest` wit
 - [Manual baseline](../reports/2026/2026-12-17_RAC_Monitor_baseline.md)
 
 The linked implementation may evolve; the monitor deliberately fails on incompatible response structures. The 2026-12-17 baseline is a transcription of supplied console output, not raw data. All later observations should be clearly distinguished from it.
+
+## Extended statistics (v0.2.0)
+
+The six `objects?limit=1` queries return ordinary paginated counts. A result at or above 10,000 is a potentially capped lower-bound observation, not an exact total; deltas are not calculated if either count is potentially capped. Counts below that threshold are reported values, not independently verified totals. The four `genre` filters are not assumed to be mutually exclusive or exhaustive.
+
+For configured `online_scopes`, `/collections/{id}/minimap?online=true` reports all descendants (`total`) and returned online descendants (`total_hits`). Require `hits.length == total_hits <= total`, unique case-sensitive recognized URIs, string titles and Boolean true online values. The control compares both counts and the online URI sets of the filtered and full RG 12 responses during the same run. A mismatch may be caused by live index changes and aborts publication. For large filtered scopes, the online share is online descendants / all descendants; the number of offline archival objects and the object-only denominator are unknown. Nested scopes must not be added. No inference of total unique records, PDFs, digitization dates or physical holdings is made.
+
+Filtered scope events are kept separately in `online_scope_changes.json`:
+
+| Event | Interpretation |
+|---|---|
+| `ENTERED_ONLINE_SET` | URI present in the current filtered response, absent in the previous one. |
+| `LEFT_ONLINE_SET` | URI absent from the current filtered response, present in the previous one. |
+| `ONLINE_TITLE_CHANGED` | Title changed for an URI present in both filtered responses. |
+
+Membership alone does not distinguish an online-status change, addition/removal of a catalogue record, scope move, or other index change. Do not equate absence with deletion or entry with new digitization. Comparisons are against the immediately preceding successful production run; scopes without a comparable prior snapshot are excluded. The first v0.2.0 production run has no prior production filtered inventory. Preview artifacts are intentionally not silently imported. The schema remains additive and older v0.1.1 summaries continue to provide full-scope and global comparisons.

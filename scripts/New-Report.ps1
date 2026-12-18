@@ -94,6 +94,61 @@ function New-RacReport {
     $lines.Add('All included Minimaps passed the returned-count, unique-URI, type and Boolean online-status checks. This is not an independent completeness guarantee.')
     $lines.Add('Coverage = online objects / all objects; collections excluded. Scopes may overlap, so their counts are not added.')
     $lines.Add('')
+    if ($Current.Contains('extended')) {
+        $ex=$Current.extended
+        $priorEx=$null
+        if ($null -ne $Previous -and $Previous.Contains('extended')) { $priorEx=$Previous.extended }
+        $lines.Add('## Extended archive statistics')
+        $lines.Add('')
+        $lines.Add('RG12 filtered/unfiltered online URI control: passed.')
+        $lines.Add('')
+        $lines.Add('| Object-list measurement | Current | Previous | Absolute change |')
+        $lines.Add('|---|---:|---:|---:|')
+        foreach ($row in $ex.counts) {
+            $oldRow=$null
+            if ($null -ne $priorEx) { $oldRow=@($priorEx.counts | Where-Object { $_.name -ceq $row.name }) | Select-Object -First 1 }
+            $now=Fmt $row.count; $before='n/a'; $change='n/a'
+            if ($row.status -eq 'potentially_capped') { $now='≥ '+$now+' (potentially capped)' }
+            if ($null -ne $oldRow) {
+                $before=Fmt $oldRow.count
+                if ($oldRow.status -eq 'potentially_capped') { $before='≥ '+$before+' (potentially capped)' }
+                if ($row.status -eq 'reported_below_threshold' -and $oldRow.status -eq 'reported_below_threshold') { $change=Delta $row.count $oldRow.count }
+            }
+            $lines.Add("| $(Cell $row.name) | $now | $before | $change |")
+        }
+        $lines.Add('')
+        $lines.Add('Object-list values at or above 10,000 may be capped. Values below the threshold are reported API counts, not independently verified totals. Media categories may overlap or omit records; no unique total is inferred.')
+        $lines.Add('')
+        $lines.Add('### Large collection scopes (online filter)')
+        $lines.Add('')
+        $lines.Add('| Scope | All descendants | Online descendants | Online objects | Online collections | Online share of descendants | Change (all descendants) | Change (online objects) |')
+        $lines.Add('|---|---:|---:|---:|---:|---:|---:|---:|')
+        foreach ($s in $ex.scopes) {
+            $oldScope=$null; $prevTotal=$null; $prevOnline=$null
+            if ($null -ne $priorEx) { $oldScope=@($priorEx.scopes | Where-Object {$_.id -ceq $s.id}) | Select-Object -First 1 }
+            if ($null -ne $oldScope) { $prevTotal=$oldScope.total_descendants; $prevOnline=$oldScope.online_objects }
+            $share=if ($null -eq $s.descendant_online_percent) {'n/a'} else {(Fmt $s.descendant_online_percent 'N4')+'%'}
+            $label='['+(Cell $s.name)+'](https://dimes.rockarch.org/collections/'+$s.id+')'
+            $lines.Add("| $label | $(Fmt $s.total_descendants) | $(Fmt $s.online_descendants) | $(Fmt $s.online_objects) | $(Fmt $s.online_collections) | $share | $(Delta $s.total_descendants $prevTotal) | $(Delta $s.online_objects $prevOnline) |")
+        }
+        $lines.Add('')
+        $lines.Add('Denominators include all descendants, not just archival objects. Scopes may overlap. The online filter does not return offline records; its totals and URI sets are checked for internal consistency. No global unique-object coverage ratio is inferred.')
+        $lines.Add('')
+        $lines.Add('### Changes in filtered online sets')
+        $lines.Add('')
+        if (@($ex.compared_scope_ids).Count -eq 0) {
+            $lines.Add('First production observation for these filtered scopes; no comparable previous online inventory. Preview artifacts are not part of this time series.')
+        } else {
+            $lines.Add('Compared scopes: '+($ex.compared_scope_ids -join ', ')+'.')
+            $lines.Add('')
+            $lines.Add('| Event | Count |')
+            $lines.Add('|---|---:|')
+            foreach ($kind in @('ENTERED_ONLINE_SET','LEFT_ONLINE_SET','ONLINE_TITLE_CHANGED')) { $lines.Add("| $kind | $(Fmt $ex.event_counts[$kind]) |") }
+            $lines.Add('')
+            $lines.Add('[Full online-set event list](../../data/snapshots/'+$Current.run_id+'/online_scope_changes.json). Membership changes do not distinguish digitization, status change, new records, reclassification or deletion.')
+        }
+        $lines.Add('')
+    }
     $lines.Add('## Observed changes in Minimap records')
     $lines.Add('')
     if (@($Current.compared_collection_ids).Count -eq 0) {

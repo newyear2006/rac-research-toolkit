@@ -5,9 +5,35 @@
   "max_attempts": 3,
   "max_retry_wait_seconds": 120,
   "collections": [
-    {"id": "iqYdKDR7vDiPyXDWrD9R9C", "name": "RG 12 - Officers' Diaries"},
-    {"id": "PLKRUEwmSxoyJhnPuDtj28", "name": "Cox and Reece Investigations, 1952-1954"},
-    {"id": "JFbFudGLtoTnc2YhTiTPtt", "name": "RG 16 - Minutes, Officers' Actions and Annual Reports"},
-    {"id": "evWGvn4x3pcncmFBPmGxnS", "name": "RG 3 - Administration, Program and Policy"}
+    {
+      "id": "iqYdKDR7vDiPyXDWrD9R9C",
+      "name": "RG 12 - Officers' Diaries"
+    },
+    {
+      "id": "PLKRUEwmSxoyJhnPuDtj28",
+      "name": "Cox and Reece Investigations, 1952-1954"
+    },
+    {
+      "id": "JFbFudGLtoTnc2YhTiTPtt",
+      "name": "RG 16 - Minutes, Officers' Actions and Annual Reports"
+    },
+    {
+      "id": "evWGvn4x3pcncmFBPmGxnS",
+      "name": "RG 3 - Administration, Program and Policy"
+    }
+  ],
+  "online_scopes": [
+    {
+      "id": "WY7fpswEV3oLhyjiArpHES",
+      "name": "Rockefeller Foundation records"
+    },
+    {
+      "id": "2HnhFZfibK6SVVu86skz3k",
+      "name": "Ford Foundation records"
+    },
+    {
+      "id": "iNo7dbyWw2GwSwKsC3nDj3",
+      "name": "Social Science Research Council records"
+    }
   ]
 }

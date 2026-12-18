@@ -1,6 +1,6 @@
 # RAC Research Toolkit
 
-**Version 0.1.1 — Archive Monitor**
+**Version 0.2.0 — Extended Archive Monitor**
 
 Independent research toolkit for the public [Rockefeller Archive Center](https://rockarch.org/) catalogue. Not affiliated with or endorsed by RAC.
 
@@ -41,7 +41,7 @@ For a new empty GitHub repository, from this directory:
 ```powershell
 git init -b main
 git add --all
-git commit -m "Initialize RAC Research Toolkit v0.1.1"
+git commit -m "Initialize RAC Research Toolkit v0.2.0"
 git remote add origin https://github.com/YOUR-USERNAME/rac-research-toolkit.git
 git push -u origin main
 ```
@@ -50,14 +50,20 @@ Replace `YOUR-USERNAME`; authenticate with Git Credential Manager or your normal
 
 ## Configuration
 
-Edit `config/monitor.json` to add or remove a collection (`id`, `name`). Use verified DIMES collection IDs, not truncated console display values. Start with small scopes. The supplied configuration has four previously validated scopes, five requests per successful run (excluding retries), a five-second pause before each request and up to three attempts for temporary failures. There are no PDF, IIIF or GitHub-export requests in the schedule. The four collections and baseline values come from the researcher's measurements.
+Edit `config/monitor.json` to add or remove a collection (`id`, `name`). Use verified DIMES collection IDs, not truncated console display values. Start with small scopes. The supplied configuration has four full Minimap scopes (`collections`) and three filtered scopes (`online_scopes`), 15 requests per successful run (excluding retries), a five-second pause before each request and up to three attempts for temporary failures. Keep RG 12 in `collections`: it is the paired filtered/unfiltered control. IDs must be unique across both lists. There are no PDF, IIIF or GitHub-export requests in the schedule. The four collections and baseline values come from the researcher's measurements.
 
 ## Failure behaviour
 
-Version 0.1.1 uses PowerShell `Invoke-WebRequest` with its standard request headers. No client or identity fallback is attempted. HTTP 403 stops immediately. The connection and individual read timeouts use the configured timeout; the workflow also has its existing overall job timeout. See [methodology](docs/methodology.md).
+Version 0.2.0 retains the proven PowerShell `Invoke-WebRequest` with its standard request headers. No client or identity fallback is attempted. HTTP 403 stops immediately. The connection and individual read timeouts use the configured timeout; the workflow also has its existing overall job timeout. See [methodology](docs/methodology.md).
 
 HTTP or validation failures stop the run and do not advance the prior successful measurement. The GitHub workflow commits only after a successful collection step. Partial response files and request logs are kept in `.monitor-work/` locally and uploaded as short-lived diagnostics on collection failure in Actions. A push conflict fails rather than overwriting remote history. If a local filesystem failure occurs during publication, inspect the output directories before rerunning. The output files are not a multi-file database transaction.
 
 ## Development status
 
-The project includes offline synthetic self-tests, including count validation, case-sensitive URI matching, change detection and report rendering. A first successful live workflow run is the acceptance test for the full integration. Synthetic tests do not establish completeness of the live RAC API. See [methodology](docs/methodology.md).
+The project includes offline synthetic self-tests, including count validation, case-sensitive URI matching, change detection and report rendering. Version 0.1.1 and the separate v0.2.0 preview passed live workflow tests. The integrated v0.2.0 monitor needs a new successful workflow run; its first filtered-scope snapshot is the production baseline for those scopes. Synthetic tests do not establish completeness of the live RAC API. See [methodology](docs/methodology.md).
+
+## Extended statistics (v0.2.0)
+
+The monthly report now includes six object-list measurements (two general counts and four online media counts), with values at or above 10,000 explicitly marked as potentially capped. Three large online-filtered scopes are measured: Rockefeller Foundation, Ford Foundation and Social Science Research Council. Their denominators include all descendants, not just archival objects. The control reuses the already fetched full RG 12 Minimap and adds one filtered request. A mismatch fails the run rather than publishing an unreliable observation.
+
+New data is stored in the `extended` member of `summary.json`/`latest.json` (old summary fields retain their meaning). The raw `online_minimap_<id>.json` files and `online_scope_changes.json` are in the same dated snapshot. Only comparable production snapshots generate membership events; the separate preview artifacts remain experimental measurements. The original full-scope comparison is unchanged. The manual preview workflow is retained for optional date-range experiments. No PDF, manifest or bulk catalogue downloads are added.

@@ -4,6 +4,7 @@ $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 Import-Module (Join-Path $root 'scripts/RacApi.psm1') -Force
 . (Join-Path $root 'scripts/New-Report.ps1')
+. (Join-Path $root 'scripts/Extended-Monitor.ps1')
 function Assert-Equal($Actual,$Expected,[string]$Label) {
     if ($Actual -cne $Expected) { throw "FAIL $Label : expected [$Expected], got [$Actual]" }
 }
@@ -122,4 +123,44 @@ try {
     Remove-Item -LiteralPath $transportTemp -Recurse -Force
 }
 
-Write-Host 'All offline monitor tests passed.'
+# Extended statistics: reuse the same production validators; no network.
+$all=@{total=3;total_hits=3;hits=@(
+    @{uri='/objects/AbC';title='A';online=$true},
+    @{uri='/objects/abc';title='B';online=$true},
+    @{uri='/objects/Off';title='Offline';online=$false}
+)}
+$filtered=@{total=3;total_hits=2;hits=@($all.hits[0],$all.hits[1])}
+Assert-Equal (Test-RacOnlineControl $all $filtered 'x' 'Fixture') $true 'online control'
+$m=Measure-FilteredMinimap $filtered 'x' 'Fixture'
+Assert-Equal $m.online_objects 2 'filtered object count'
+Assert-Equal $m.total_descendants 3 'filtered denominator includes all descendants'
+Assert-Throws { Measure-FilteredMinimap @{total=3;total_hits=1;hits=@($all.hits[2])} 'x' 'x' } 'filtered offline status'
+Assert-Throws { Measure-FilteredMinimap @{total=3;total_hits=2;hits=@($all.hits[0],$all.hits[0])} 'x' 'x' } 'filtered duplicate URI'
+Assert-Throws { Test-RacOnlineControl $all @{total=3;total_hits=1;hits=@($all.hits[0])} 'x' 'x' } 'filtered control mismatch'
+$emptyFiltered=Measure-FilteredMinimap @{total=100000;total_hits=0;hits=@()} 'x' 'x'
+Assert-Equal $emptyFiltered.online_objects 0 'large empty online scope'
+Assert-Equal $emptyFiltered.descendant_online_percent 0 'large zero share'
+$changed=@{total=3;total_hits=2;hits=@(@{uri='/objects/AbC';title='A changed';online=$true},@{uri='/objects/New';title='New';online=$true})}
+$onlineEvents=@(Compare-RacOnlineScope $filtered $changed 'x')
+Assert-Equal $onlineEvents.Count 3 'online-set event total'
+foreach ($kind in @('ENTERED_ONLINE_SET','LEFT_ONLINE_SET','ONLINE_TITLE_CHANGED')) {
+    Assert-Equal (@($onlineEvents | Where-Object {$_.event -ceq $kind}).Count) 1 $kind
+}
+$capped=Measure-ListCount @{count=10000;results=@(@{});next='next'} 'objects-all' '/objects?limit=1'
+$uncapped=Measure-ListCount @{count=0;results=@();next=$null} 'online-audio' '/objects?online=true&genre=audio&limit=1'
+Assert-Equal $capped.status 'potentially_capped' 'threshold handling'
+Assert-Equal $uncapped.status 'reported_below_threshold' 'zero count handling'
+Assert-Throws { Measure-ListCount @{count=2;results=@();next='next'} 'x' '/objects?limit=1' } 'inconsistent list'
+$reportTemp=Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString()+'.md')
+try {
+    $summary['extended']=[ordered]@{control_passed=$true;counts=@($capped,$uncapped);scopes=@($m);compared_scope_ids=@();event_counts=@{ENTERED_ONLINE_SET=0;LEFT_ONLINE_SET=0;ONLINE_TITLE_CHANGED=0}}
+    New-RacReport -Current $summary -Previous $baseline -Events @() -Path $reportTemp
+    $text=Get-Content -LiteralPath $reportTemp -Raw
+    if ($text -notmatch 'potentially capped' -or $text -notmatch 'First production observation' -or $text -notmatch '66.6667%') { throw 'FAIL extended report baseline' }
+    $prior['extended']=$summary.extended
+    $summary.extended=[ordered]@{control_passed=$true;counts=@($capped,$uncapped);scopes=@($m);compared_scope_ids=@('x');event_counts=@{ENTERED_ONLINE_SET=1;LEFT_ONLINE_SET=1;ONLINE_TITLE_CHANGED=1}}
+    New-RacReport -Current $summary -Previous $prior -Events @() -Path $reportTemp
+    $text=Get-Content -LiteralPath $reportTemp -Raw
+    if ($text -notmatch 'ENTERED_ONLINE_SET \| 1' -or $text -notmatch 'objects-all \| ≥ 10,000 \(potentially capped\) \| ≥ 10,000 \(potentially capped\) \| n/a') { throw 'FAIL extended comparison report' }
+} finally { Remove-Item -LiteralPath $reportTemp -Force -ErrorAction SilentlyContinue }
+Write-Host 'All offline monitor tests passed.' 
