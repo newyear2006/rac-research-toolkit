@@ -1,0 +1,27 @@
+name: RAC METS Metadata Discovery (preview)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rac-mets-metadata-preview
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Offline tests
+        run: python3 -m unittest discover -s tests -p test_mets_metadata.py
+      - name: Inspect public GitHub METS metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/measure_mets_metadata.py
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: rac-mets-discovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: mets-discovery/
+          if-no-files-found: warn
+          retention-days: 7
