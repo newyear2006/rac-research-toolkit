@@ -27,15 +27,9 @@ $reportName="${runId}_RAC_Monitor.md"
 $reportPath=Join-Path $reportDir $reportName
 $log=Join-Path $stage 'requests.jsonl'
 New-Item -ItemType Directory -Path $stage -Force | Out-Null
-$handler=[System.Net.Http.HttpClientHandler]::new()
-$handler.AllowAutoRedirect=$false
-$client=[System.Net.Http.HttpClient]::new($handler)
-$client.Timeout=[TimeSpan]::FromSeconds($config.timeout_seconds)
-$client.DefaultRequestHeaders.UserAgent.ParseAdd('rac-research-toolkit/0.1.0 (independent research; monthly monitor)')
-$client.DefaultRequestHeaders.Accept.ParseAdd('application/json')
 try {
     Copy-Item -LiteralPath (Join-Path $Root 'config/monitor.json') -Destination (Join-Path $stage 'config.json')
-    $facetData=Invoke-RacJson -Client $client -Url 'https://api.rockarch.org/facets' -Destination (Join-Path $stage 'facets.json') -Log $log -Config $config
+    $facetData=Invoke-RacJson -Url 'https://api.rockarch.org/facets' -Destination (Join-Path $stage 'facets.json') -Log $log -Config $config
     $facets=Measure-RacFacets $facetData
     $collections=[System.Collections.Generic.List[object]]::new()
     $events=[System.Collections.Generic.List[object]]::new()
@@ -43,7 +37,7 @@ try {
     foreach ($c in $config.collections) {
         Write-Host "Measuring $($c.name) ($($c.id))"
         $file="minimap_$($c.id).json"
-        $raw=Invoke-RacJson -Client $client -Url "https://api.rockarch.org/collections/$($c.id)/minimap" -Destination (Join-Path $stage $file) -Log $log -Config $config
+        $raw=Invoke-RacJson -Url "https://api.rockarch.org/collections/$($c.id)/minimap" -Destination (Join-Path $stage $file) -Log $log -Config $config
         $measure=Measure-RacCollection $raw $c.id $c.name
         $measure['observed_utc']=[DateTimeOffset]::UtcNow.ToString('o')
         $collections.Add($measure)
@@ -63,7 +57,7 @@ try {
     if ($commit -eq 'not available' -and $env:GITHUB_SHA) { $commit=$env:GITHUB_SHA }
     $priorId=$null
     if ($null -ne $previous) { $priorId=$previous.run_id }
-    $summary=[ordered]@{schema_version=1;toolkit_version='0.1.0';source='automated_api';run_id=$runId;started_utc=$started.ToString('o');finished_utc=[DateTimeOffset]::UtcNow.ToString('o');code_commit=$commit;previous_run_id=$priorId;facets=$facets;collections=$collections.ToArray();compared_collection_ids=$compared.ToArray()}
+    $summary=[ordered]@{schema_version=1;toolkit_version='0.1.1';source='automated_api';run_id=$runId;started_utc=$started.ToString('o');finished_utc=[DateTimeOffset]::UtcNow.ToString('o');code_commit=$commit;previous_run_id=$priorId;facets=$facets;collections=$collections.ToArray();compared_collection_ids=$compared.ToArray()}
     Write-RacJson $summary (Join-Path $stage 'summary.json')
     Write-RacJson ($events.ToArray()) (Join-Path $stage 'changes.json')
     New-RacReport -Current $summary -Previous $previous -Events ($events.ToArray()) -Path (Join-Path $stage $reportName)
@@ -84,6 +78,4 @@ try {
         Write-Warning "Diagnostic files: $stage"
     }
     throw
-} finally {
-    $client.Dispose()
 }

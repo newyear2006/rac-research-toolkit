@@ -23,45 +23,91 @@ function Get-RacCount {
 }
 
 function Invoke-RacJson {
-    param([System.Net.Http.HttpClient]$Client, [string]$Url, [string]$Destination,
-          [string]$Log, $Config)
+    param([string]$Url, [string]$Destination, [string]$Log, $Config)
     $uri = [uri]$Url
-    if ($uri.Scheme -cne 'https' -or $uri.Host -cne 'api.rockarch.org') { throw 'Unexpected API host.' }
+    if ($uri.Scheme -cne 'https' -or $uri.Host -cne 'api.rockarch.org' -or -not $uri.IsDefaultPort -or $uri.UserInfo) { throw 'Unexpected API host.' }
     for ($attempt=1; $attempt -le $Config.max_attempts; $attempt++) {
         Start-Sleep -Seconds $Config.request_delay_seconds
         $started = [DateTimeOffset]::UtcNow.ToString('o')
-        $response = $null; $status = $null; $message = $null; $retry = $false; $retryAfter = $null
+        $response = $null; $status = $null; $message = $null; $retry = $false
+        $retryAfter = $null; $retryAfterRaw = $null; $retryAfterInvalid = $false
+        $headers = [ordered]@{}
         try {
-            $response = $Client.GetAsync($uri).GetAwaiter().GetResult()
+            # Use the normal public API client configuration, not custom identity headers.
+            # No redirects, built-in retries, alternate clients, or credential fallback.
+            $response = Invoke-WebRequest -Uri $uri -Method Get -SkipHttpErrorCheck `
+                -MaximumRedirection 0 -MaximumRetryCount 0 `
+                -ConnectionTimeoutSeconds $Config.timeout_seconds `
+                -OperationTimeoutSeconds $Config.timeout_seconds -ErrorAction Stop
             $status = [int]$response.StatusCode
-            if ($null -ne $response.Headers.RetryAfter) {
-                $ra = $response.Headers.RetryAfter
-                if ($null -ne $ra.Delta) { $retryAfter = [math]::Max(0,[math]::Ceiling($ra.Delta.TotalSeconds)) }
-                elseif ($null -ne $ra.Date) { $retryAfter = [math]::Max(0,[math]::Ceiling(($ra.Date - [DateTimeOffset]::UtcNow).TotalSeconds)) }
+            $allowed = @('Date','Server','Via','Content-Type','Content-Length',
+                'Retry-After','X-Cache','X-Amz-Cf-Id','X-Amz-Cf-Pop',
+                'X-Amzn-RequestId','X-Amzn-ErrorType','X-Amzn-Trace-Id',
+                'X-Request-Id','CF-Ray','CF-Mitigated')
+            foreach ($h in $response.Headers.GetEnumerator()) {
+                if ($h.Key -in $allowed) { $headers[$h.Key] = @($h.Value) -join ', ' }
+            }
+            if ($headers.Contains('Retry-After')) {
+                $retryAfterRaw = [string]$headers['Retry-After']
+                $seconds = [long]0
+                $date = [DateTimeOffset]::MinValue
+                if ([long]::TryParse($retryAfterRaw, [ref]$seconds) -and $seconds -ge 0) {
+                    $retryAfter = $seconds
+                } elseif ([DateTimeOffset]::TryParse($retryAfterRaw, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::AssumeUniversal, [ref]$date)) {
+                    $retryAfter = [math]::Max(0,[math]::Ceiling(($date - [DateTimeOffset]::UtcNow).TotalSeconds))
+                } else { $retryAfterInvalid = $true }
             }
             if ($status -eq 200) {
-                $bytes = $response.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult()
-                [IO.File]::WriteAllBytes($Destination, $bytes)
+                # Store bytes, not a decoded/re-encoded JSON string.
+                [IO.File]::WriteAllBytes($Destination, $response.RawContentStream.ToArray())
             } else {
                 $message = "HTTP $status"
                 $retry = $status -in @(408,429,500,502,503,504)
+                # Keep only allowlisted headers and a limited body preview in failed-run artifacts.
+                try {
+                    $body = [string]$response.Content
+                    $diagnostic = [ordered]@{
+                        url=$Url; status=$status; observed_utc=[DateTimeOffset]::UtcNow.ToString('o');
+                        attempt=$attempt; headers=$headers;
+                        body_preview=$body.Substring(0,[Math]::Min(8192,$body.Length));
+                        body_truncated=($body.Length -gt 8192)
+                    }
+                    $diagnosticPath = "$Destination.http$status.attempt$attempt.json"
+                    Write-RacJson $diagnostic $diagnosticPath
+                    Write-Warning "HTTP $status response diagnostics saved: $diagnosticPath"
+                } catch { Write-Warning 'Could not save HTTP response details.' }
             }
         } catch {
             $message = $_.Exception.Message
-            # Only retry transport failures, not local file/permission failures.
+            # A terminating HTTP response or redirect error must not trigger transport retry.
             $e = $_.Exception
-            while ($null -ne $e.InnerException) { $e = $e.InnerException }
-            $retry = ($e -is [System.Net.Http.HttpRequestException] -or $e -is [System.Net.Sockets.SocketException] -or $e -is [OperationCanceledException] -or $e -is [TimeoutException] -or ($e -is [System.IO.IOException] -and $null -eq $response))
+            $transport = $false; $hasHttpResponse = $false
+            while ($null -ne $e) {
+                $p = $e.PSObject.Properties['Response']
+                if ($null -ne $p -and $null -ne $p.Value) {
+                    $sp = $p.Value.PSObject.Properties['StatusCode']
+                    if ($null -ne $sp -and $null -ne $sp.Value) {
+                        $status = [int]$sp.Value; $hasHttpResponse = $true
+                    }
+                }
+                if ($e -is [System.Net.Http.HttpRequestException]) {
+                    if ($null -ne $e.StatusCode) { $status = [int]$e.StatusCode; $hasHttpResponse = $true }
+                    elseif ($e.HttpRequestError -in @([System.Net.Http.HttpRequestError]::NameResolutionError,[System.Net.Http.HttpRequestError]::ConnectionError,[System.Net.Http.HttpRequestError]::ResponseEnded)) { $transport = $true }
+                }
+                if ($e -is [System.Net.Sockets.SocketException] -or $e -is [OperationCanceledException] -or $e -is [TimeoutException]) { $transport = $true }
+                $e = $e.InnerException
+            }
+            $retry = ($null -eq $response -and -not $hasHttpResponse -and $null -eq $status -and $transport)
         } finally {
-            if ($null -ne $response) { $response.Dispose() }
-            $entry = [ordered]@{url=$Url; attempt=$attempt; started_utc=$started; finished_utc=[DateTimeOffset]::UtcNow.ToString('o'); http_status=$status; retry_after_seconds=$retryAfter; error=$message}
+            $entry = [ordered]@{url=$Url; client='Invoke-WebRequest'; attempt=$attempt; started_utc=$started; finished_utc=[DateTimeOffset]::UtcNow.ToString('o'); http_status=$status; retry_after_seconds=$retryAfter; retry_after_raw=$retryAfterRaw; response_headers=$headers; error=$message}
             if ($status -eq 200 -and $null -eq $message -and (Test-Path -LiteralPath $Destination)) {
                 $entry['sha256'] = (Get-FileHash -LiteralPath $Destination -Algorithm SHA256).Hash.ToLowerInvariant()
             }
-            ConvertTo-Json -InputObject $entry -Compress | Add-Content -LiteralPath $Log -Encoding utf8
+            ConvertTo-Json -InputObject $entry -Depth 8 -Compress | Add-Content -LiteralPath $Log -Encoding utf8
         }
         if ($status -eq 200 -and $null -eq $message) { return (Get-RacJson $Destination) }
         if (-not $retry -or $attempt -eq $Config.max_attempts) { throw "Request failed: $Url ($message)" }
+        if ($retryAfterInvalid) { throw "Invalid Retry-After; stopping: $Url" }
         $wait = [math]::Max(10 * [math]::Pow(2,($attempt-1)), [double]$retryAfter)
         if ($wait -gt $Config.max_retry_wait_seconds) { throw "Retry-After exceeds configured limit; stopping: $Url" }
         Write-Warning "Temporary failure ($message). Waiting $wait seconds before retry."

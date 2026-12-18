@@ -1,6 +1,6 @@
 # RAC Research Toolkit
 
-**Version 0.1.0 — Archive Monitor**
+**Version 0.1.1 — Archive Monitor**
 
 Independent research toolkit for the public [Rockefeller Archive Center](https://rockarch.org/) catalogue. Not affiliated with or endorsed by RAC.
 
@@ -41,7 +41,7 @@ For a new empty GitHub repository, from this directory:
 ```powershell
 git init -b main
 git add --all
-git commit -m "Initialize RAC Research Toolkit v0.1.0"
+git commit -m "Initialize RAC Research Toolkit v0.1.1"
 git remote add origin https://github.com/YOUR-USERNAME/rac-research-toolkit.git
 git push -u origin main
 ```
@@ -53,6 +53,8 @@ Replace `YOUR-USERNAME`; authenticate with Git Credential Manager or your normal
 Edit `config/monitor.json` to add or remove a collection (`id`, `name`). Use verified DIMES collection IDs, not truncated console display values. Start with small scopes. The supplied configuration has four previously validated scopes, five requests per successful run (excluding retries), a five-second pause before each request and up to three attempts for temporary failures. There are no PDF, IIIF or GitHub-export requests in the schedule. The four collections and baseline values come from the researcher's measurements.
 
 ## Failure behaviour
+
+Version 0.1.1 uses PowerShell `Invoke-WebRequest` with its standard request headers. No client or identity fallback is attempted. HTTP 403 stops immediately. The connection and individual read timeouts use the configured timeout; the workflow also has its existing overall job timeout. See [methodology](docs/methodology.md).
 
 HTTP or validation failures stop the run and do not advance the prior successful measurement. The GitHub workflow commits only after a successful collection step. Partial response files and request logs are kept in `.monitor-work/` locally and uploaded as short-lived diagnostics on collection failure in Actions. A push conflict fails rather than overwriting remote history. If a local filesystem failure occurs during publication, inspect the output directories before rerunning. The output files are not a multi-file database transaction.
 

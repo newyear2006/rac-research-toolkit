@@ -1,8 +1,8 @@
-# Measurement methodology — version 0.1.0
+# Measurement methodology — version 0.1.1
 
 ## Scope and reproducibility
 
-This monitor measures the publicly exposed catalogue, not the physical holdings or internal preservation systems. It uses the official, unauthenticated GET API. Every successful run records UTC start/end times, per-request times and statuses, SHA-256 of stored response bytes, configuration, source Git commit (where available), normalized summary and dated report. Exact JSON response bodies are stored without reserialization. A run is sequential, not a transactional point-in-time snapshot of RAC; the index may change between requests. The local SHA-256 identifies the captured response, not an independently authenticated statement by RAC.
+This monitor measures the publicly exposed catalogue, not the physical holdings or internal preservation systems. It uses the official, unauthenticated GET API. Every successful run records UTC start/end times, per-request times and statuses, SHA-256 of stored response bytes, configuration, source Git commit (where available), normalized summary and dated report. JSON response body bytes exposed by the HTTP client (after transport decompression, if applicable) are stored without reserialization. A run is sequential, not a transactional point-in-time snapshot of RAC; the index may change between requests. The local SHA-256 identifies the captured response, not an independently authenticated statement by RAC.
 
 ## Global metrics
 
@@ -28,7 +28,7 @@ Changes include collections as well as objects and may overlap across monitored 
 
 ## Request policy
 
-Use only public documented endpoints. One request at a time; a delay before each attempt. Temporary HTTP 408/429/500/502/503/504 and transport failures may be retried with exponential backoff; honor Retry-After or stop when the configured wait budget would be exceeded. Other HTTP failures, parse errors and schema failures stop the run. No retry loop to bypass access restrictions. No PDF downloads. Respect RAC access conditions and rights, and revise the frequency if the service requests it.
+Use only public documented endpoints. Version 0.1.1 uses `Invoke-WebRequest` with standard headers, no custom identity headers, no redirects and no built-in retries. HTTP 403 stops immediately; no alternative client is tried. Non-200 responses normally produce a bounded diagnostic preview and allowlisted response headers. A malformed Retry-After on a retryable response stops the run. The configured timeout applies to connection and individual read operations, not a total response deadline. One request at a time; a delay before each attempt. Temporary HTTP 408/429/500/502/503/504 and transport failures may be retried with exponential backoff; honor Retry-After or stop when the configured wait budget would be exceeded. Other HTTP failures, parse errors and schema failures stop the run. No retry loop to bypass access restrictions. No PDF downloads. Respect RAC access conditions and rights, and revise the frequency if the service requests it.
 
 ## Sources
 
