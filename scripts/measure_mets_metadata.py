@@ -115,18 +115,27 @@ def xml_observation(data, targets):
     if b'<!DOCTYPE' in normalized or b'<!ENTITY' in normalized:
         raise ValueError('DTD/entity declaration not accepted in preview')
     root = ET.fromstring(data)
-    if root.tag != METS + 'mets':
-        raise ValueError('Not a METS v1 namespace document')
+    if root.tag not in (METS + 'mets', '{https://www.loc.gov/METS/}mets'):
+        raise ValueError('Not a recognized METS namespace document')
+    # Match the actual namespace of the document, not a dereferenced URL.
+    mets = root.tag.split('}')[0] + '}'
+    mods_namespaces = (MODS, '{https://www.loc.gov/mods/v3}')
+    xlink_namespaces = (XLINK, '{https://www.w3.org/1999/xlink}')
+    def href(node):
+        values = {node.get(ns + 'href') for ns in xlink_namespaces if node.get(ns + 'href')}
+        if len(values) > 1:
+            raise ValueError('Conflicting XLink href values')
+        return next(iter(values), None)
     parents = {child: parent for parent in root.iter() for child in parent}
     files = []
-    for node in root.iter(METS + 'file'):
+    for node in root.iter(mets + 'file'):
         group = parents.get(node)
-        while group is not None and group.tag != METS + 'fileGrp':
+        while group is not None and group.tag != mets + 'fileGrp':
             group = parents.get(group)
         files.append({'attributes': dict(node.attrib), 'group_use': group.get('USE') if group is not None else None,
-                      'locations': [dict(x.attrib) for x in node.findall(METS + 'FLocat')]})
-    locations = [x.get(XLINK + 'href') for x in root.iter(METS + 'FLocat') if x.get(XLINK + 'href')]
-    identifiers = [{'tag': x.tag, 'attributes': dict(x.attrib), 'text': ''.join(x.itertext()).strip()} for tag in ('identifier','recordIdentifier') for x in root.iter(MODS + tag)]
+                      'locations': [dict(x.attrib) for x in node.findall(mets + 'FLocat')]})
+    locations = [href(x) for x in root.iter(mets + 'FLocat') if href(x)]
+    identifiers = [{'tag': x.tag, 'attributes': dict(x.attrib), 'text': ''.join(x.itertext()).strip()} for ns in mods_namespaces for tag in ('identifier','recordIdentifier') for x in root.iter(ns + tag)]
     # Literal identifier evidence, not a confirmed crosswalk. No URL is dereferenced.
     matches = []
     for x in root.iter():
@@ -135,9 +144,31 @@ def xml_observation(data, targets):
             for target in targets:
                 if re.search(r'(?<![A-Za-z0-9])' + re.escape(target) + r'(?![A-Za-z0-9])', v):
                     matches.append({'target': target, 'tag': x.tag, 'value': v[:500]})
-    maps = [{'attributes': dict(x.attrib), 'div_count': sum(1 for _ in x.iter(METS+'div')), 'fptr_count': sum(1 for _ in x.iter(METS+'fptr')),
-             'fileids': [p.get('FILEID') for p in x.iter(METS+'fptr') if p.get('FILEID')]} for x in root.iter(METS+'structMap')]
-    return {'root_attributes': dict(root.attrib), 'files': files, 'locations': locations, 'identifiers': identifiers, 'struct_maps': maps, 'colton_literal_matches': matches}
+    maps = [{'attributes': dict(x.attrib), 'div_count': sum(1 for _ in x.iter(mets+'div')), 'fptr_count': sum(1 for _ in x.iter(mets+'fptr')),
+             'fileids': [p.get('FILEID') for p in x.iter(mets+'fptr') if p.get('FILEID')]} for x in root.iter(mets+'structMap')]
+    # Keep MODS resource/component relationships explicit, rather than flattening IDs.
+    related = []
+    for ns in mods_namespaces:
+        for item in root.iter(ns + 'relatedItem'):
+            related.append({'attributes': dict(item.attrib), 'name': item.findtext(ns+'name'),
+                            'identifiers': [x.text for x in item.findall(ns+'identifier')]})
+    # ArchivesSpace exports PREMIS objectCharacteristics using METS-qualified
+    # children in this corpus. Also accept actual PREMIS-qualified children.
+    # Preserve techMD ID for later linkage via file AMDID; never assume public PDF size.
+    premis_namespaces = (mets, '{info:lc/xmlns/premis-v2}', '{http://www.loc.gov/premis/v3}', '{https://www.loc.gov/premis/v3}')
+    premis = []
+    for tech in root.iter(mets+'techMD'):
+        for wrap in tech.findall(mets+'mdWrap'):
+            if wrap.get('MDTYPE') != 'PREMIS:OBJECT':
+                continue
+            for ns in premis_namespaces:
+                for ch in wrap.iter(ns+'objectCharacteristics'):
+                    values = {}
+                    for key in ('size','messageDigest','messageDigestAlgorithm','formatName','formatVersion'):
+                        hits = [x.text.strip() for n in premis_namespaces for x in ch.iter(n+key) if x.text and x.text.strip()]
+                        values[key] = hits
+                    premis.append({'tech_md_id': tech.get('ID'), 'values': values})
+    return {'namespace': mets[1:-1], 'related_items': related, 'premis_characteristics': premis, 'root_attributes': dict(root.attrib), 'files': files, 'locations': locations, 'identifiers': identifiers, 'struct_maps': maps, 'colton_literal_matches': matches}
 
 def verify_blob(obj, entry):
     expected = oid(entry['sha'])
@@ -202,13 +233,16 @@ def report(out, s):
     parsed = [x for x in s['samples'] if x['status']=='parsed']
     files = [f for x in parsed for f in x['files']]
     stats = {k:sum(bool(f['attributes'].get(k)) for f in files) for k in FIELDS}
-    s.update(parsed_samples=len(parsed), sampled_file_elements=len(files), file_attribute_presence=stats,
+    premis = [p for x in parsed for p in x['premis_characteristics']]
+    premis_stats = {k:sum(bool(p['values'][k]) for p in premis) for k in ('size','messageDigest','messageDigestAlgorithm','formatName','formatVersion')}
+    s.update(sampled_premis_characteristics=len(premis), premis_field_presence=premis_stats, parsed_samples=len(parsed), sampled_file_elements=len(files), file_attribute_presence=stats,
              sampled_structmaps=sum(len(x['struct_maps']) for x in parsed), sampled_literal_matches=sum(len(x['colton_literal_matches']) for x in parsed),
              sampled_mimetypes=dict(collections.Counter(f['attributes'].get('MIMETYPE') or '(missing)' for f in files)))
     dump(out/'summary.json', s)
     lines=['# RAC METS Metadata Discovery (preview)', '', f"Status: `{s['status']}`  ", f"Observed UTC: {s['started_utc']} – {s['finished_utc']}  ", f"Source commit: `{s.get('commit','unknown')}`  ", f"GitHub requests: {s['requests']}  ", 'RAC API / IIIF requests: 0', '',
            '| Metric | Observation |','|---|---:|', f"| XML paths in complete METS tree | {s.get('xml_paths','unknown')} |",f"| XML blob bytes (metadata, not PDFs) | {s.get('xml_blob_bytes','unknown')} |",f"| Exact Colton filename matches | {len(s['exact_colton_filename_matches']) if 'exact_colton_filename_matches' in s else 'unknown'} |",f'| Parsed sample documents | {len(parsed)} |',f'| Sample file elements | {len(files)} |']
     lines += [f'| Sample file elements with `{k}` | {v} / {len(files)} |' for k,v in stats.items()]
+    lines += [f'| PREMIS characteristics with `{k}` | {v} / {len(premis)} |' for k,v in premis_stats.items()]
     lines += [f'| Sample structure maps | {s["sampled_structmaps"]} |', f'| Literal Colton ID occurrences | {s["sampled_literal_matches"]} |', '', '## Limitations', '', 'Deterministic small sample, not a representative estimate. XML path count is not a DIMES object count. XML sizes and Git blob hashes describe metadata, not asset bytes. File elements may reference non-PDF files or multiple versions. Structure-map divisions are not validated page counts. Literal ID matches are candidate crosswalk evidence, not proof. No referenced URLs were fetched. A missing match in this sample does not establish absence from the export.']
     if s.get('error'): lines += ['', '## Error', '', s['error']]
     (out/'report.md').write_text('\n'.join(lines)+'\n', encoding='utf-8')

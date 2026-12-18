@@ -32,6 +32,26 @@ class Tests(unittest.TestCase):
             with self.assertRaises(ValueError): m.reference(p)
     def test_xml(self):
         x=m.xml_observation(XML,{TARGET});self.assertEqual(x['files'][0]['attributes']['SIZE'],'123');self.assertEqual(x['files'][0]['group_use'],'access');self.assertEqual(x['struct_maps'][0]['fptr_count'],1);self.assertEqual(len(x['colton_literal_matches']),1);self.assertEqual(x['locations'],['https://example.org/a.pdf'])
+    def test_rac_https_fixture(self):
+        data = (Path(__file__).parent/'fixtures/sample-01.xml').read_bytes()
+        x = m.xml_observation(data,set())
+        self.assertEqual(x['namespace'],'https://www.loc.gov/METS/')
+        self.assertEqual(len(x['files']),1)
+        self.assertEqual(len(x['locations']),1)
+        self.assertEqual(x['related_items'][0]['identifiers'],['FA426.xml'])
+        self.assertEqual(x['premis_characteristics'][0]['values']['size'],[])
+    def test_premis_size_fixture(self):
+        data = (Path(__file__).parent/'fixtures/sample-09.xml').read_bytes()
+        x = m.xml_observation(data,set())
+        self.assertEqual(x['premis_characteristics'][0]['values']['size'],['16358636'])
+        self.assertEqual(x['premis_characteristics'][0]['values']['formatName'],['pdf'])
+        self.assertEqual(x['premis_characteristics'][0]['tech_md_id'],x['files'][0]['attributes']['AMDID'])
+        self.assertNotIn('SIZE',x['files'][0]['attributes'])
+    def test_https_pdf_reference(self):
+        data = (Path(__file__).parent/'fixtures/sample-16.xml').read_bytes()
+        x = m.xml_observation(data,{'kpHUChYHXsfoZJdomvyajf'})
+        self.assertEqual(x['locations'],['https://iiif.rockarch.org/pdfs/kpHUChYHXsfoZJdomvyajf'])
+        self.assertTrue(x['colton_literal_matches'])
     def test_dtd(self):
         with self.assertRaises(ValueError):m.xml_observation(b'<!DOCTYPE x><x/>',set())
     def test_wrong_namespace(self):
