@@ -12,12 +12,13 @@ async function probe(label,url,{method='GET',headers={},range=false,small=false}
  }catch(e){return {label,method,url:publicURL(url),ok:false,error:String(e.message||e),ms:Math.round(performance.now()-t),note:'Fetch failure alone cannot distinguish CORS, network, DNS or timeout'};}
  finally{controller.abort();if(reader)await reader.cancel().catch(()=>{});clearTimeout(timeout);}
 }
-export async function corsTests(tag){
+export async function corsTests(tag,mirrorURL=null){
  const apiURL=`${base}/tags/${tag}`, result=[], direct=directURL(tag);let assetURL=null;
  try{const r=await fetch(apiURL,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000),headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();const a=j.assets?.find(a=>a.name==='catalogue.sqlite.zip');if(a&&Number.isSafeInteger(a.id))assetURL=`${base}/assets/${a.id}`;result.push({label:'REST release metadata',ok:true,status:r.status,immutable:j.immutable??null,assetId:a?.id??null,digest:a?.digest??null});}catch(e){result.push({label:'REST release metadata',ok:false,error:String(e.message||e)});}
  result.push(await probe('Direct manifest GET',directURL(tag,'catalogue-manifest.json'),{small:true}));
  result.push(await probe('Direct ZIP HEAD',direct,{method:'HEAD'}));
  result.push(await probe('Direct ZIP Range GET',direct,{range:true}));
  if(assetURL)result.push(await probe('REST asset octet-stream Range GET',assetURL,{range:true,headers:{Accept:'application/octet-stream'}}));
+ if(mirrorURL)result.push(await probe('Same-origin Pages ZIP Range GET',mirrorURL,{range:true}));
  return {origin:location.origin,testedAt:new Date().toISOString(),results:result,assetURL,note:'Range probes stop after first chunk; actual transport bytes may exceed readBytes. No automatic full download. Null headers may be hidden by CORS.'};
 }

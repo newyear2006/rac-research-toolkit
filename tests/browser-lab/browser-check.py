@@ -12,7 +12,14 @@ def fixture(site,tmp):
   c.executescript('''CREATE TABLE meta(key TEXT,value TEXT); CREATE TABLE nodes(id INTEGER PRIMARY KEY,kind TEXT,aid TEXT,title TEXT,level TEXT,date_text TEXT,signature TEXT,component_id TEXT,aspace_uri TEXT,year_start INT,year_end INT); CREATE TABLE containers(node_id INT,type TEXT,value TEXT);CREATE TABLE digital_objects(node_id INT); CREATE VIRTUAL TABLE catalogue_fts USING fts5(title, a,b,c,d,e);''')
   c.executemany('INSERT INTO meta VALUES (?,?)',[('schema','1'),('source_commit','a'*40),('status','complete')]);c.execute("INSERT INTO nodes VALUES (1,'component','FA057.xml','Nelson Rockefeller fixture','file','1947','Box 13 Folder 197','fixture','/repositories/2/archival_objects/66306',1947,1947)");c.executemany('INSERT INTO containers VALUES(1,?,?)',[('box','13'),('folder','197')]);c.execute("INSERT INTO catalogue_fts(rowid,title) VALUES(1,'Nelson Rockefeller fixture')")
  with zipfile.ZipFile(z,'w',compression=zipfile.ZIP_DEFLATED) as zz:zz.write(db,'catalogue.sqlite')
- m={'tag':'catalogue-fixture-v1','schema_version':'1','source_commit':'a'*40,'status':'complete','node_rows':1,'database':{'bytes':db.stat().st_size,'sha256':digest(db)},'assets':{'catalogue.sqlite.zip':{'bytes':z.stat().st_size,'sha256':digest(z)}}};(site/'catalogue-manifest.json').write_text(json.dumps(m));bad=tmp/'bad.zip';shutil.copyfile(z,bad);f=bytearray(bad.read_bytes());f[len(f)//2]^=1;bad.write_bytes(f);return z,bad
+ m={'tag':'catalogue-fixture-v1','schema_version':'1','source_commit':'a'*40,'status':'complete','node_rows':1,'database':{'bytes':db.stat().st_size,'sha256':digest(db)},'assets':{'catalogue.sqlite.zip':{'bytes':z.stat().st_size,'sha256':digest(z)}}};(site/'catalogue-manifest.json').write_text(json.dumps(m));bad=tmp/'bad.zip';shutil.copyfile(z,bad);f=bytearray(bad.read_bytes());f[len(f)//2]^=1;bad.write_bytes(f);# Second version is synthetic and served on the same origin. Never publish it.
+ db2=tmp/'second.sqlite';shutil.copyfile(db,db2)
+ with sqlite3.connect(db2) as c:
+  c.execute("UPDATE meta SET value=? WHERE key='source_commit'",('b'*40,));c.execute("UPDATE nodes SET title='Nelson Rockefeller fixture v2'");c.execute("UPDATE catalogue_fts SET title='Nelson Rockefeller fixture v2'")
+ tag='catalogue-fixture-v2';z2=site/'catalogues'/tag/'catalogue.sqlite.zip';z2.parent.mkdir(parents=True)
+ with zipfile.ZipFile(z2,'w',compression=zipfile.ZIP_DEFLATED) as zz:zz.write(db2,'catalogue.sqlite')
+ m2={**m,'tag':tag,'source_commit':'b'*40,'database':{'bytes':db2.stat().st_size,'sha256':digest(db2)},'assets':{'catalogue.sqlite.zip':{'bytes':z2.stat().st_size,'sha256':digest(z2)}}}
+ (site/'catalogue-history.json').write_text(json.dumps([m2]));(site/'catalogue-mirror.json').write_text(json.dumps({'tag':tag,**m2['assets']['catalogue.sqlite.zip']}));return z,bad
 
 class Evidence:
  """Record failing stage before the browser context closes. Only public/synthetic tests."""
@@ -47,7 +54,7 @@ class Evidence:
   expression="""({since,allowError})=>{
    if ("""+success+""") return true;
    if(allowError)return false;
-   try{return JSON.parse(document.querySelector('#events').textContent||'[]').slice(since).some(x=>['initialization-error','worker-error','import-error','reopen-error','auto-reopen-error','reference-search-error'].includes(x.name));}catch{return false;}
+   try{return JSON.parse(document.querySelector('#events').textContent||'[]').slice(since).some(x=>['initialization-error','worker-error','import-error','reopen-error','auto-reopen-error','reference-search-error','select-error','pages-error','verify-stored-error','auto-download-error'].includes(x.name));}catch{return false;}
   }"""
   try:page.wait_for_function(expression,arg={'since':since,'allowError':allow_error},timeout=timeout)
   except Exception:self.snapshot(page);raise
@@ -81,7 +88,11 @@ def check(browser_type,site_url,file,bad,profile,full,ev):
    second=ctx.new_page()
    with ev.watch(second):
     ev.stage='navigate-second-tab';second.goto(site_url);ev.wait(second,'reject-second-tab',"document.querySelector('#status').textContent.includes('Another lab tab')",allow_error=True)
-   second.close();ev.reference(page,full);page.close()
+   second.close();ev.reference(page,full)
+   if not full:
+    # Simulate the old 0.3.0b profile: marker and SAH file exist but no active pointer.
+    page.evaluate("async()=>{const r=await (await navigator.storage.getDirectory()).getDirectoryHandle('rac-browser-lab-v1');await r.removeEntry('active-catalogue.json')}")
+   page.close()
  # Real browser restart with same profile, not only page reload.
  ev.stage='launch-restart-profile'
  with browser_type.launch_persistent_context(str(profile),headless=True,accept_downloads=True) as ctx:
@@ -89,10 +100,37 @@ def check(browser_type,site_url,file,bad,profile,full,ev):
   with ev.watch(page):
    ev.stage='navigate-restart';page.goto(site_url);ev.wait(page,'auto-reopen-after-restart',"document.querySelector('#status').textContent==='Katalog geöffnet'",timeout=300000);second=json.loads(page.locator('#installation').inner_text());assert second['downloadedBytes']==0 and second['record']['sha256']==first['sha256'];assert not any('catalogue.sqlite.zip' in r for r in requests)
    assert ev.reference(page,full)==reference
+   multi=None
+   if full:
+    since=ev.event_count(page);page.locator('#verify').click();ev.wait(page,'full-stored-hash',f"JSON.parse(document.querySelector('#events').textContent||'[]').slice({since}).some(x=>x.name==='stored-hash')",timeout=600000,since=since)
+   if not full:
+    def select(tag):
+     page.locator('#version').select_option(tag);ev.wait(page,'select-version',f"document.querySelector('#catalogue').textContent.startsWith('{tag}') && !document.querySelector('#version').disabled")
+    def verify(tag):
+     since=ev.event_count(page);page.locator('#verify').click();ev.wait(page,'stored-hash',f"JSON.parse(document.querySelector('#events').textContent||'[]').slice({since}).some(x=>x.name==='stored-hash'&&x.tag==='{tag}')",timeout=300000,since=since)
+    verify('catalogue-fixture-v1');select('catalogue-fixture-v2')
+    assert page.locator('#activeVersion').inner_text()=='catalogue-fixture-v1';assert ev.reference(page,False)==reference
+    # Failure while selecting another version must leave the active version intact.
+    page.locator('#file').set_input_files(str(bad));page.locator('#install').click();ev.wait(page,'failed-second-import',"document.querySelector('#phase').textContent.includes('mismatch') || document.querySelector('#phase').textContent.includes('Unexpected file size')",allow_error=True)
+    assert page.locator('#activeVersion').inner_text()=='catalogue-fixture-v1';assert ev.reference(page,False)==reference
+    since=ev.event_count(page);page.locator('#pages').click();ev.wait(page,'same-origin-import',"document.querySelector('#activeVersion').textContent==='catalogue-fixture-v2' && !document.querySelector('#version').disabled",timeout=120000,since=since)
+    imported=json.loads(page.locator('#installation').inner_text());assert imported['transport']=='pages' and imported['downloadedBytes']>0
+    v2=ev.reference(page,False);assert v2['title'].endswith('v2') and '/'+('b'*40)+'/' in v2['source_url'];verify('catalogue-fixture-v2')
+    before=len([r for r in requests if 'catalogue.sqlite.zip' in r]);select('catalogue-fixture-v1');page.locator('#auto').click();ev.wait(page,'cached-version-switch',"document.querySelector('#activeVersion').textContent==='catalogue-fixture-v1' && !document.querySelector('#version').disabled")
+    assert ev.reference(page,False)==reference;assert len([r for r in requests if 'catalogue.sqlite.zip' in r])==before;assert json.loads(page.locator('#installation').inner_text())['downloadedBytes']==0
+    select('catalogue-fixture-v2');page.locator('#reopen').click();ev.wait(page,'activate-second',"document.querySelector('#activeVersion').textContent==='catalogue-fixture-v2' && !document.querySelector('#version').disabled")
+    multi={'status':'passed','mirrorImport':imported,'firstReference':reference,'secondReference':v2,'cachedSwitchDownloadRequests':0}
    ev.stage='export-report'
    with page.expect_download() as dl:page.locator('#report').click()
    evidence=json.loads(Path(dl.value.path()).read_text());ev.snapshot(page)
- return {'status':'passed','fullCatalogue':full,'first':first,'restart':second,'restartEvidence':evidence,'networkRequestsOnRestart':requests}
+ if not full:
+  with browser_type.launch_persistent_context(str(profile),headless=True,accept_downloads=True) as ctx:
+   page=ctx.pages[0] if ctx.pages else ctx.new_page();req=[];page.on('request',lambda r:req.append(r.url))
+   with ev.watch(page):
+    page.goto(site_url);ev.wait(page,'restart-active-second',"document.querySelector('#status').textContent==='Katalog geöffnet' && document.querySelector('#activeVersion').textContent==='catalogue-fixture-v2'",timeout=120000)
+    assert ev.reference(page,False)==multi['secondReference'];assert not any('catalogue.sqlite.zip' in r for r in req);assert sum(v['installed'] for v in json.loads(page.locator('#localVersions').inner_text()))==2
+    multi['restartActiveVersion']='catalogue-fixture-v2';multi['restartDownloadRequests']=0
+ return {'multiVersion':multi,'status':'passed','fullCatalogue':full,'first':first,'restart':second,'restartEvidence':evidence,'networkRequestsOnRestart':requests}
 
 def main():
  p=argparse.ArgumentParser();p.add_argument('--site',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--full',action='store_true');p.add_argument('--browser',choices=['chromium','firefox','webkit'],default='chromium');a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)

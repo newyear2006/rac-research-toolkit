@@ -21,8 +21,8 @@ Status as of 2026-12-18; independent research project.
 | v0.2.3c cross-repository integration | Validated: 9 Pester + 8 cross-language cases on each of Windows and Ubuntu (34 total); exact JSON equality |
 | v0.2.3d automatic catalogue updates | Validated: Windows and Ubuntu external install/update tests (run 50326658570); prebuilt x64 provider, immutable releases, verified reuse, no SDK/Python invocation in consumer tests. Switching between two actual catalogue releases still pending |
 | v0.3.0a Archive Explorer – local PowerShell | Validated: 42/42 Pester cases on Windows and Ubuntu (run 50334708846); 18 cmdlets; user confirmed local module reload and navigation |
-| v0.3.0b Archive Explorer – browser | Preview: SQLite-WASM + OPFS SAH-pool technology lab; pinned original catalogue, bounded CORS probes, streamed ZIP/SQLite import, integrity and reopen evidence. Real browser and full catalogue validation pending |
-| v0.3.0c Browser Catalogue Manager | Planned: multiple immutable versions, persistent storage, adaptive transports |
+| v0.3.0b Archive Explorer – browser | Validated: Chromium full 1.22 GB catalogue, Firefox and macOS 26 ARM64 WebKit fixtures, Pages deployed; Edge user confirms local SQLite import and search. Linux WebKit storage API absent; cross-origin release fetch failed in Pages probes. Full Firefox/macOS and native Safari untested |
+| v0.3.0c Browser Catalogue Manager | Preview implemented: pinned multi-version registry, active selection, existing OPFS migration, explicit stored SHA-256 check, stage-aware progress, optional same-origin current ZIP mirror and monthly bounded probes; browser integration pending |
 | v0.3.0d Browser Explorer | Planned: search and hierarchy UI |
 | v0.3.0e PWA | Planned: offline shell and exportable research lists |
 | v0.3.0f Three-client verification | Planned: full result parity and browser compatibility monitoring |
