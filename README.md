@@ -1,5 +1,26 @@
 # RAC Research Toolkit
 
+## Workflow Quick Start
+
+| Task | Workflow |
+|---|---|
+| Push application changes | Automatic CI |
+| Repeat browser tests | [Browser Integration Tests](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/browser-technology-lab.yml) |
+| Test the complete catalogue | [Full Catalogue Tests](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/browser-full-catalogue.yml) |
+| Publish the application | [Deploy Production](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/browser-deploy-production.yml) |
+| Verify public installation | [Public Installation Test](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/browser-public-installation.yml) |
+
+No manual parameters are required for these browser workflows.
+
+- [Complete workflow index](WORKFLOWS.md)
+- [Browser application](https://newyear2006.github.io/rac-research-toolkit/)
+- [Data repository](https://github.com/newyear2006/rac-research-data)
+- [Development roadmap](ROADMAP.md)
+
+## Historical monitor documentation (v0.2.1)
+
+
+
 **Version 0.2.1 — Global Archive Monitor**
 
 Independent research toolkit for the public [Rockefeller Archive Center](https://rockarch.org/) catalogue. Not affiliated with or endorsed by RAC.
@@ -23,7 +44,7 @@ Each successful run adds `reports/YYYY/YYYY-MM-DD_HHmmssfff_UTC_RAC_Monitor.md` 
 4. Open **Actions → RAC Archive Monitor → Run workflow**, select the default branch and run it manually once. Verify the offline self-test, collection step and push all pass. Check the newly generated report and `data/latest.json`.
 5. The schedule runs at 04:23 UTC on the first of every month. GitHub may delay a scheduled run. Public repositories with no activity for 60 days can have schedules disabled; check Actions if a monthly report is missing.
 
-Do not enable Pages yet. Do not commit book files or downloaded archival PDFs.
+Do not commit book files or downloaded archival PDFs.
 
 ## Windows / local use
 
