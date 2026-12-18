@@ -17,9 +17,9 @@ Status as of 2026-12-18; independent research project.
 | v0.2.2f bulk metadata analysis and cache | Full GitHub integration validated at pinned commit: 1,250 EAD finding aids (two documented repairs), 682,394 components, 654,702 file/item components, 23,106 METS objects. Automatic incremental transfer pending |
 | v0.2.3 catalogue statistics | Validated: 683,644 searchable rows, including 682,394 components and 1,250 resources; pinned SQLite/FTS5 index, source commit, report and SVG. Automated incremental indexing pending |
 | v0.2.3a data repository / release publishing | Validated: immutable catalogue-2026-12-18-v1, independent Windows/Linux release checks and Python signature comparison |
-| v0.2.3b native PowerShell catalogue module | Source preview: eight cmdlets, Microsoft.Data.Sqlite, read-only and parameterized SQL; native runner tests pending |
-| v0.2.3c cross-repository integration | Python baseline validated; Pester and cross-language JSON comparisons in external data repository prepared; execution pending |
-| v0.2.3d automatic catalogue updates | Planned: pinned releases, hashes, local version management |
+| v0.2.3b native PowerShell catalogue module | Validated: eight native cmdlets, Microsoft.Data.Sqlite, read-only and parameterized SQL under Windows and Ubuntu |
+| v0.2.3c cross-repository integration | Validated: 9 Pester + 8 cross-language cases on each of Windows and Ubuntu (34 total); exact JSON equality |
+| v0.2.3d automatic catalogue updates | Preview implemented: immutable releases, SHA-256, staged version management, prebuilt x64 provider build and external consumer tests; runner validation pending |
 | v0.3.0 Archive Explorer | Planned: GitHub Pages and live API, local index |
 | v0.4.0 Citation Resolver | Planned: local book citation extraction, online/offline archival matches |
 | v0.4.1 Digitization Request Assistant | Planned: identify non-online archival units, verify access and signatures, prepare and prioritize requests locally; manual RACcess submission, no automatic ordering |
@@ -42,3 +42,5 @@ See `docs/catalogue-statistics-preview.md` for the index workflow and local sear
 - Private books, extracts, queries, request lists and personally received scans remain local; no automatic RACcess submissions.
 
 See `docs/powershell-catalogue-preview.md` for the native module. Data release: https://github.com/newyear2006/rac-research-data/releases/tag/catalogue-2026-12-18-v1
+
+See `docs/catalogue-updates-preview.md`: retain historical database versions, cache verified downloads, activate only after validation, PowerShell-first, prebuilt provider via immutable release (SDK only on build runners). Actual multi-version switching and automated publication of new catalogues remain pending.

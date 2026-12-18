@@ -6,9 +6,9 @@
     Description = 'Read-only catalogue metadata research; independent of RAC.'
     PowerShellVersion = '7.4'
     CompatiblePSEditions = @('Core')
-    FunctionsToExport = @('Connect-RacCatalogue','Disconnect-RacCatalogue','Get-RacCatalogueInfo','Get-RacCatalogueStatistics','Search-RacCatalogue','Get-RacFindingAid','Get-RacArchivalObject','Get-RacDigitalObject')
+    FunctionsToExport = @('Connect-RacCatalogue','Disconnect-RacCatalogue','Get-RacCatalogueInfo','Get-RacCatalogueStatistics','Search-RacCatalogue','Get-RacFindingAid','Get-RacArchivalObject','Get-RacDigitalObject','Get-RacCatalogueRelease','Get-RacLocalCatalogue','Test-RacCatalogue','Update-RacCatalogue','Install-RacCatalogueProvider')
     CmdletsToExport = @()
     VariablesToExport = @()
     AliasesToExport = @()
-    PrivateData = @{ PSData = @{ Prerelease = 'preview1'; ProjectUri = 'https://github.com/newyear2006/rac-research-toolkit' } }
+    PrivateData = @{ PSData = @{ Prerelease = 'preview2'; ProjectUri = 'https://github.com/newyear2006/rac-research-toolkit' } }
 }

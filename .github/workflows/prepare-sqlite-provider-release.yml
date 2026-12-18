@@ -1,0 +1,93 @@
+name: RAC Prepare Prebuilt SQLite Provider (preview)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rac-provider-release-r1
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'newyear2006/rac-research-toolkit' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            rid: win-x64
+          - os: ubuntu-latest
+            rid: linux-x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Build provider from pinned NuGet packages
+        shell: pwsh
+        env:
+          NUGET_PACKAGES: ${{ runner.temp }}/rac-nuget
+          RID: ${{ matrix.rid }}
+        run: |
+          $ErrorActionPreference='Stop'
+          & ./tools/sqlite-provider/Install-RacSqliteProvider.ps1 -Destination (Join-Path $env:RUNNER_TEMP 'provider-build')
+          python tools/sqlite-provider/package_provider.py --source (Join-Path $env:RUNNER_TEMP 'provider-build') --output provider-assets --cache $env:NUGET_PACKAGES --rid $env:RID --commit $env:GITHUB_SHA
+          if ($LASTEXITCODE) { throw 'Provider packaging failed' }
+      - name: Smoke test extracted binary distribution (no SDK invocation)
+        shell: pwsh
+        env:
+          RID: ${{ matrix.rid }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $path=Join-Path $env:RUNNER_TEMP 'provider-smoke'
+          Expand-Archive -LiteralPath "provider-assets/provider-$env:RID.zip" -DestinationPath $path
+          Import-Module ./RacResearchToolkit/RacResearchToolkit.psd1
+          & (Get-Module RacResearchToolkit) {
+            param($path)
+            Initialize-RacProvider $path
+            $c=[Microsoft.Data.Sqlite.SqliteConnection]::new('Data Source=:memory:')
+            try {
+              $c.Open(); $cmd=$c.CreateCommand()
+              try {
+                $cmd.CommandText="CREATE VIRTUAL TABLE t USING fts5(title); INSERT INTO t VALUES ('Rockefeller');"; $null=$cmd.ExecuteNonQuery()
+                $cmd.CommandText="SELECT count(*) FROM t WHERE t MATCH 'Rockefeller'"; if ($cmd.ExecuteScalar() -ne 1) {throw 'FTS smoke failed'}
+                $cmd.CommandText='SELECT sqlite_version()'; Write-Host "SQLite $($cmd.ExecuteScalar())"
+              } finally {$cmd.Dispose()}
+            } finally {$c.Dispose()}
+          } $path
+      - uses: actions/upload-artifact@v6
+        with:
+          name: provider-${{ matrix.rid }}
+          path: provider-assets/
+          if-no-files-found: error
+          retention-days: 30
+  draft:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: provider-*
+          path: provider-assets
+          merge-multiple: true
+      - name: Prepare draft (never replace an existing release or tag)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=sqlite-provider-10.0.16-r1
+          # Creation itself must fail if the release already exists; no upload --clobber.
+          if gh release view "$tag" >/dev/null 2>&1; then echo 'Release already exists'; exit 1; fi
+          if gh api "repos/$GH_REPO/git/ref/tags/$tag" >/dev/null 2>&1; then echo 'Tag already exists'; exit 1; fi
+          test "$(find provider-assets -type f | wc -l)" -eq 4
+          gh release create "$tag" provider-assets/provider-win-x64.zip provider-assets/provider-win-x64.json provider-assets/provider-linux-x64.zip provider-assets/provider-linux-x64.json --target "$GITHUB_SHA" --draft --title 'SQLite provider 10.0.16 r1 (x64)' --notes 'Prebuilt Microsoft.Data.Sqlite and SQLitePCLRaw runtime files. Review included original NuGet licensing metadata and notices before publishing. Both binary distributions passed native FTS5 smoke tests.'

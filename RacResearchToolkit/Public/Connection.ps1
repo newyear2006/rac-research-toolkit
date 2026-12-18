@@ -8,8 +8,9 @@ function Connect-RacCatalogue {
     Optional directory containing the locally installed SQLite provider.
     #>
     [CmdletBinding()]
-    param([Parameter(Mandatory,Position=0)][string]$Path,[string]$ProviderPath)
+    param([Parameter(Position=0)][string]$Path,[string]$ProviderPath,[string]$Root)
     $ErrorActionPreference = 'Stop'
+    if (-not $Path) { $Path = Get-RacActiveCataloguePath $Root }
     $file = Get-Item -LiteralPath $Path
     if ($file.PSIsContainer -or $file.Length -eq 0) { throw 'Expected a non-empty database file' }
     Initialize-RacProvider $ProviderPath
