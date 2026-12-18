@@ -12,7 +12,7 @@ jobs:
   monitor:
     if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - name: Check out default branch
         uses: actions/checkout@v6
@@ -21,6 +21,9 @@ jobs:
       - name: Run offline self-tests
         shell: pwsh
         run: ./tests/Test-Monitor.ps1
+      - name: Global inventory offline self-tests
+        shell: pwsh
+        run: ./scripts/Measure-GlobalOnlineInventory.ps1 -SelfTest
       - name: Collect and build report
         shell: pwsh
         run: ./scripts/Update-Monitor.ps1
@@ -39,7 +42,7 @@ jobs:
           git push origin HEAD
       - name: Preserve failed-run diagnostics
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: rac-monitor-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
           path: |

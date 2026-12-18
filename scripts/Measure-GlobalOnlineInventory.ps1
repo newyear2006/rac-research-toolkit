@@ -1,10 +1,10 @@
 #Requires -Version 7.4
 [CmdletBinding()]
-param([switch]$SelfTest, [switch]$IncludeRfBreakdown)
+param([switch]$SelfTest, [switch]$IncludeRfBreakdown, [string]$MonitorStage)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-Import-Module (Join-Path $PSScriptRoot 'RacApi.psm1') -Force
+if ([string]::IsNullOrWhiteSpace($MonitorStage)) {Import-Module (Join-Path $PSScriptRoot 'RacApi.psm1') -Force}
 function New-Map { return ,([System.Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)) }
 function New-Set { return ,([System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)) }
 function Assert-Count($v,[string]$label) {
@@ -102,18 +102,43 @@ if ($SelfTest) {
     Write-Host 'Global inventory offline self-tests passed.'
     return
 }
-$config=Get-RacJson (Join-Path $root 'config/monitor.json')
+$production=-not [string]::IsNullOrWhiteSpace($MonitorStage)
+if ($production) {
+    $MonitorStage=[IO.Path]::GetFullPath($MonitorStage)
+    if (-not (Test-Path -LiteralPath (Join-Path $MonitorStage 'config.json') -PathType Leaf)) {throw 'Monitor stage/config missing'}
+    $IncludeRfBreakdown=$true
+    $config=Get-RacJson (Join-Path $MonitorStage 'config.json')
+} else { $config=Get-RacJson (Join-Path $root 'config/monitor.json') }
 $config['request_delay_seconds']=[Math]::Max(5,[int]$config.request_delay_seconds)
 $api='https://api.rockarch.org'; $rf='/collections/WY7fpswEV3oLhyjiArpHES'
 $maxPages=5; $maxGroups=100; $maxCalls=260
 $started=[DateTimeOffset]::UtcNow
 $stamp=$started.ToString('yyyy-MM-dd_HHmmssfff_UTC')
-$work=Join-Path $root ".monitor-work/global-inventory-$stamp"
+$work=if ($production) {Join-Path $MonitorStage 'global'} else {Join-Path $root ".monitor-work/global-inventory-$stamp"}
 $null=New-Item -ItemType Directory -Path $work -ErrorAction Stop
 $log=Join-Path $work 'requests.jsonl'
 $groups=New-Map; $records=New-Map; $rfSet=New-Set
-$summary=[ordered]@{schema_version=1;kind='global-online-inventory-preview';started_utc=$started.ToString('o');finished_utc=$null;complete=$false;error=$null;request_count=0;global_online_before=$null;global_online_after=$null;search_pages=@();search_stop_reason=$null;duplicate_group_rows=0;unsupported_groups=@();candidate_groups=0;inventoried_groups=0;scopes=@();rf_breakdown_requested=[bool]$IncludeRfBreakdown;rf_breakdown=$null;reconciliation=$null;assessment='partial'}
+$summary=[ordered]@{schema_version=1;kind=$(if ($production) {'global-online-inventory-production'} else {'global-online-inventory-preview'});started_utc=$started.ToString('o');finished_utc=$null;complete=$false;error=$null;request_count=0;reused_responses=@();global_online_before=$null;global_online_after=$null;search_pages=@();search_stop_reason=$null;duplicate_group_rows=0;unsupported_groups=@();candidate_groups=0;inventoried_groups=0;scopes=@();rf_breakdown_requested=[bool]$IncludeRfBreakdown;rf_breakdown=$null;reconciliation=$null;assessment='partial'}
 function Read-Measurement([string]$name,[string]$path) {
+    # Reuse only byte-identical earlier responses from the SAME production stage.
+    $reuse=$null
+    if ($production) {
+        if ($path -ceq '/facets' -and $name -ceq 'facets-before') {$reuse='facets.json'}
+        elseif ($path -cmatch '^/collections/([A-Za-z0-9]+)/minimap\?online=true$') {
+            $cid=$Matches[1]
+            foreach ($candidate in @("online_minimap_$cid.json","online_control_$cid.json")) {
+                if (Test-Path -LiteralPath (Join-Path $MonitorStage $candidate) -PathType Leaf) {$reuse=$candidate;break}
+            }
+        }
+    }
+    if ($reuse) {
+        $source=Join-Path $MonitorStage $reuse
+        $target=Join-Path $work "$name.json"
+        Copy-Item -LiteralPath $source -Destination $target
+        $summary.reused_responses += [ordered]@{file="$name.json";source="../$reuse";url="$api$path";sha256=(Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant();mode='exact_response_copy'}
+        Write-Host "Reuse $reuse for $path"
+        return (Get-RacJson $target)
+    }
     if ($summary.request_count -ge $maxCalls) {throw 'Logical request budget exhausted'}
     $summary.request_count++
     Write-Host "GET $path"
@@ -126,7 +151,7 @@ function Escape-Cell($v) {
 function Write-InventoryReport {
     $r=$summary.reconciliation
     $lines=[System.Collections.Generic.List[string]]::new()
-    $lines.Add('# RAC Global Online Inventory (preview)'); $lines.Add('')
+    $lines.Add($(if ($production) {'# RAC Global Online Inventory'} else {'# RAC Global Online Inventory (preview)'})); $lines.Add('')
     $lines.Add("Observation window (UTC): $($summary.started_utc) to $($summary.finished_utc)")
     $lines.Add("Completed: $($summary.complete); assessment: $($summary.assessment); logical API calls: $($summary.request_count)")
     if ($summary.error) {$lines.Add("Error: $(Escape-Cell $summary.error)")}
@@ -148,9 +173,9 @@ function Write-InventoryReport {
         $lines.Add('');$lines.Add('| RF child | Descendants (all) | Online objects (desc.) | Online collections (desc.) | Self online |');$lines.Add('|---|---:|---:|---:|---|')
         foreach ($s in @($b.children | Sort-Object -Property @{Expression={$_.online_descendants};Descending=$true},title)) {$lines.Add("| [$(Escape-Cell $s.title)](https://dimes.rockarch.org$($s.uri)) | $($s.total_descendants) | $($s.online_objects) | $($s.online_collections) | $($s.self_online) |")}
     }
-    $lines.Add('');$lines.Add('Raw JSON and request SHA-256 log are included. No PDFs or page images downloaded. No repository write-back.')
+    $lines.Add('');$lines.Add('Raw JSON and request SHA-256 log are included. No PDFs or page images downloaded.'); if (-not $production) {$lines.Add('No repository write-back.')} else {$lines.Add('Reused response provenance is listed in summary.json; parent-stage requests are in the parent request log.')}
     $report=Join-Path $work 'report.md';$lines | Set-Content -LiteralPath $report -Encoding utf8
-    if ($env:GITHUB_STEP_SUMMARY) {Get-Content -LiteralPath $report -Raw | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8}
+    if (-not $production -and $env:GITHUB_STEP_SUMMARY) {Get-Content -LiteralPath $report -Raw | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8}
 }
 try {
     $f=Read-Measurement 'facets-before' '/facets'
@@ -209,7 +234,16 @@ try {
             if ($c.online) {$childHits.Add($c.uri)}
             if ($c.uri.StartsWith('/collections/',[StringComparison]::Ordinal)) {
                 $name='rf-child-'+$c.uri.Split('/')[-1]
-                $d=Read-Measurement $name "$($c.uri)/minimap?online=true"
+                $fullName="minimap_$($c.uri.Split('/')[-1]).json"
+                $fullPath=if ($production) {Join-Path $MonitorStage $fullName} else {$null}
+                if ($production -and (Test-Path -LiteralPath $fullPath -PathType Leaf)) {
+                    $all=Get-RacJson $fullPath
+                    $null=Measure-RacCollection $all ($c.uri.Split('/')[-1]) $c.title
+                    $online=@($all.hits | Where-Object {$_.online})
+                    # No fabricated raw response: derive the filtered set in memory only.
+                    $d=@{total=$all.total;total_hits=$online.Count;hits=$online}
+                    $summary.reused_responses += [ordered]@{file=$null;source="../$fullName";url="$api$($c.uri)/minimap";sha256=(Get-FileHash -LiteralPath $fullPath -Algorithm SHA256).Hash.ToLowerInvariant();mode='derive_online_from_full_minimap';scope=$c.uri}
+                } else {$d=Read-Measurement $name "$($c.uri)/minimap?online=true"}
                 $cm=Test-OnlineMap $d $c.uri
                 foreach ($h in $d.hits) {$childHits.Add($h.uri)}
             } else {$cm=@{total=0;online=0;objects=0;collections=0}}
@@ -223,7 +257,12 @@ try {
         $extra=@($membership.Keys | Where-Object {-not $rfSet.Contains($_)})
         $overlap=@($membership.Keys | Where-Object {$membership[$_].Count -gt 1})
         $matched=($missing.Count -eq 0 -and $extra.Count -eq 0 -and $overlap.Count -eq 0)
-        $summary.rf_breakdown=[ordered]@{children_count=$n;children=$childScopes.ToArray();missing=$missing;extra=$extra;overlap=$overlap;matched=$matched}
+        $rfScope=@($summary.scopes | Where-Object {$_.uri -ceq $rf})[0]
+        $childTotal=[long]$n
+        foreach ($cs in $childScopes) {$childTotal += $cs.total_descendants}
+        $totalsMatch=($childTotal -eq $rfScope.total_descendants)
+        $matched=($matched -and $totalsMatch)
+        $summary.rf_breakdown=[ordered]@{children_count=$n;children=$childScopes.ToArray();missing=$missing;extra=$extra;overlap=$overlap;matched=$matched;child_totals_including_self=$childTotal;parent_total=$rfScope.total_descendants;descendant_totals_match=$totalsMatch}
         # Do not silently add observations to the global union from an optional later sub-measurement.
         if ($matched) {foreach ($u in $membership.Keys) {foreach ($c in $membership[$u]) {$null=$records[$u].rf_subcollections.Add($c)}}}
         else {Write-Warning 'RF child union differs; no RF subgroup assignments added to index.'}

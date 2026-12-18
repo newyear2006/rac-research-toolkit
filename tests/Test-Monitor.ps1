@@ -164,3 +164,85 @@ try {
     if ($text -notmatch 'ENTERED_ONLINE_SET \| 1' -or $text -notmatch 'objects-all \| ≥ 10,000 \(potentially capped\) \| ≥ 10,000 \(potentially capped\) \| n/a') { throw 'FAIL extended comparison report' }
 } finally { Remove-Item -LiteralPath $reportTemp -Force -ErrorAction SilentlyContinue }
 Write-Host 'All offline monitor tests passed.' 
+
+# Global production integration with a local fixture transport. No live RAC requests.
+. (Join-Path $root 'scripts/Global-Monitor.ps1')
+& {
+    $tmp=Join-Path ([IO.Path]::GetTempPath()) ('rac-global-'+[guid]::NewGuid().ToString())
+    $stage=Join-Path $tmp 'stage';$dataDir=Join-Path $tmp 'data'
+    $null=New-Item -ItemType Directory -Path $stage,$dataDir -Force
+    $rf='/collections/WY7fpswEV3oLhyjiArpHES';$child='/collections/Child';$other='/collections/Other'
+    $a=@{uri='/objects/AbC';online=$true;title='A'}
+    $b=@{uri='/objects/abc';online=$true;title='B'}
+    $off=@{uri='/objects/Off';online=$false;title='Offline'}
+    $rootRecord=@{uri=$other;online=$true;title='Other root'}
+    $rfRecord=@{uri=$rf;online=$false;title='RF'}
+    $childRecord=@{uri=$child;online=$false;title='Child'}
+    $fixture=[System.Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
+    $fixture.Add('/search?online=true&limit=50',@{count=2;next='https://api.rockarch.org/search?limit=50&offset=50&online=true';results=@($rfRecord,$rootRecord)})
+    $fixture.Add('/search?limit=50&offset=50&online=true',@{count=2;next='https://api.rockarch.org/search?limit=50&offset=100&online=true';results=@()})
+    $fixture.Add($rf,$rfRecord);$fixture.Add($other,$rootRecord)
+    $fixture.Add("$other/minimap?online=true",@{total=1;total_hits=1;hits=@($b)})
+    $fixture.Add("$rf/children?limit=100",@{count=1;next=$null;results=@($childRecord)})
+    $fixture.Add('/facets',@{online=@{doc_count=3}})
+    $fixtureCallsGlobal=[System.Collections.Generic.List[string]]::new()
+    function Invoke-WebRequest {throw 'Network forbidden in global fixture test'}
+    function Invoke-RacJson {
+        param([string]$Url,[string]$Destination,[string]$Log,$Config)
+        $path=([uri]$Url).PathAndQuery
+        if (-not $fixture.ContainsKey($path)) {throw "Unexpected fixture request: $path"}
+        $fixtureCallsGlobal.Add($path)
+        Write-RacJson $fixture[$path] $Destination
+        return (Get-RacJson $Destination)
+    }
+    function Reset-FixtureStage {
+        if (Test-Path -LiteralPath (Join-Path $stage 'global')) {Remove-Item -LiteralPath (Join-Path $stage 'global') -Recurse -Force}
+        Write-RacJson @{request_delay_seconds=5} (Join-Path $stage 'config.json')
+        Write-RacJson @{online=@{doc_count=3}} (Join-Path $stage 'facets.json')
+        Write-RacJson @{total=3;total_hits=1;hits=@($a)} (Join-Path $stage 'online_minimap_WY7fpswEV3oLhyjiArpHES.json')
+        Write-RacJson @{total=2;total_hits=2;hits=@($a,$off)} (Join-Path $stage 'minimap_Child.json')
+        $fixtureCallsGlobal.Clear()
+    }
+    try {
+        Reset-FixtureStage
+        $run='2026-12-18_000000001_UTC'
+        $g=Get-RacGlobalObservation $stage $dataDir $run $null
+        Assert-Equal $g.assessment 'numerically_reconciled' 'global integration status'
+        Assert-Equal $g.reconciliation.unique_records 3 'global record count'
+        Assert-Equal $g.reconciliation.unique_objects 2 'case-sensitive objects'
+        Assert-Equal $g.reconciliation.unique_collections 1 'online root counted'
+        Assert-Equal $g.rf_breakdown.matched $true 'RF set and total reconciliation'
+        Assert-Equal $g.request_count 7 'only necessary API requests'
+        Assert-Equal $fixtureCallsGlobal.Count 7 'fixture request count'
+        Assert-Equal $g.reused_response_count 3 'same-run reuse'
+        Assert-Equal $g.compared $false 'no previous production snapshot'
+        $inv=Get-RacJson (Join-Path $stage 'global/online-inventory.json')
+        $map=Get-RacGlobalMap $inv
+        Assert-Equal $map['/objects/AbC'].rf_subcollection_uris[0] $child 'RF assignment'
+        Assert-Equal (Get-RacJson (Join-Path $stage 'global/online-index.min.json')).record_count 3 'compact count'
+        $old=Get-RacGlobalMap $inv
+        $new=Get-RacGlobalMap (Get-RacJson (Join-Path $stage 'global/online-inventory.json'))
+        Assert-Equal @(Compare-RacGlobalMaps $old $new).Count 0 'no false changes'
+        $new['/objects/AbC'].title='Changed';$new['/objects/AbC'].rf_subcollection_uris=@('/collections/Different')
+        $new['/objects/AbC'].collection_uris=@('/collections/Different')
+        $new.Remove('/objects/abc') | Out-Null
+        $new.Add('/objects/New',@{title='New';collection_uris=@($other);rf_subcollection_uris=@()})
+        $changes=@(Compare-RacGlobalMaps $old $new)
+        Assert-Equal $changes.Count 5 'all five global event kinds'
+        foreach ($kind in $g.event_counts.Keys) {Assert-Equal @($changes | Where-Object {$_.event -ceq $kind}).Count 1 $kind}
+        Assert-Equal (Test-RacSameUriSet @('/collections/A','/collections/B') @('/collections/B','/collections/A')) $true 'order-independent membership'
+        $current=[ordered]@{run_id=$run;extended=@{dates=@(@{name='start-1910-1919';count=10000;status='potentially_capped'})};global_inventory=$g}
+        $report=Join-Path $tmp 'test.md'
+        'Fixture report' | Set-Content -LiteralPath $report
+        Add-RacGlobalReport $current $null $report
+        $txt=Get-Content -LiteralPath $report -Raw
+        if ($txt -notmatch 'numerically_reconciled' -or $txt -notmatch 'potentially capped' -or $txt -notmatch 'First production global inventory') {throw 'FAIL global report'}
+        $inv.assessment='partial'
+        Assert-Throws {Get-RacGlobalMap $inv} 'partial inventory rejected'
+        Reset-FixtureStage
+        $fixture['/facets']=@{online=@{doc_count=4}}
+        Assert-Throws {Get-RacGlobalObservation $stage $dataDir $run $null} 'changing global count must stop publication'
+        Assert-Equal (Test-Path -LiteralPath (Join-Path $stage 'global/online-index.min.json')) $false 'unreconciled compact index not built'
+    } finally {Remove-Item -LiteralPath $tmp -Recurse -Force}
+}
+Write-Host 'Global production fixture tests passed.'

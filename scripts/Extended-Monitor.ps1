@@ -73,6 +73,16 @@ function Get-RacExtendedObservation($Config,[string]$Stage,[string]$Log,[string]
         $raw=Invoke-RacJson -Url ($api+$q.Value) -Destination (Join-Path $Stage "list_$($q.Key).json") -Log $Log -Config $Config
         Measure-ListCount $raw $q.Key $q.Value
     })
+    $dateQueries=[ordered]@{'start-before-1900'='/objects?online=true&start_date__lt=1900&limit=1'}
+    for ($year=1900; $year -lt 2000; $year+=10) {
+        $end=$year+10
+        $dateQueries.Add("start-$year-$($end-1)","/objects?online=true&start_date__gte=$year&start_date__lt=$end&limit=1")
+    }
+    $dateQueries.Add('start-2000-or-later','/objects?online=true&start_date__gte=2000&limit=1')
+    $dates=@(foreach ($q in $dateQueries.GetEnumerator()) {
+        $raw=Invoke-RacJson -Url ($api+$q.Value) -Destination (Join-Path $Stage "list_$($q.Key).json") -Log $Log -Config $Config
+        Measure-ListCount $raw $q.Key $q.Value
+    })
     $scopes=[System.Collections.Generic.List[object]]::new()
     $events=[System.Collections.Generic.List[object]]::new()
     $compared=[System.Collections.Generic.List[string]]::new()
@@ -91,7 +101,7 @@ function Get-RacExtendedObservation($Config,[string]$Stage,[string]$Log,[string]
         }
     }
     Write-RacJson ($events.ToArray()) (Join-Path $Stage 'online_scope_changes.json')
-    return [ordered]@{control_passed=$true;counts=$counts;scopes=$scopes.ToArray();compared_scope_ids=$compared.ToArray();event_counts=[ordered]@{
+    return [ordered]@{control_passed=$true;counts=$counts;dates=$dates;scopes=$scopes.ToArray();compared_scope_ids=$compared.ToArray();event_counts=[ordered]@{
         ENTERED_ONLINE_SET=@($events | Where-Object {$_.event -ceq 'ENTERED_ONLINE_SET'}).Count
         LEFT_ONLINE_SET=@($events | Where-Object {$_.event -ceq 'LEFT_ONLINE_SET'}).Count
         ONLINE_TITLE_CHANGED=@($events | Where-Object {$_.event -ceq 'ONLINE_TITLE_CHANGED'}).Count

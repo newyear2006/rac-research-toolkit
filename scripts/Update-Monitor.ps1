@@ -7,6 +7,7 @@ $Root = [IO.Path]::GetFullPath($Root)
 Import-Module (Join-Path $PSScriptRoot 'RacApi.psm1') -Force
 . (Join-Path $PSScriptRoot 'New-Report.ps1')
 . (Join-Path $PSScriptRoot 'Extended-Monitor.ps1')
+. (Join-Path $PSScriptRoot 'Global-Monitor.ps1')
 $config=Get-RacJson (Join-Path $Root 'config/monitor.json')
 if ($config.schema_version -ne 1 -or $config.request_delay_seconds -lt 1 -or $config.timeout_seconds -lt 1 -or $config.max_attempts -lt 1 -or $config.max_attempts -gt 5 -or $config.max_retry_wait_seconds -lt 10) { throw 'Invalid monitor configuration.' }
 $ids=[System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
@@ -55,6 +56,7 @@ try {
         }
     }
     $extended=Get-RacExtendedObservation $config $stage $log $dataDir $previous
+    $globalObservation=Get-RacGlobalObservation $stage $dataDir $runId $previous
     $commit='not available'
     if (Get-Command git -ErrorAction SilentlyContinue) {
         $revision=& git -C $Root rev-parse HEAD 2>$null
@@ -63,10 +65,11 @@ try {
     if ($commit -eq 'not available' -and $env:GITHUB_SHA) { $commit=$env:GITHUB_SHA }
     $priorId=$null
     if ($null -ne $previous) { $priorId=$previous.run_id }
-    $summary=[ordered]@{schema_version=1;toolkit_version='0.2.0';source='automated_api';run_id=$runId;started_utc=$started.ToString('o');finished_utc=[DateTimeOffset]::UtcNow.ToString('o');code_commit=$commit;previous_run_id=$priorId;facets=$facets;collections=$collections.ToArray();compared_collection_ids=$compared.ToArray();extended=$extended}
+    $summary=[ordered]@{schema_version=1;toolkit_version='0.2.1';source='automated_api';run_id=$runId;started_utc=$started.ToString('o');finished_utc=[DateTimeOffset]::UtcNow.ToString('o');code_commit=$commit;previous_run_id=$priorId;facets=$facets;collections=$collections.ToArray();compared_collection_ids=$compared.ToArray();extended=$extended;global_inventory=$globalObservation}
     Write-RacJson $summary (Join-Path $stage 'summary.json')
     Write-RacJson ($events.ToArray()) (Join-Path $stage 'changes.json')
     New-RacReport -Current $summary -Previous $previous -Events ($events.ToArray()) -Path (Join-Path $stage $reportName)
+    Add-RacGlobalReport $summary $previous (Join-Path $stage $reportName)
     # Publish only after all responses and the report have passed validation.
     if ((Test-Path -LiteralPath $snapshotDir) -or (Test-Path -LiteralPath $reportPath)) { throw 'Run ID collision.' }
     New-Item -ItemType Directory -Path (Split-Path -Parent $snapshotDir),$reportDir -Force | Out-Null

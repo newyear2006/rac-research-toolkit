@@ -3,5 +3,5 @@
 *.psm1 text eol=lf
 *.yml text eol=lf
 # Preserve the exact bytes of API response bodies, even on Windows.
-data/snapshots/**/facets.json -text
-data/snapshots/**/minimap_*.json -text
+data/snapshots/**/*.json -text
+data/snapshots/**/*.jsonl -text
