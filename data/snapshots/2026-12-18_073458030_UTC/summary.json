@@ -1,0 +1,976 @@
+{
+  "schema_version": 1,
+  "toolkit_version": "0.2.0",
+  "source": "automated_api",
+  "run_id": "2026-12-18_073458030_UTC",
+  "started_utc": "2026-12-18T07:34:58.0307898+00:00",
+  "finished_utc": "2026-12-18T07:36:21.1381350+00:00",
+  "code_commit": "1a2f583aa4bd84f8aacfd099a18b4c09c847ac73",
+  "previous_run_id": "2026-12-18_065628000_UTC",
+  "facets": {
+    "online_records": 23902,
+    "format": {
+      "documents": 676887,
+      "photographs": 33360,
+      "moving image": 5230,
+      "audio": 4257
+    },
+    "format_assignments": 719734,
+    "min_date": 1004,
+    "max_date": 2974,
+    "creator": [
+      {
+        "key": "Rockefeller Foundation",
+        "doc_count": 16080
+      },
+      {
+        "key": "Rockefeller Foundation. International Health Division",
+        "doc_count": 3086
+      },
+      {
+        "key": "Rockefeller, Nelson A. (Nelson Aldrich) (1908-1979)",
+        "doc_count": 2634
+      },
+      {
+        "key": "Rockefeller Foundation. International Health Board",
+        "doc_count": 2539
+      },
+      {
+        "key": "Rockefeller Institute for Medical Research",
+        "doc_count": 2517
+      },
+      {
+        "key": "Ford Foundation",
+        "doc_count": 2017
+      },
+      {
+        "key": "New York (State). Governor (1959-1973 : Rockefeller)",
+        "doc_count": 1341
+      },
+      {
+        "key": "Rockefeller, Laurance Spelman (1910-2004)",
+        "doc_count": 1310
+      },
+      {
+        "key": "Rockefeller, David (1915-2017)",
+        "doc_count": 1191
+      },
+      {
+        "key": "Rockefeller, John D., III (John Davison) (1906-1978)",
+        "doc_count": 876
+      },
+      {
+        "key": "Rockefeller, John D., Jr. (John Davison) (1874-1960)",
+        "doc_count": 630
+      },
+      {
+        "key": "Asian Cultural Council",
+        "doc_count": 461
+      },
+      {
+        "key": "JDR 3rd Fund",
+        "doc_count": 453
+      },
+      {
+        "key": "Rockefeller, John D. (John Davison) (1839-1937)",
+        "doc_count": 427
+      },
+      {
+        "key": "Mauze, Abby Rockefeller (1903-1976)",
+        "doc_count": 408
+      },
+      {
+        "key": "Commonwealth Fund",
+        "doc_count": 364
+      },
+      {
+        "key": "Population Council",
+        "doc_count": 323
+      },
+      {
+        "key": "Social Science Research Council",
+        "doc_count": 323
+      },
+      {
+        "key": "Currier, Stephen R.",
+        "doc_count": 274
+      },
+      {
+        "key": "Taconic Foundation",
+        "doc_count": 274
+      },
+      {
+        "key": "John S. and James L. Knight Foundation",
+        "doc_count": 264
+      },
+      {
+        "key": "Rockefeller, Winthrop (1912-1973)",
+        "doc_count": 262
+      },
+      {
+        "key": "Rockefeller, Mary French (1910-1997)",
+        "doc_count": 192
+      },
+      {
+        "key": "Asia Society",
+        "doc_count": 173
+      },
+      {
+        "key": "Rockefeller, Margaretta Fitler",
+        "doc_count": 147
+      },
+      {
+        "key": "United States. Office of the Vice President",
+        "doc_count": 145
+      },
+      {
+        "key": "Rockefeller Brothers Fund",
+        "doc_count": 139
+      },
+      {
+        "key": "Rockefeller, Abby Aldrich (1874-1948)",
+        "doc_count": 134
+      },
+      {
+        "key": "Huldrum, Kathy",
+        "doc_count": 124
+      },
+      {
+        "key": "The Trilateral Commission (North America)",
+        "doc_count": 121
+      },
+      {
+        "key": "John and Mary R. Markle Foundation",
+        "doc_count": 119
+      },
+      {
+        "key": "General Education Board (New York, N.Y.)",
+        "doc_count": 116
+      },
+      {
+        "key": "Rockefeller, Mary (Mary Todhunter Clark)",
+        "doc_count": 103
+      },
+      {
+        "key": "Fund for the Advancement of Education (U.S.)",
+        "doc_count": 102
+      },
+      {
+        "key": "National Committee on United States-China Relations",
+        "doc_count": 96
+      },
+      {
+        "key": "Near East Foundation",
+        "doc_count": 96
+      },
+      {
+        "key": "Henry Luce Foundation",
+        "doc_count": 94
+      },
+      {
+        "key": "Russell Sage Foundation",
+        "doc_count": 94
+      },
+      {
+        "key": "Foundation for Child Development",
+        "doc_count": 93
+      },
+      {
+        "key": "Near East Relief (Organization)",
+        "doc_count": 93
+      },
+      {
+        "key": "Rockefeller University",
+        "doc_count": 91
+      },
+      {
+        "key": "Whyte, William Hollingsworth",
+        "doc_count": 90
+      },
+      {
+        "key": "Rockefeller, Martha Baird (1895-1971)",
+        "doc_count": 87
+      },
+      {
+        "key": "Charles E. Culpeper Foundation",
+        "doc_count": 84
+      },
+      {
+        "key": "Culpeper, Charles E.",
+        "doc_count": 84
+      },
+      {
+        "key": "Uht, Charles",
+        "doc_count": 82
+      },
+      {
+        "key": "Taylor, George",
+        "doc_count": 81
+      },
+      {
+        "key": "Agricultural Development Council",
+        "doc_count": 79
+      },
+      {
+        "key": "Rockefeller, Peggy",
+        "doc_count": 76
+      },
+      {
+        "key": "Ehrlich, Paul (1854-1915)",
+        "doc_count": 75
+      },
+      {
+        "key": "Sage, Margaret Olivia Slocum (1828-1918)",
+        "doc_count": 73
+      },
+      {
+        "key": "Alfred P. Sloan Foundation",
+        "doc_count": 68
+      },
+      {
+        "key": "Memorial Sloan-Kettering Cancer Center",
+        "doc_count": 68
+      },
+      {
+        "key": "Weaver, Warren (1894-1978)",
+        "doc_count": 68
+      },
+      {
+        "key": "Foundation Center",
+        "doc_count": 66
+      },
+      {
+        "key": "Rockefeller family",
+        "doc_count": 61
+      },
+      {
+        "key": "Rockefeller, Jeanette Edris",
+        "doc_count": 61
+      },
+      {
+        "key": "State Of Arkansas",
+        "doc_count": 60
+      },
+      {
+        "key": "Markle, John",
+        "doc_count": 56
+      },
+      {
+        "key": "Markle, Mary",
+        "doc_count": 56
+      },
+      {
+        "key": "Rockefeller Sanitary Commission for the Eradication of Hookworm Disease",
+        "doc_count": 53
+      },
+      {
+        "key": "Rockefeller Foundation. China Medical Board",
+        "doc_count": 52
+      },
+      {
+        "key": "Goldstone, Harmon",
+        "doc_count": 45
+      },
+      {
+        "key": "Danzig, Jerry A.",
+        "doc_count": 44
+      },
+      {
+        "key": "Hale, Herbert Dudley (1866-1908)",
+        "doc_count": 44
+      },
+      {
+        "key": "Harkness House (New York, N.Y.)",
+        "doc_count": 44
+      },
+      {
+        "key": "Lincoln Center for the Performing Arts",
+        "doc_count": 44
+      },
+      {
+        "key": "Museum of Modern Art (New York, N.Y.)",
+        "doc_count": 44
+      },
+      {
+        "key": "Rogers, James Gamble",
+        "doc_count": 44
+      },
+      {
+        "key": "United States. Office of the Coordinator of Inter-American Affairs",
+        "doc_count": 44
+      },
+      {
+        "key": "Inglis, William O.",
+        "doc_count": 42
+      },
+      {
+        "key": "Lucille P. Markey Charitable Trust",
+        "doc_count": 41
+      },
+      {
+        "key": "China Medical Board (U.S.)",
+        "doc_count": 40
+      },
+      {
+        "key": "International Basic Economy Corporation",
+        "doc_count": 39
+      },
+      {
+        "key": "Lee, Ivy L. (Ivy Ledbetter) (1877-1934)",
+        "doc_count": 39
+      },
+      {
+        "key": "McCormick, Edith Rockefeller (1872-1932)",
+        "doc_count": 39
+      },
+      {
+        "key": "Prentice, Alta Rockefeller",
+        "doc_count": 39
+      },
+      {
+        "key": "Rockefeller Center",
+        "doc_count": 38
+      },
+      {
+        "key": "Trottenberg, Arthur D. (1917-2003)",
+        "doc_count": 36
+      },
+      {
+        "key": "Sutton, Francis X. (Francis Xavier)",
+        "doc_count": 35
+      },
+      {
+        "key": "Jackson Hole Preserve, Incorporated",
+        "doc_count": 34
+      },
+      {
+        "key": "Morrow, Hugh",
+        "doc_count": 34
+      },
+      {
+        "key": "American Society of International Law",
+        "doc_count": 33
+      },
+      {
+        "key": "Bureau of Social Hygiene. (New York, N.Y.)",
+        "doc_count": 33
+      },
+      {
+        "key": "Colonial Williamsburg (Williamsburg, Va.)",
+        "doc_count": 33
+      },
+      {
+        "key": "John A. Hartford Foundation",
+        "doc_count": 32
+      },
+      {
+        "key": "Kijakazi, Kilolo",
+        "doc_count": 32
+      },
+      {
+        "key": "Rockefeller, Rodman (1932-2000)",
+        "doc_count": 32
+      },
+      {
+        "key": "Marquardt, Martha",
+        "doc_count": 31
+      },
+      {
+        "key": "Packard, Mary",
+        "doc_count": 31
+      },
+      {
+        "key": "Rockefeller, Blanchette Hooker",
+        "doc_count": 31
+      },
+      {
+        "key": "United States. Dept of Health, Education and Welfare",
+        "doc_count": 31
+      },
+      {
+        "key": "United States. Dept. of State. Bureau of Western Hemisphere Affairs",
+        "doc_count": 31
+      },
+      {
+        "key": "United States. International Development Advisory Board",
+        "doc_count": 31
+      },
+      {
+        "key": "United States. President's Advisory Committee on Government Organization",
+        "doc_count": 31
+      },
+      {
+        "key": "Geithner,  Peter F.",
+        "doc_count": 30
+      },
+      {
+        "key": "Hackett, Lewis Wendell (1884-1962)",
+        "doc_count": 30
+      },
+      {
+        "key": "Parker, Dorothy (1910-1999)",
+        "doc_count": 29
+      },
+      {
+        "key": "Dunlop, Joan (1934-2012)",
+        "doc_count": 27
+      },
+      {
+        "key": "International Society for Third-Sector Research",
+        "doc_count": 27
+      }
+    ],
+    "subject": [
+      {
+        "key": "United States",
+        "doc_count": 9986
+      },
+      {
+        "key": "Global",
+        "doc_count": 3001
+      },
+      {
+        "key": "India",
+        "doc_count": 2262
+      },
+      {
+        "key": "China",
+        "doc_count": 1657
+      },
+      {
+        "key": "Mexico",
+        "doc_count": 1339
+      },
+      {
+        "key": "Brazil",
+        "doc_count": 1289
+      },
+      {
+        "key": "Agriculture",
+        "doc_count": 1112
+      },
+      {
+        "key": "Indonesia",
+        "doc_count": 1005
+      },
+      {
+        "key": "Science",
+        "doc_count": 923
+      },
+      {
+        "key": "South Africa",
+        "doc_count": 906
+      },
+      {
+        "key": "Fellowships",
+        "doc_count": 889
+      },
+      {
+        "key": "Medical sciences",
+        "doc_count": 865
+      },
+      {
+        "key": "Philippines",
+        "doc_count": 808
+      },
+      {
+        "key": "Public health",
+        "doc_count": 786
+      },
+      {
+        "key": "Africa",
+        "doc_count": 754
+      },
+      {
+        "key": "New York (State)",
+        "doc_count": 669
+      },
+      {
+        "key": "Latin America",
+        "doc_count": 644
+      },
+      {
+        "key": "Nigeria",
+        "doc_count": 623
+      },
+      {
+        "key": "Humanities",
+        "doc_count": 620
+      },
+      {
+        "key": "Bangladesh",
+        "doc_count": 578
+      },
+      {
+        "key": "Kenya",
+        "doc_count": 549
+      },
+      {
+        "key": "Thailand",
+        "doc_count": 537
+      },
+      {
+        "key": "Social sciences",
+        "doc_count": 533
+      },
+      {
+        "key": "Nursing",
+        "doc_count": 507
+      },
+      {
+        "key": "Diaries",
+        "doc_count": 496
+      },
+      {
+        "key": "Chile",
+        "doc_count": 486
+      },
+      {
+        "key": "Middle East",
+        "doc_count": 476
+      },
+      {
+        "key": "Egypt",
+        "doc_count": 463
+      },
+      {
+        "key": "International relations",
+        "doc_count": 462
+      },
+      {
+        "key": "Asia",
+        "doc_count": 448
+      },
+      {
+        "key": "Russia",
+        "doc_count": 445
+      },
+      {
+        "key": "New York (N.Y.)",
+        "doc_count": 434
+      },
+      {
+        "key": "Colombia",
+        "doc_count": 413
+      },
+      {
+        "key": "California",
+        "doc_count": 403
+      },
+      {
+        "key": "Africa, East",
+        "doc_count": 402
+      },
+      {
+        "key": "Vietnam",
+        "doc_count": 398
+      },
+      {
+        "key": "Education",
+        "doc_count": 395
+      },
+      {
+        "key": "Charitable uses, trusts, and foundations -- United States -- Finance",
+        "doc_count": 385
+      },
+      {
+        "key": "Peru",
+        "doc_count": 381
+      },
+      {
+        "key": "Africa, Southern",
+        "doc_count": 374
+      },
+      {
+        "key": "Agriculture and state -- India",
+        "doc_count": 350
+      },
+      {
+        "key": "Medical education",
+        "doc_count": 345
+      },
+      {
+        "key": "Southeast Asia",
+        "doc_count": 342
+      },
+      {
+        "key": "Population",
+        "doc_count": 325
+      },
+      {
+        "key": "Canada",
+        "doc_count": 317
+      },
+      {
+        "key": "Malaria",
+        "doc_count": 316
+      },
+      {
+        "key": "Central America",
+        "doc_count": 314
+      },
+      {
+        "key": "Africa, West",
+        "doc_count": 313
+      },
+      {
+        "key": "Europe",
+        "doc_count": 301
+      },
+      {
+        "key": "Europe, Eastern",
+        "doc_count": 288
+      },
+      {
+        "key": "Agricultural development projects -- India",
+        "doc_count": 285
+      },
+      {
+        "key": "England",
+        "doc_count": 279
+      },
+      {
+        "key": "Education, Higher -- United States",
+        "doc_count": 278
+      },
+      {
+        "key": "Argentina",
+        "doc_count": 261
+      },
+      {
+        "key": "France",
+        "doc_count": 261
+      },
+      {
+        "key": "Nepal",
+        "doc_count": 259
+      },
+      {
+        "key": "Sudan",
+        "doc_count": 245
+      },
+      {
+        "key": "Charitable uses, trusts, and foundations -- United States -- Administration",
+        "doc_count": 239
+      },
+      {
+        "key": "Soviet Union",
+        "doc_count": 238
+      },
+      {
+        "key": "Japan",
+        "doc_count": 237
+      },
+      {
+        "key": "Zimbabwe",
+        "doc_count": 229
+      },
+      {
+        "key": "Public administration -- Saudi Arabia",
+        "doc_count": 227
+      },
+      {
+        "key": "South Asia",
+        "doc_count": 225
+      },
+      {
+        "key": "Human rights",
+        "doc_count": 222
+      },
+      {
+        "key": "Birth control -- India",
+        "doc_count": 219
+      },
+      {
+        "key": "Israel",
+        "doc_count": 215
+      },
+      {
+        "key": "Charitable uses, trusts, and foundations",
+        "doc_count": 214
+      },
+      {
+        "key": "West Bank",
+        "doc_count": 212
+      },
+      {
+        "key": "Community development -- United States",
+        "doc_count": 207
+      },
+      {
+        "key": "Rural development -- India",
+        "doc_count": 207
+      },
+      {
+        "key": "West Indies",
+        "doc_count": 205
+      },
+      {
+        "key": "Germany",
+        "doc_count": 194
+      },
+      {
+        "key": "Birth control",
+        "doc_count": 190
+      },
+      {
+        "key": "Tanzania",
+        "doc_count": 190
+      },
+      {
+        "key": "Southern States",
+        "doc_count": 188
+      },
+      {
+        "key": "Cuba",
+        "doc_count": 187
+      },
+      {
+        "key": "Hygiene",
+        "doc_count": 184
+      },
+      {
+        "key": "Hookworm disease",
+        "doc_count": 183
+      },
+      {
+        "key": "New Jersey",
+        "doc_count": 182
+      },
+      {
+        "key": "Pakistan",
+        "doc_count": 181
+      },
+      {
+        "key": "Poland",
+        "doc_count": 180
+      },
+      {
+        "key": "Ford Foundation",
+        "doc_count": 175
+      },
+      {
+        "key": "Puerto Rico",
+        "doc_count": 174
+      },
+      {
+        "key": "Endowments -- United States -- Evaluation",
+        "doc_count": 166
+      },
+      {
+        "key": "Yellow fever",
+        "doc_count": 165
+      },
+      {
+        "key": "Italy",
+        "doc_count": 161
+      },
+      {
+        "key": "Massachusetts",
+        "doc_count": 159
+      },
+      {
+        "key": "Sri Lanka",
+        "doc_count": 154
+      },
+      {
+        "key": "indexes (reference sources)",
+        "doc_count": 152
+      },
+      {
+        "key": "Education -- United States",
+        "doc_count": 149
+      },
+      {
+        "key": "Public health administration",
+        "doc_count": 148
+      },
+      {
+        "key": "Economics",
+        "doc_count": 146
+      },
+      {
+        "key": "Economic development",
+        "doc_count": 145
+      },
+      {
+        "key": "Mozambique",
+        "doc_count": 145
+      },
+      {
+        "key": "Schools of public health",
+        "doc_count": 145
+      },
+      {
+        "key": "Turkey",
+        "doc_count": 143
+      },
+      {
+        "key": "Philanthropy",
+        "doc_count": 141
+      },
+      {
+        "key": "Education, Higher",
+        "doc_count": 139
+      },
+      {
+        "key": "Lebanon",
+        "doc_count": 137
+      },
+      {
+        "key": "South America",
+        "doc_count": 137
+      }
+    ]
+  },
+  "collections": [
+    {
+      "id": "iqYdKDR7vDiPyXDWrD9R9C",
+      "name": "RG 12 - Officers' Diaries",
+      "total": 3092,
+      "total_hits": 3092,
+      "objects": 2773,
+      "collections": 319,
+      "online_objects": 1980,
+      "offline_objects": 793,
+      "online_collections": 0,
+      "online_descendants": 1980,
+      "online_quote_percent": 71.4028128380815,
+      "consistency_passed": true,
+      "observed_utc": "2026-12-18T07:35:09.9811971+00:00"
+    },
+    {
+      "id": "PLKRUEwmSxoyJhnPuDtj28",
+      "name": "Cox and Reece Investigations, 1952-1954",
+      "total": 1289,
+      "total_hits": 1289,
+      "objects": 1283,
+      "collections": 6,
+      "online_objects": 2,
+      "offline_objects": 1281,
+      "online_collections": 0,
+      "online_descendants": 2,
+      "online_quote_percent": 0.1558846453624318,
+      "consistency_passed": true,
+      "observed_utc": "2026-12-18T07:35:15.5888790+00:00"
+    },
+    {
+      "id": "JFbFudGLtoTnc2YhTiTPtt",
+      "name": "RG 16 - Minutes, Officers' Actions and Annual Reports",
+      "total": 380,
+      "total_hits": 380,
+      "objects": 365,
+      "collections": 15,
+      "online_objects": 0,
+      "offline_objects": 365,
+      "online_collections": 0,
+      "online_descendants": 0,
+      "online_quote_percent": 0.0,
+      "consistency_passed": true,
+      "observed_utc": "2026-12-18T07:35:20.9754091+00:00"
+    },
+    {
+      "id": "evWGvn4x3pcncmFBPmGxnS",
+      "name": "RG 3 - Administration, Program and Policy",
+      "total": 3234,
+      "total_hits": 3234,
+      "objects": 3136,
+      "collections": 98,
+      "online_objects": 74,
+      "offline_objects": 3062,
+      "online_collections": 0,
+      "online_descendants": 74,
+      "online_quote_percent": 2.3596938775510203,
+      "consistency_passed": true,
+      "observed_utc": "2026-12-18T07:35:26.6302851+00:00"
+    }
+  ],
+  "compared_collection_ids": [
+    "iqYdKDR7vDiPyXDWrD9R9C",
+    "PLKRUEwmSxoyJhnPuDtj28",
+    "JFbFudGLtoTnc2YhTiTPtt",
+    "evWGvn4x3pcncmFBPmGxnS"
+  ],
+  "extended": {
+    "control_passed": true,
+    "counts": [
+      {
+        "name": "objects-all",
+        "path": "/objects?limit=1",
+        "count": 10000,
+        "status": "potentially_capped"
+      },
+      {
+        "name": "objects-online",
+        "path": "/objects?online=true&limit=1",
+        "count": 10000,
+        "status": "potentially_capped"
+      },
+      {
+        "name": "online-documents",
+        "path": "/objects?online=true&genre=documents&limit=1",
+        "count": 10000,
+        "status": "potentially_capped"
+      },
+      {
+        "name": "online-photographs",
+        "path": "/objects?online=true&genre=photographs&limit=1",
+        "count": 364,
+        "status": "reported_below_threshold"
+      },
+      {
+        "name": "online-moving-image",
+        "path": "/objects?online=true&genre=moving%20image&limit=1",
+        "count": 0,
+        "status": "reported_below_threshold"
+      },
+      {
+        "name": "online-audio",
+        "path": "/objects?online=true&genre=audio&limit=1",
+        "count": 0,
+        "status": "reported_below_threshold"
+      }
+    ],
+    "scopes": [
+      {
+        "id": "WY7fpswEV3oLhyjiArpHES",
+        "name": "Rockefeller Foundation records",
+        "total_descendants": 149778,
+        "online_descendants": 19479,
+        "online_objects": 19479,
+        "online_collections": 0,
+        "descendant_online_percent": 13.005247766694708,
+        "consistency_passed": true,
+        "observed_utc": "2026-12-18T07:36:10.6285371+00:00"
+      },
+      {
+        "id": "2HnhFZfibK6SVVu86skz3k",
+        "name": "Ford Foundation records",
+        "total_descendants": 138741,
+        "online_descendants": 0,
+        "online_objects": 0,
+        "online_collections": 0,
+        "descendant_online_percent": 0.0,
+        "consistency_passed": true,
+        "observed_utc": "2026-12-18T07:36:15.8816049+00:00"
+      },
+      {
+        "id": "iNo7dbyWw2GwSwKsC3nDj3",
+        "name": "Social Science Research Council records",
+        "total_descendants": 17239,
+        "online_descendants": 0,
+        "online_objects": 0,
+        "online_collections": 0,
+        "descendant_online_percent": 0.0,
+        "consistency_passed": true,
+        "observed_utc": "2026-12-18T07:36:21.1125955+00:00"
+      }
+    ],
+    "compared_scope_ids": [],
+    "event_counts": {
+      "ENTERED_ONLINE_SET": 0,
+      "LEFT_ONLINE_SET": 0,
+      "ONLINE_TITLE_CHANGED": 0
+    }
+  }
+}

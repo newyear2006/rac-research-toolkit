@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "toolkit_version": "0.1.1",
+  "toolkit_version": "0.2.0",
   "source": "automated_api",
-  "run_id": "2026-12-18_065628000_UTC",
-  "started_utc": "2026-12-18T06:56:28.0009058+00:00",
-  "finished_utc": "2026-12-18T06:56:55.6678800+00:00",
-  "code_commit": "0e9cea200055ef0a99a5d8bcb21c44cd2e65c69f",
-  "previous_run_id": "2026-12-17_manual_baseline",
+  "run_id": "2026-12-18_073458030_UTC",
+  "started_utc": "2026-12-18T07:34:58.0307898+00:00",
+  "finished_utc": "2026-12-18T07:36:21.1381350+00:00",
+  "code_commit": "1a2f583aa4bd84f8aacfd099a18b4c09c847ac73",
+  "previous_run_id": "2026-12-18_065628000_UTC",
   "facets": {
     "online_records": 23902,
     "format": {
@@ -837,7 +837,7 @@
       "online_descendants": 1980,
       "online_quote_percent": 71.4028128380815,
       "consistency_passed": true,
-      "observed_utc": "2026-12-18T06:56:38.8292347+00:00"
+      "observed_utc": "2026-12-18T07:35:09.9811971+00:00"
     },
     {
       "id": "PLKRUEwmSxoyJhnPuDtj28",
@@ -852,7 +852,7 @@
       "online_descendants": 2,
       "online_quote_percent": 0.1558846453624318,
       "consistency_passed": true,
-      "observed_utc": "2026-12-18T06:56:44.1060650+00:00"
+      "observed_utc": "2026-12-18T07:35:15.5888790+00:00"
     },
     {
       "id": "JFbFudGLtoTnc2YhTiTPtt",
@@ -867,7 +867,7 @@
       "online_descendants": 0,
       "online_quote_percent": 0.0,
       "consistency_passed": true,
-      "observed_utc": "2026-12-18T06:56:49.9083325+00:00"
+      "observed_utc": "2026-12-18T07:35:20.9754091+00:00"
     },
     {
       "id": "evWGvn4x3pcncmFBPmGxnS",
@@ -882,8 +882,95 @@
       "online_descendants": 74,
       "online_quote_percent": 2.3596938775510203,
       "consistency_passed": true,
-      "observed_utc": "2026-12-18T06:56:55.6505764+00:00"
+      "observed_utc": "2026-12-18T07:35:26.6302851+00:00"
     }
   ],
-  "compared_collection_ids": []
+  "compared_collection_ids": [
+    "iqYdKDR7vDiPyXDWrD9R9C",
+    "PLKRUEwmSxoyJhnPuDtj28",
+    "JFbFudGLtoTnc2YhTiTPtt",
+    "evWGvn4x3pcncmFBPmGxnS"
+  ],
+  "extended": {
+    "control_passed": true,
+    "counts": [
+      {
+        "name": "objects-all",
+        "path": "/objects?limit=1",
+        "count": 10000,
+        "status": "potentially_capped"
+      },
+      {
+        "name": "objects-online",
+        "path": "/objects?online=true&limit=1",
+        "count": 10000,
+        "status": "potentially_capped"
+      },
+      {
+        "name": "online-documents",
+        "path": "/objects?online=true&genre=documents&limit=1",
+        "count": 10000,
+        "status": "potentially_capped"
+      },
+      {
+        "name": "online-photographs",
+        "path": "/objects?online=true&genre=photographs&limit=1",
+        "count": 364,
+        "status": "reported_below_threshold"
+      },
+      {
+        "name": "online-moving-image",
+        "path": "/objects?online=true&genre=moving%20image&limit=1",
+        "count": 0,
+        "status": "reported_below_threshold"
+      },
+      {
+        "name": "online-audio",
+        "path": "/objects?online=true&genre=audio&limit=1",
+        "count": 0,
+        "status": "reported_below_threshold"
+      }
+    ],
+    "scopes": [
+      {
+        "id": "WY7fpswEV3oLhyjiArpHES",
+        "name": "Rockefeller Foundation records",
+        "total_descendants": 149778,
+        "online_descendants": 19479,
+        "online_objects": 19479,
+        "online_collections": 0,
+        "descendant_online_percent": 13.005247766694708,
+        "consistency_passed": true,
+        "observed_utc": "2026-12-18T07:36:10.6285371+00:00"
+      },
+      {
+        "id": "2HnhFZfibK6SVVu86skz3k",
+        "name": "Ford Foundation records",
+        "total_descendants": 138741,
+        "online_descendants": 0,
+        "online_objects": 0,
+        "online_collections": 0,
+        "descendant_online_percent": 0.0,
+        "consistency_passed": true,
+        "observed_utc": "2026-12-18T07:36:15.8816049+00:00"
+      },
+      {
+        "id": "iNo7dbyWw2GwSwKsC3nDj3",
+        "name": "Social Science Research Council records",
+        "total_descendants": 17239,
+        "online_descendants": 0,
+        "online_objects": 0,
+        "online_collections": 0,
+        "descendant_online_percent": 0.0,
+        "consistency_passed": true,
+        "observed_utc": "2026-12-18T07:36:21.1125955+00:00"
+      }
+    ],
+    "compared_scope_ids": [],
+    "event_counts": {
+      "ENTERED_ONLINE_SET": 0,
+      "LEFT_ONLINE_SET": 0,
+      "ONLINE_TITLE_CHANGED": 0
+    }
+  }
 }
