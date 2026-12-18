@@ -92,6 +92,43 @@ jobs:
           name: rac-browser-lab-${{ matrix.browser }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: evidence/
           if-no-files-found: warn
+  test-macos-webkit:
+    name: WebKit on macOS 26 (ARM64, diagnostic)
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          architecture: arm64
+      - uses: actions/download-artifact@v5
+        with:
+          name: rac-browser-lab-site
+          path: site
+      - name: Record macOS environment
+        shell: bash
+        run: |
+          mkdir -p evidence
+          { sw_vers; uname -m; python --version; python -m pip --version; printf 'Runner image: %s %s\n' "$ImageOS" "$ImageVersion"; } 2>&1 | tee evidence/environment.txt
+          test "$(uname -m)" = arm64
+      - name: Install pinned Playwright package
+        shell: bash
+        run: python -m pip install playwright==1.56.0 2>&1 | tee evidence/playwright-package.log
+      - name: Install pinned WebKit binary
+        shell: bash
+        run: python -m playwright install webkit 2>&1 | tee evidence/browser-install.log
+      - name: Test synthetic fixture with real WASM and OPFS
+        run: python tests/browser-lab/browser-check.py --site site --out evidence --browser webkit
+      - name: Upload macOS evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rac-browser-lab-webkit-macos-26-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/
+          if-no-files-found: warn
   deploy:
     if: inputs.publish && github.ref == 'refs/heads/main'
     needs: [build, test]
