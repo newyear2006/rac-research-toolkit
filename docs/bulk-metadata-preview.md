@@ -90,3 +90,20 @@ component. Original failed EAD XML is included with its hashes in `failed-ead/`.
 No automatic repair of malformed XML, no relaxed parsing, no source changes.
 An incomplete census still exits 1 and must not be published as complete.
 The parser fingerprint changes; do not reuse an old cache with this fix.
+
+## Reviewed exceptions and derived XML (run 50294387164)
+
+Fourteen EAD headers have reviewed exceptions tied to exact source Git blobs,
+raw header text/URL, root unitid and typed ArchivesSpace resource URI. They
+are not global aliases and do not authorize any future changed blob. Header
+conflicts (including FA358/FA2358) remain recorded as source observations.
+Two syntactically invalid EAD files have exact, blob-gated markup repairs:
+FA1394 removes an unmatched `</extref>`; FA657 inserts four missing paragraph
+tags. No text or archival identifiers are edited. Strict XML reparse is
+required; XSD validity is not asserted. `ead-repairs.json` records exact edits
+and source/derived SHA-256, with both copies under `repaired-ead/`. EAD counts
+and matched components record original vs derived status; counts from repairs
+are separately reported. `complete_with_documented_repairs` (exit 0) means
+all files processed, including explicitly disclosed derived copies, not that
+the originals are valid. Unexpected errors still exit 1. No RAC service
+requests; original checkout is never modified. The cache fingerprint changes.

@@ -103,6 +103,41 @@ def summarize_obs(obs, counts):
     if obs['locations']: counts['with_location']+=1
     if obs['struct_maps']: counts['with_structmap']+=1
 
+# Reviewed byte edits limited to the exact original Git blobs from run 50294387164.
+# These are local derived copies; the original checkout and source bytes stay unchanged.
+EAD_XML_REPAIRS = {
+    'FA1394.xml': ('76447d145f073929768b2c6c0da4752ea67ed685', [
+        (b'2017:067</extref>', b'2017:067', 'Remove unmatched closing extref tag; no link invented.'),
+    ]),
+    'FA657.xml': ('06538cc5555e2ef53a5abe492136e557d72cc764', [
+        (b'\nSegment 4. Period Sketch', b'\n<p>Segment 4. Period Sketch', 'Insert missing opening paragraph tag.'),
+        (b'\n  </bioghist>\n  <bioghist id="eb8757e4c403a635a546ccf9bb644659">', b'</p>\n  </bioghist>\n  <bioghist id="eb8757e4c403a635a546ccf9bb644659">', 'Insert missing closing paragraph tag.'),
+        (b'\nSegment 2.  Period Sketch', b'\n<p>Segment 2.  Period Sketch', 'Insert missing opening paragraph tag.'),
+        (b'\n  </bioghist>\n  <bioghist id="2d21bdd7fe1a180727016d1f2d323851">', b'</p>\n  </bioghist>\n  <bioghist id="2d21bdd7fe1a180727016d1f2d323851">', 'Insert missing closing paragraph tag.'),
+    ]),
+}
+
+def prepare_ead(raw, aid):
+    if aid not in EAD_XML_REPAIRS:
+        return raw, None  # strict parse in ead_components below
+    try:
+        cw.parse_xml(raw)
+        return raw, None
+    except ET.ParseError as exc:
+        rule=EAD_XML_REPAIRS.get(aid)
+        if not rule or cw.git_sha(raw)!=rule[0]: raise
+        original_error=str(exc)
+    derived=raw; edits=[]
+    for old,new,reason in rule[1]:
+        if derived.count(old)!=1: raise ValueError('Repair anchor not unique: '+aid)
+        offset=derived.index(old)
+        derived=derived.replace(old,new,1)
+        edits.append({'offset_before_edit':offset,'old':old.decode('utf-8'),'new':new.decode('utf-8'),'reason':reason})
+    cw.parse_xml(derived)  # strict reparse, no generic recovery
+    return derived, {'finding_aid':aid,'source_git_blob_sha':cw.git_sha(raw),'source_sha256':sha(raw),
+                     'derived_sha256':sha(derived),'original_parse_error':original_error,'edits':edits,
+                     'original_file':'repaired-ead/original/'+aid,'derived_file':'repaired-ead/derived/'+aid}
+
 def analyze(repo,out,entries,expected,cache_input=None):
     fp=fingerprint(); db=cache_open(out/'mets-parse-cache.sqlite',fp); prior=None
     if cache_input:
@@ -140,32 +175,43 @@ def analyze(repo,out,entries,expected,cache_input=None):
     counts['unique_crosswalk_digital_ids']=len(crosswalk_ids); counts.setdefault('mets_aid_normalized',0); counts.setdefault('mets_local_id_missing_or_ambiguous',0)
     counts['referenced_finding_aids']=len(target); counts['unique_aid_component_pairs']=sum(map(len,target.values()))
     dump(out/'referenced-finding-aids.json',{k:sorted(v) for k,v in sorted(target.items())})
-    ead_results={}; ead_counts=[]
+    ead_results={}; ead_source={}; ead_counts=[]; repairs=[]
     if 'ead' in expected:
-        counts.update({k:0 for k in ('ead_verified','ead_parsed','ead_components','ead_file_item_components','ead_parse_errors','crosswalk_exact','crosswalk_ambiguous','crosswalk_missing_or_unparsed','crosswalk_aid_absent','crosswalk_aid_unparsed','crosswalk_component_missing','ead_header_normalized')})
+        counts.update({k:0 for k in ('ead_verified','ead_parsed','ead_components','ead_file_item_components','ead_parse_errors','crosswalk_exact','crosswalk_ambiguous','crosswalk_missing_or_unparsed','crosswalk_aid_absent','crosswalk_aid_unparsed','crosswalk_component_missing','ead_header_normalized','ead_header_reviewed_exceptions','ead_repaired','ead_original_xml_parse_errors','ead_components_from_repaired','ead_file_item_components_from_repaired')})
         with (out/'ead-matched-components.jsonl').open('w',encoding='utf-8') as f:
             for path,oid in sorted(entries.items()):
                 if not path.startswith('ead/'): continue
                 raw=verified(repo,path,oid); totals['ead']+=len(raw); counts['ead_verified']+=1; aid=Path(path).name
                 try:
-                    result=cw.ead_components(raw,aid,target.get(aid,set()))
+                    working,repair=prepare_ead(raw,aid)
+                    parsed_sha=sha(working)
+                    result=cw.ead_components(working,aid,target.get(aid,set()))
                     # Count levels separately; no assumption that file/item equals DIMES object.
-                    root=cw.parse_xml(raw); levels=collections.Counter((n.get('level') or '(unspecified)') for n in root.iter() if cw.ns(n.tag)==cw.EAD_NS and re.fullmatch(r'c(?:\d{2})?',cw.local(n.tag)))
+                    root=cw.parse_xml(working); levels=collections.Counter((n.get('level') or '(unspecified)') for n in root.iter() if cw.ns(n.tag)==cw.EAD_NS and re.fullmatch(r'c(?:\d{2})?',cw.local(n.tag)))
                     if sum(levels.values())!=result['component_count']: raise ValueError('EAD component count disagreement')
                     counts['ead_parsed']+=1; counts['ead_components']+=result['component_count']; counts['ead_file_item_components']+=levels['file']+levels['item']
-                    ead_counts.append({'finding_aid':aid,'blob_sha':oid,'xml_sha256':sha(raw),'components':result['component_count'],'levels':dict(levels),**{k:result[k] for k in ('eadid_raw','eadid_status','root_unitids')}})
-                    if result['eadid_status']!='exact': counts['ead_header_normalized']+=1
+                    if repair:
+                        for key,content in [('original_file',raw),('derived_file',working)]:
+                            dest=out/repair[key]; dest.parent.mkdir(parents=True,exist_ok=True); dest.write_bytes(content)
+                        repairs.append(repair); counts['ead_repaired']+=1; counts['ead_original_xml_parse_errors']+=1
+                        counts['ead_components_from_repaired']+=result['component_count']; counts['ead_file_item_components_from_repaired']+=levels['file']+levels['item']
+                    ead_counts.append({'finding_aid':aid,'blob_sha':oid,'xml_sha256':sha(raw),'components':result['component_count'],'levels':dict(levels),'xml_status':'derived_repair' if repair else 'original','parsed_xml_sha256':parsed_sha,**{k:result[k] for k in ('eadid_raw','eadid_url','eadid_status','root_unitids')}})
+                    if result['eadid_status']=='normalized_with_root_unitid': counts['ead_header_normalized']+=1
+                    if result['eadid_status']=='reviewed_blob_exception': counts['ead_header_reviewed_exceptions']+=1
                     ead_results[aid]={k:len(v) for k,v in result['matches'].items()}
+                    ead_source[aid]='derived_repair' if repair else 'original'
                     for component, matches in result['matches'].items():
                         # Keep full own and ancestor context only for METS-linked components.
-                        f.write(json.dumps({'finding_aid':aid,'git_blob_sha':oid,'component_id':component,'matches':matches},ensure_ascii=False,separators=(',',':'))+'\n')
+                        f.write(json.dumps({'finding_aid':aid,'git_blob_sha':oid,'component_id':component,'xml_status':'derived_repair' if repair else 'original','parsed_xml_sha256':parsed_sha,'matches':matches},ensure_ascii=False,separators=(',',':'))+'\n')
                 except (ValueError,ET.ParseError) as e:
                     # Save original invalid XML for offline diagnosis, without changing its bytes.
+                    if isinstance(e,ET.ParseError): counts['ead_original_xml_parse_errors']+=1
                     failed=out/'failed-ead'; failed.mkdir(exist_ok=True)
                     (failed/aid).write_bytes(raw)
                     errors.append({'path':path,'error':str(e),'error_type':type(e).__name__,'git_blob_sha':oid,'xml_sha256':sha(raw),'raw_file':'failed-ead/'+aid}); counts['ead_parse_errors']+=1
                     print(f'EAD excluded: {path}: {e}',file=sys.stderr)
         dump(out/'ead-counts.json',ead_counts)
+        dump(out/'ead-repairs.json',repairs)
         with (out/'crosswalk-status.jsonl').open('w',encoding='utf-8') as f:
             for path,i in identities:
                 n=ead_results.get(i['finding_aid'],{}).get(i['component_id'],0)
@@ -175,7 +221,7 @@ def analyze(repo,out,entries,expected,cache_input=None):
                 if status=='missing_or_unparsed':
                     reason='aid_absent' if 'ead/'+i['finding_aid'] not in entries else 'aid_unparsed' if i['finding_aid'] not in ead_results else 'component_missing'
                     counts['crosswalk_'+reason]+=1
-                f.write(json.dumps({'mets_path':path,**i,'ead_status':status,'ead_missing_reason':reason},ensure_ascii=False,separators=(',',':'))+'\n')
+                f.write(json.dumps({'mets_path':path,**i,'ead_status':status,'ead_missing_reason':reason,'ead_xml_status':ead_source.get(i['finding_aid'])},ensure_ascii=False,separators=(',',':'))+'\n')
     for scope,(_,count,size) in expected.items():
         if counts[scope+'_verified']!=count or totals[scope]!=size: raise ValueError('Verified count/size mismatch: '+scope)
     dump(out/'parse-errors.json',errors)
@@ -187,6 +233,8 @@ def render(out,s):
     if s.get('error'): lines+=['Error: '+s['error'].replace('\n',' '),'']
     lines+=['| Metric | Value |','|---|---:|']+[f'| {k} | {v:,} |' for k,v in sorted(c.items())]
     lines+=['','XML sizes are not digital asset sizes. PREMIS size is export metadata, not a verified public PDF Content-Length. Structure maps are not scan page counts. EAD components are not physical documents. METS/EAD exact ID matches do not establish DIMES identity or online availability.']
+    if c.get('ead_repaired',0):
+        lines+=['', 'EAD totals include explicitly documented derived XML repairs. Original bytes, derived bytes, exact edits and both hashes are saved; see ead-repairs.json. Original XML is not claimed to be valid. Components from repaired copies are reported separately.']
     if n:
         vals=[('METS file location',c.get('with_location',0)),('Crosswalk identifiers',c.get('with_crosswalk_identifiers',0)),('METS SIZE',c.get('mets_SIZE',0)),('PREMIS size',c.get('premis_size',0)),('PREMIS format',c.get('premis_formatName',0)),('PREMIS digest',c.get('premis_messageDigest',0))]
         svg=ET.Element('svg',{'xmlns':'http://www.w3.org/2000/svg','viewBox':'0 0 820 350','role':'img','aria-label':'METS metadata field availability'})
@@ -205,13 +253,13 @@ def main():
     a.out.mkdir(parents=True,exist_ok=False); s={'status':'partial','commit':COMMIT,'started_utc':utc(),'include_ead':a.include_ead}; scopes=['mets','ead'] if a.include_ead else ['mets']; expected={k:EXPECTED[k] for k in scopes}
     try:
         entries=acquire(a.checkout,a.out,scopes); s['checkout_complete']=True
-        c,t,fp=analyze(a.checkout,a.out,entries,expected,a.reuse_cache); s.update(counts=c,xml_bytes=t,parser_sha256=fp,status='complete_with_parse_errors' if c.get('mets_parse_errors',0) or c.get('ead_parse_errors',0) else 'complete')
+        c,t,fp=analyze(a.checkout,a.out,entries,expected,a.reuse_cache); s.update(counts=c,xml_bytes=t,parser_sha256=fp,status='complete_with_parse_errors' if c.get('mets_parse_errors',0) or c.get('ead_parse_errors',0) else 'complete_with_documented_repairs' if c.get('ead_repaired',0) else 'complete')
     except Exception as e:
         s['error']=str(e); print('Bulk metadata stopped: '+str(e),file=sys.stderr)
     finally:
         s['finished_utc']=utc(); s['git_pack_bytes_on_disk']=sum(p.stat().st_size for p in (a.checkout/'.git/objects/pack').glob('*.pack'))
         render(a.out,s); dump(a.out/'summary.json',s)
         dump(a.out/'artifact-sha256.json',{p.relative_to(a.out).as_posix():sha(p.read_bytes()) for p in sorted(a.out.rglob('*')) if p.is_file() and p.name!='artifact-sha256.json'})
-    print('Bulk metadata status:',s['status']); print(json.dumps(s.get('counts',{}),sort_keys=True)); return 0 if s['status']=='complete' else 1
+    print('Bulk metadata status:',s['status']); print(json.dumps(s.get('counts',{}),sort_keys=True)); return 0 if s['status'] in ('complete','complete_with_documented_repairs') else 1
 
 if __name__=='__main__': sys.exit(main())

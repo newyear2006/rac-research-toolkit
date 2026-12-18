@@ -93,18 +93,45 @@ def dimes_uri(value):
         return p.path
     return None
 
+# Reviewed exceptions for exact original blobs, never fuzzy matching.
+EAD_HEADER_EXCEPTIONS = {'FA1274.xml': ('fbf31e3868809d28681f6d9f6ded975c6ea40351', 'FA1274.xmkl', None, '/repositories/2/resources/11983'),
+ 'FA1288.xml': ('8909f1bb747dcb88ff68be647a3e39901e1f6154', 'FA1288.xm', None, '/repositories/2/resources/12111'),
+ 'FA1379.xml': ('a5f3a114697ac29b8b8aa90db2a9ef4aefa29e7c', 'FA1379.xm', None, '/repositories/2/resources/13467'),
+ 'FA1501.xml': ('00f98f6c864d3d4ef111550097b4fd6cce0e0ef8', '1501.xml', None, '/repositories/2/resources/12867'),
+ 'FA1524.xml': ('b7db8b6a6acb628c6da3ff73475d4f8a38ff4647', '', None, '/repositories/2/resources/12903'),
+ 'FA1547.xml': ('c648b5019cb3fff748aad01a736a53e0ea6e9eff', '1547.xml', None, '/repositories/2/resources/12968'),
+ 'FA1685.xml': ('f168bb24918ef8f374d1dac4e48fa374286c137b', 'FA1685.xxml', None, '/repositories/2/resources/13139'),
+ 'FA1792.xml': ('9e95918f7ecc2ef33e1d874ad1857d2645ba377e', '', 'FA1792.xml', '/repositories/2/resources/13298'),
+ 'FA1958.xml': ('9f9a0167c8c93954f49aa95b2f35a65917db025b', 'FA1958,com', None, '/repositories/2/resources/13554'),
+ 'FA1959.xml': ('e85bebc70d6d12b9033d0a1a39e7d9db14fad837', 'FA1959.xm,', None, '/repositories/2/resources/13555'),
+ 'FA268.xml': ('8a7878305c560990eed272ec5f480fa0859b7427', '', None, '/repositories/2/resources/469'),
+ 'FA296.xml': ('b27c4c8f8f8dc643efd534b45159491e287f2e85', 'FA0296.xml', None, '/repositories/2/resources/497'),
+ 'FA358.xml': ('aa5caace395464e98aa6e387c906bd518bd3d51b', 'FA2358.xml', None, '/repositories/2/resources/557'),
+ 'FA557.xml': ('3b5a97d3432e2f625d7fb47265c16ed6bdada78a', 'FA557xml', None, '/repositories/2/resources/743')}
+
 def ead_components(raw, aid, targets):
     root=parse_xml(raw)
     if root.tag!='{'+EAD_NS+'}ead': raise ValueError('Unexpected EAD2002 namespace')
     q='{'+EAD_NS+'}'
-    header=text(root.find(q+'eadheader/'+q+'eadid'))
+    header_node=root.find(q+'eadheader/'+q+'eadid')
+    header=text(header_node)
+    header_url=header_node.get('url') if header_node is not None else None
     arch=root.find(q+'archdesc')
     if arch is None: raise ValueError('Missing archdesc')
     unitids=unique(text(n) for n in arch.findall(q+'did/'+q+'unitid'))
+    header_status='exact'
     if header!=aid:
-        if normalize_aid(header)!=aid or Path(aid).stem not in unitids:
-            raise ValueError(f'EAD finding aid identity mismatch: expected {aid!r}, header {header!r}, root unitids {unitids!r}')
-    header_status='exact' if header==aid else 'normalized_with_root_unitid'
+        try: normalized=normalize_aid(header)
+        except ValueError: normalized=None
+        if normalized==aid and Path(aid).stem in unitids:
+            header_status='normalized_with_root_unitid'
+        else:
+            resource_uris=unique(text(n) for n in arch.findall(q+'did/'+q+'unitid') if n.get('type')=='aspace_uri' and re.fullmatch(r'/repositories/\d+/resources/\d+',text(n)))
+            expected=EAD_HEADER_EXCEPTIONS.get(aid)
+            if (not expected or Path(aid).stem not in unitids or len(resource_uris)!=1 or
+                    expected!=(git_sha(raw),header,header_url,resource_uris[0])):
+                raise ValueError(f'EAD finding aid identity mismatch: expected {aid!r}, header {header!r}, root unitids {unitids!r}')
+            header_status='reviewed_blob_exception'
 
     def comp(n): return ns(n.tag)==EAD_NS and re.fullmatch(r'c(?:\d{2})?',local(n.tag)) is not None
     def attrs(n): return dict(n.attrib)
@@ -129,7 +156,7 @@ def ead_components(raw, aid, targets):
         for child in n:
             if child.tag!=q+'did': walk(child,anc)
     walk(arch,[own(arch)])
-    return {'finding_aid':aid,'eadid_raw':header,'eadid_status':header_status,'root_unitids':unitids,'component_count':count,'matches':dict(matches)}
+    return {'finding_aid':aid,'eadid_raw':header,'eadid_url':header_url,'eadid_status':header_status,'root_unitids':unitids,'component_count':count,'matches':dict(matches)}
 
 def load_index(path):
     b=path.read_bytes(); o=json.loads(b)

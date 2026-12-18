@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import xml.etree.ElementTree as ET
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 import measure_bulk_metadata as b
@@ -75,4 +76,29 @@ class BulkTests(unittest.TestCase):
             self.assertEqual(c['unique_digital_ids'],1); self.assertEqual(c['unique_crosswalk_digital_ids'],0)
             self.assertEqual(c['ead_parse_errors'],1); self.assertEqual((out/'failed-ead/FA1.xml').read_bytes(),bad)
             self.assertEqual(json.loads((out/'parse-errors.json').read_text())[0]['error_type'],'ParseError')
+    def test_reviewed_header_is_blob_and_resource_bound(self):
+        raw=EAD.replace(b'FA1.xml',b'wrong').replace(b'<unittitle>Test</unittitle>',b'<unittitle>Test</unittitle><unitid>FA1</unitid><unitid type="aspace_uri">/repositories/2/resources/4</unitid>')
+        rule=(b.cw.git_sha(raw),'wrong',None,'/repositories/2/resources/4')
+        with patch.dict(b.cw.EAD_HEADER_EXCEPTIONS,{'FA1.xml':rule}):
+            self.assertEqual(b.cw.ead_components(raw,'FA1.xml',{'c1'})['eadid_status'],'reviewed_blob_exception')
+            for changed in (raw+b' ',raw.replace(b'/resources/4',b'/resources/5')):
+                with self.assertRaises(ValueError): b.cw.ead_components(changed,'FA1.xml',set())
+    def test_reviewed_repair_is_blob_bound(self):
+        raw=EAD.replace(b'</archdesc>',b'</wrong></archdesc>')
+        rule=(b.cw.git_sha(raw),[(b'</wrong>',b'','Remove unmatched close')])
+        with patch.dict(b.EAD_XML_REPAIRS,{'FA1.xml':rule}):
+            fixed,log=b.prepare_ead(raw,'FA1.xml')
+            self.assertEqual(fixed,EAD); self.assertEqual(log['source_sha256'],b.sha(raw)); self.assertEqual(log['derived_sha256'],b.sha(EAD))
+            with self.assertRaises(ET.ParseError): b.prepare_ead(raw+b' ','FA1.xml')
+    def test_repair_pipeline_provenance(self):
+        raw=EAD.replace(b'</archdesc>',b'</wrong></archdesc>')
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(b.EAD_XML_REPAIRS,{'FA1.xml':(b.cw.git_sha(raw),[(b'</wrong>',b'','Remove unmatched close')])}):
+            p=Path(tmp); repo=p/'repo'; repo.mkdir(); entries={}; exp={}
+            for scope,filename,data in [('mets','a.xml',METS),('ead','FA1.xml',raw)]:
+                (repo/scope).mkdir(); path=scope+'/'+filename; (repo/path).write_bytes(data); entries[path]=b.cw.git_sha(data); exp[scope]=('x',1,len(data))
+            out=p/'out'; out.mkdir(); c,_,_=b.analyze(repo,out,entries,exp)
+            self.assertEqual(c['ead_parse_errors'],0); self.assertEqual(c['ead_original_xml_parse_errors'],1); self.assertEqual(c['ead_repaired'],1); self.assertEqual(c['ead_components_from_repaired'],2)
+            self.assertEqual((out/'repaired-ead/original/FA1.xml').read_bytes(),raw); self.assertEqual((out/'repaired-ead/derived/FA1.xml').read_bytes(),EAD)
+            self.assertEqual((repo/'ead/FA1.xml').read_bytes(),raw)
+            self.assertEqual(json.loads((out/'crosswalk-status.jsonl').read_text())['ead_xml_status'],'derived_repair')
 if __name__=='__main__': unittest.main()
