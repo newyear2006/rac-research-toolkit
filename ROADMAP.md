@@ -12,11 +12,13 @@ Status as of 2026-12-18; independent research project.
 | v0.2.2a visual reports | Validated: 20 SVGs across three automated reports; publication successful |
 | v0.2.2b batch metadata | Seven-request live preview passed; Colton pagination and file links validated; Children online filter not reliable in RG 12 test |
 | v0.2.2c digital assets | Colton HEAD preview received HTTP 403 twice; stopped; manifest GET not yet tested; diagnostics validated; persistent incremental cache planned |
-| v0.2.2d METS metadata discovery | Bounded GitHub-only preview implemented and offline tested; live export validation pending |
+| v0.2.2d METS metadata discovery | GitHub preview validated after namespace fix: 23,106 METS files inventoried; 16/16 parsed; technical sizes sparse in sample |
+| v0.2.2e EAD/METS crosswalk | Preview implemented; one METS-to-EAD exact component match independently confirmed (FA057); full four-aid workflow pending; title-only DIMES candidates remain unverified |
+| v0.2.2f bulk metadata analysis and cache | Planned: bounded metadata checkout, incremental Git blob processing |
 | v0.2.3 catalogue statistics | Planned: exact object counts, improved dates |
 | v0.3.0 Archive Explorer | Planned: GitHub Pages and live API, local index |
 | v0.4.0 Citation Resolver | Planned: local book citation extraction, online/offline archival matches |
 | v0.5.0 Historical Source Discovery | Planned: contextual source retrieval, local text extraction and verification |
 | v0.6.0 research knowledge graph | Long-term possibility |
 
-See `docs/visual-reporting.md`, `docs/batch-metadata-preview.md` and `docs/digital-asset-inventory-preview.md`, and `docs/mets-metadata-preview.md`. Full PDF contents and personal research books are not committed by default. Published SVG assets use dated immutable paths and checksums for reproducibility and external citation. The monitor continues to store raw metadata and dated reports. No bypassing access limits; prefer caching and low-load bulk metadata alternatives.
+See `docs/visual-reporting.md`, `docs/batch-metadata-preview.md` and `docs/digital-asset-inventory-preview.md`, `docs/mets-metadata-preview.md`, and `docs/ead-mets-crosswalk-preview.md`. Full PDF contents and personal research books are not committed by default. Published SVG assets use dated immutable paths and checksums for reproducibility and external citation. The monitor continues to store raw metadata and dated reports. No bypassing access limits; prefer caching and low-load bulk metadata alternatives.
