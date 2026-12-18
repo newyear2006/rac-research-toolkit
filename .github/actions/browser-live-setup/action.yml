@@ -1,0 +1,19 @@
+name: Browser live test setup
+description: Install the pinned Chromium test runner and record the environment.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v6
+      with:
+        python-version: '3.12'
+    - name: Record browser test environment
+      shell: bash
+      run: |
+        mkdir -p evidence
+        { cat /etc/os-release; uname -m; python --version; python -m pip --version; printf 'Runner image: %s %s\n' "$ImageOS" "$ImageVersion"; } 2>&1 | tee evidence/environment.txt
+    - name: Install pinned Playwright package
+      shell: bash
+      run: python -m pip install playwright==1.56.0 2>&1 | tee evidence/playwright-package.log
+    - name: Install pinned Chromium and dependencies
+      shell: bash
+      run: python -m playwright install --with-deps chromium 2>&1 | tee evidence/browser-install.log

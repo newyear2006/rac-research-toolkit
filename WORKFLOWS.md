@@ -2,12 +2,15 @@
 
 Repository: `rac-research-toolkit`. Naming convention adopted 2026-12-18.
 
-Numeric prefixes provide a visual grouping in the GitHub Actions sidebar. Workflow filenames remain stable. This change only updates displayed names; triggers, permissions, inputs, and jobs are unchanged.
+Numeric prefixes provide a visual grouping in the GitHub Actions sidebar. Workflow filenames remain stable. Browser CI and CD are now separate. The original integration workflow filename is retained; the other workflow filenames remain stable.
 
 | Category | Name | Purpose |
 |---|---|---|
 | 01 | [🚀 CD – Prepare SQLite Provider Release](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/prepare-sqlite-provider-release.yml) | Manual; prepares software release draft; owner approves publication. |
-| 02 | [🔨 CI – Browser Integration Tests (optional Pages deploy)](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/browser-technology-lab.yml) | Manual; currently combined CI/CD. All four inputs false = fixtures; full_catalogue = full catalogue; publish + mirror_catalogue + verify_public_installation = public deployment and fresh-profile test. |
+| 01 | [🚀 CD – Deploy Production](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/browser-deploy-production.yml) | Manual, main only; build, required Chromium/Firefox tests and full catalogue check, mirror, deploy, live range probe. |
+| 02 | [🔨 CI – Browser Integration Tests](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/browser-technology-lab.yml) | Automatic on relevant changes, or manual; build, unit tests, small fixtures and diagnostic WebKit. |
+| 02 | [🔨 CI – Full Catalogue Tests](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/browser-full-catalogue.yml) | Manual; full catalogue and fixture tests; no deployment. |
+| 02 | [🔨 CI – Public Installation Test](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/browser-public-installation.yml) | Manual, main only; tests current published build, one full automatic download. |
 | 03 | [📦 Data – Analyse Bulk EAD and METS](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/bulk-metadata.yml) | Manual; bulk source metadata analysis, no live RAC API calls. |
 | 03 | [📦 Data – Build Catalogue and Statistics](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/catalogue-statistics.yml) | Manual; build index and report; no release publication. |
 | 03 | [📦 Data – Generate SVG Reports](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/visual-reporting.yml) | Manual; offline reporting; optional publish input. |
@@ -36,8 +39,10 @@ Numeric prefixes provide a visual grouping in the GitHub Actions sidebar. Workfl
 
 Keep workflow filenames stable. Check workflow_run filters, status checks, and any external tools using the displayed workflow names before renaming.
 
-## Next refactor (not implemented here)
+## Browser workflows: no parameters
 
-Separate browser integration tests from production Pages deployment. Use reusable workflow(s) for shared build and test logic; production deployment must use a tested commit, preserve the current Pages origin/OPFS compatibility, keep the same existing Pages environment, and offer an explicit optional full public installation check. A development preview must not replace the production site. Until that refactor, the existing combined workflow retains its four inputs.
+All four entry points have zero manual input fields. Build and unit tests share the same tested site artifact with browser tests; no separate duplicate build workflow. The integration workflow exposes only internal `workflow_call` inputs, not dispatch inputs. The existing browser test workflow URL is unchanged. Chromium and Firefox are required; Linux WebKit and macOS 26 ARM64 remain diagnostic in the normal integration workflow; both are skipped in full-catalogue and production runs to avoid unnecessary runner queues. The build artifact is the development preview; no second public site or OPFS namespace is introduced.
 
-For now: all four inputs false = fixture tests; full_catalogue true only = full local catalogue test; publish, mirror_catalogue and verify_public_installation true, full_catalogue false = publish and verify the live site.
+Production publication always tests the exact commit and mirrors the pinned catalogue; it is manual and main-only, using the existing `github-pages` environment. Production and the standalone public installation check share a concurrency group (GitHub may replace a queued run with a newer pending one). A successful live range probe is not a full download test. The public installation workflow validates the deployed manifest against the checked-out pinned catalogue, records both test and deployment commits, and rejects a deployment change at restart. Run it after deployment when desired; no user-selected SHA needed. If the deployed catalogue differs from main, deploy the intended catalogue before testing. The preflight uses only small JSON files.
+
+A successful production run is not an immutable release; the current data and provider release tags remain unchanged. The production URL, OPFS names and app code are unchanged by this refactor. No new development website, backup automation or dependency updater is implemented here.

@@ -1,5 +1,7 @@
 # v0.3.0b – Browser Technology Lab (preview)
 
+> Historical technology-lab record. The four old workflow inputs described below have been retired. For current instructions use [WORKFLOWS.md](../WORKFLOWS.md); the production URL and catalogue storage layout are unchanged.
+
 Independent RAC metadata research. This experiment reuses the full immutable schema-1 SQLite catalogue. It does not publish private queries, documents or research lists; no requests to RAC services are needed. It is not yet a PWA or a production browser catalogue manager.
 
 ## Fixed inputs and provenance

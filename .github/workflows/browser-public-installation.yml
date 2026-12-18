@@ -1,0 +1,36 @@
+name: '02 🔨 CI – Public Installation Test'
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rac-browser-public-pages
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Require main branch
+        shell: bash
+        run: test "$GITHUB_REF" = refs/heads/main
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/browser-live-setup
+      - name: Identify the currently deployed commit and pinned catalogue
+        id: live
+        run: |
+          commit=$(python tools/browser-lab/check_live_build.py)
+          echo "$commit" | tee evidence/public-build.txt
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - name: Test full public installation in a fresh browser profile
+        env:
+          EXPECTED_COMMIT: ${{ steps.live.outputs.commit }}
+        run: python tests/browser-lab/public-installation.py --out evidence/public-installation --commit "$EXPECTED_COMMIT"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: rac-browser-public-installation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/
+          if-no-files-found: warn

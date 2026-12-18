@@ -1,51 +1,59 @@
-name: '02 🔨 CI – Browser Integration Tests (optional Pages deploy)'
+name: '02 🔨 CI – Browser Integration Tests'
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'browser-lab/**'
+      - 'tools/browser-lab/**'
+      - 'tests/browser-lab/**'
+      - '.github/workflows/browser-*.yml'
+      - '.github/actions/browser-*/**'
+      - 'tools/ci/check_action_runtime.py'
+  pull_request:
+    paths:
+      - 'browser-lab/**'
+      - 'tools/browser-lab/**'
+      - 'tests/browser-lab/**'
+      - '.github/workflows/browser-*.yml'
+      - '.github/actions/browser-*/**'
+      - 'tools/ci/check_action_runtime.py'
+  workflow_call:
     inputs:
-      publish:
-        description: Publish lab to GitHub Pages (replaces current project site)
-        type: boolean
-        default: false
       full_catalogue:
-        description: Also import real 212 MB release ZIP in Chromium (one full download)
+        description: Internal caller only; test full pinned catalogue in Chromium
         type: boolean
         default: false
-      mirror_catalogue:
-        description: Include verified current ZIP in Pages deployment (212 MB)
-        type: boolean
-        default: true
-      verify_public_installation:
-        description: After Pages deployment, verify real automatic installation (one additional 212 MB download)
+      skip_diagnostics:
+        description: Internal caller only; skip optional WebKit diagnostics
         type: boolean
         default: false
 permissions:
   contents: read
-concurrency:
-  group: rac-browser-technology-lab
-  cancel-in-progress: false
 jobs:
   build:
-    runs-on: ubuntu-latest
+    name: Build Application and Unit Tests
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - name: Validate workflow options
-        if: inputs.verify_public_installation && (!inputs.publish || !inputs.mirror_catalogue || github.ref != 'refs/heads/main')
-        run: |
-          echo "Public installation test requires publish=true, mirror_catalogue=true and main" >&2
-          exit 1
+      - name: Validate reviewed Action runtimes
+        run: python tools/ci/check_action_runtime.py
       - name: Static and core tests
         run: |
           for f in browser-lab/*.mjs; do node --check "$f"; done
           node --test tests/browser-lab/test-core.mjs tests/browser-lab/test-versions.mjs tests/browser-lab/test-explorer-table.mjs
           python tests/browser-lab/test_mirror.py
           python tests/browser-lab/test_wait_conditions.py
+          python tests/browser-lab/test_check_live_build.py
       - name: Build exact vendor versions
         run: python tools/browser-lab/build.py --out site
       - name: Test SQL helpers against exact built SQLite WASM
@@ -53,17 +61,10 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: rac-browser-lab-site
+          overwrite: true
           path: site/
           include-hidden-files: true
           if-no-files-found: error
-      - name: Prepare verified current catalogue mirror
-        if: inputs.publish && inputs.mirror_catalogue && github.ref == 'refs/heads/main'
-        run: python tools/browser-lab/mirror.py --site site
-      - name: Upload Pages artifact
-        if: inputs.publish && github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: site
   test:
     needs: build
     # Playwright 1.56 predates Ubuntu 26.04 support.
@@ -72,11 +73,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
-    # Chromium is the initial publication gate; other engines produce diagnostics.
-    continue-on-error: ${{ matrix.browser != 'chromium' }}
+        browser: ${{ fromJSON(inputs.skip_diagnostics && '["chromium","firefox"]' || '["chromium","firefox","webkit"]') }}
+    # Chromium and Firefox are required; Linux WebKit remains diagnostic.
+    continue-on-error: ${{ matrix.browser == 'webkit' }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
@@ -111,6 +114,7 @@ jobs:
           path: evidence/
           if-no-files-found: warn
   test-macos-webkit:
+    if: inputs.skip_diagnostics != true
     name: WebKit on macOS 26 (ARM64, diagnostic)
     needs: build
     runs-on: macos-26
@@ -118,6 +122,8 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
@@ -145,60 +151,5 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: rac-browser-lab-webkit-macos-26-${{ github.run_id }}-${{ github.run_attempt }}
-          path: evidence/
-          if-no-files-found: warn
-  deploy:
-    if: inputs.publish && github.ref == 'refs/heads/main'
-    needs: [build, test]
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    outputs:
-      page_url: ${{ steps.deployment.outputs.page_url }}
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy validated lab
-        id: deployment
-        uses: actions/deploy-pages@v5
-  live-cors:
-    needs: deploy
-    runs-on: ubuntu-24.04
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
-      - name: Record browser test environment
-        shell: bash
-        run: |
-          mkdir -p evidence
-          { cat /etc/os-release; uname -m; python --version; python -m pip --version; printf 'Runner image: %s %s\n' "$ImageOS" "$ImageVersion"; } 2>&1 | tee evidence/environment.txt
-      - name: Install pinned Playwright package
-        shell: bash
-        run: python -m pip install playwright==1.56.0 2>&1 | tee evidence/playwright-package.log
-      - name: Install browser system dependencies
-        shell: bash
-        run: python -m playwright install-deps chromium 2>&1 | tee evidence/browser-dependencies.log
-      - name: Install pinned browser binaries
-        shell: bash
-        run: python -m playwright install chromium 2>&1 | tee evidence/browser-install.log
-      - name: Probe deployed Pages origin (no full download)
-        env:
-          PAGES_URL: ${{ needs.deploy.outputs.page_url }}
-        run: |
-          args=()
-          if [ "${{ inputs.mirror_catalogue }}" = true ]; then args+=(--expect-mirror); fi
-          python tests/browser-lab/live-cors.py --url "$PAGES_URL" --out evidence "${args[@]}"
-      - name: Optional real public catalogue installation
-        if: inputs.verify_public_installation
-        run: python tests/browser-lab/public-installation.py --out evidence/public-installation --commit "$GITHUB_SHA"
-      - uses: actions/upload-artifact@v6
-        if: always()
-        with:
-          name: rac-browser-lab-pages-cors-${{ github.run_id }}-${{ github.run_attempt }}
           path: evidence/
           if-no-files-found: warn

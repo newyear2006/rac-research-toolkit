@@ -1,0 +1,11 @@
+name: '02 🔨 CI – Full Catalogue Tests'
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    uses: ./.github/workflows/browser-technology-lab.yml
+    with:
+      full_catalogue: true
+      skip_diagnostics: true

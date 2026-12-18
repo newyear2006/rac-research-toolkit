@@ -27,18 +27,17 @@ Import-RacResearchSelection "$HOME\Downloads\rac-research-<timestamp>.json" | Ou
 
 The inverse direction uses `Export-RacResearchSelection`, then selects the JSON file in the browser. The matching format has been checked against the PowerShell implementation; actual cross-client runtime exchange still needs a dedicated test.
 
-## Automated workflow
+## Automated workflows
 
-https://github.com/newyear2006/rac-research-toolkit/actions/workflows/browser-technology-lab.yml
+See [WORKFLOWS.md](../WORKFLOWS.md) for all workflows. No manual Boolean inputs remain for browser testing or deployment.
 
-| Input | First test | Full catalogue (optional) | Deploy + public E2E |
-|---|---|---|---|
-| branch | main | main | main |
-| publish | false | false | true |
-| full_catalogue | false | true | false |
-| mirror_catalogue | false | false | true |
-| verify_public_installation | false | false | true |
+| Workflow | Purpose |
+|---|---|
+| [CI – Browser Integration Tests](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/browser-technology-lab.yml) | Automatic on relevant code changes or manual; builds, unit tests and small actual-schema fixtures. |
+| [CI – Full Catalogue Tests](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/browser-full-catalogue.yml) | Manual; tests the full catalogue, no deployment. |
+| [CD – Deploy Production](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/browser-deploy-production.yml) | Manual from main; same-commit build and full catalogue checks, verified mirror, public deployment and lightweight live CORS probe. |
+| [CI – Public Installation Test](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/browser-public-installation.yml) | Manual from main; tests the actual published commit, using a fresh runner profile. |
 
-New actual-schema synthetic fixtures replace the old minimal schema. UI checks cover details, ancestor and sibling navigation, filtering/sorting, selection round-trip, spreadsheet export, invalid identity rejection and finding aid browsing, in the existing Chromium/Firefox/macOS-WebKit tests. Linux-WebKit remains diagnostic. The full Chromium test additionally exercises reference hierarchy and METS. The new optional public E2E job step requires a Pages deployment from main with the mirror enabled, verifies the deployed toolkit commit, starts a new persistent Chromium profile, installs the real public ZIP via the automatic route, checks size/hash/count/FTS5, executes the reference search, closes/restarts the profile, verifies zero catalogue download requests on restart, and recomputes SHA-256. It costs one additional catalogue download (212.41 MB of ZIP payload if successful; probes, retries, HTTP overhead not included). It is disabled by default. It leaves local user profiles untouched. The test evidence is in `public-installation/` within the `rac-browser-lab-pages-cors-…` artifact.
+UI tests cover details, ancestor and sibling navigation, filtering/sorting, selection round-trip, spreadsheet export, invalid identity rejection and finding aid browsing. Chromium and Firefox are required; Linux and macOS WebKit remain diagnostic in ordinary integration runs. The full Chromium test additionally exercises reference hierarchy and METS. The standalone public E2E test checks the deployed manifest and build, installs the real public ZIP via the automatic route, checks size/hash/count/FTS5, executes the reference search, closes/restarts the profile, verifies zero catalogue download requests on restart, and recomputes SHA-256. It costs one additional catalogue download (212.41 MB of ZIP payload if successful; probes, retries, HTTP overhead not included). It leaves local user profiles untouched. Evidence is in `public-installation/` within the `rac-browser-public-installation-…` artifact.
 
-No new release approval or data-repository change is needed. Publish only after successful checks; retain the mirror when redeploying. This preview was locally checked with the actual prior built vendor libraries, Node tests and SQL fixtures. The container's local Chromium navigation was blocked by administrator policy; real browser, Pages and cross-client runtime validation must take place on the runners. Browser application code, not just test code, changes in this patch.
+No new release approval or data-repository change is needed. The production workflow retains the mirror and uses the existing Pages environment. The original application preview was locally checked with the actual prior built vendor libraries, Node tests and SQL fixtures. The container's local Chromium navigation was blocked by administrator policy; real browser, Pages and cross-client runtime validation must take place on the runners. The workflow refactor does not change application code or OPFS names.

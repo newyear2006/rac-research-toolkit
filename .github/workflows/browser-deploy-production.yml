@@ -1,0 +1,94 @@
+name: '01 🚀 CD – Deploy Production'
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rac-browser-public-pages
+  cancel-in-progress: false
+jobs:
+  require-main:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require main branch
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            echo 'Production deployment requires main' >&2
+            exit 1
+          fi
+  verify:
+    needs: require-main
+    uses: ./.github/workflows/browser-technology-lab.yml
+    with:
+      full_catalogue: true
+      skip_diagnostics: true
+  prepare-pages:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v7
+        with:
+          name: rac-browser-lab-site
+          path: site
+      - name: Verify the tested artifact belongs to this commit
+        run: |
+          python - <<'PYCODE'
+          import json, os
+          from pathlib import Path
+          assert json.loads(Path('site/build-info.json').read_text())['toolkitCommit'] == os.environ['GITHUB_SHA']
+          assert Path('site/.nojekyll').is_file()
+          assert Path('site/catalogue-manifest.json').read_bytes() == Path('browser-lab/catalogue-manifest.json').read_bytes()
+          assert json.loads(Path('site/catalogue-mirror.json').read_text()) is None
+          PYCODE
+      - name: Prepare verified current catalogue mirror
+        run: python tools/browser-lab/mirror.py --site site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+  deploy:
+    needs: prepare-pages
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy validated application
+        id: deployment
+        uses: actions/deploy-pages@v5
+  live-cors:
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/browser-live-setup
+      - name: Wait for the deployed commit (no catalogue download)
+        shell: bash
+        run: python tools/browser-lab/check_live_build.py --commit "$GITHUB_SHA" --attempts 12 | tee evidence/public-build.txt
+      - name: Probe deployed Pages origin and mirror
+        env:
+          PAGES_URL: ${{ needs.deploy.outputs.page_url }}
+        run: python tests/browser-lab/live-cors.py --url "$PAGES_URL" --out evidence --expect-mirror
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: rac-browser-lab-pages-cors-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/
+          if-no-files-found: warn
