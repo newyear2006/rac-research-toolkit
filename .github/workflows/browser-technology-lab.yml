@@ -36,6 +36,7 @@ jobs:
           for f in browser-lab/*.mjs; do node --check "$f"; done
           node --test tests/browser-lab/test-core.mjs tests/browser-lab/test-versions.mjs
           python tests/browser-lab/test_mirror.py
+          python tests/browser-lab/test_wait_conditions.py
       - name: Build exact vendor versions
         run: python tools/browser-lab/build.py --out site
       - name: Test SQL helpers against exact built SQLite WASM

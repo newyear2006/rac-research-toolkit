@@ -130,3 +130,20 @@ https://github.com/newyear2006/rac-research-toolkit/actions/workflows/browser-co
 https://newyear2006.github.io/rac-research-toolkit/
 
 Offline app-shell service worker, automatic discovery of newly published manifests, verified recovery/removal of damaged local versions, permanent compatibility reports and full browser/Python/PowerShell result parity remain future steps. Do not treat OPFS as a backup.
+
+
+### v0.3.0c: operation-scoped browser waits
+
+Run 50357003987 showed that the expected `import-error` from the corrupted fixture
+was being reused as a failure condition during later version selection/activation.
+Chromium and Firefox diagnostics subsequently recorded the successful cached switch
+with `downloadedBytes: 0`; macOS WebKit stopped before activation. Linux WebKit
+still lacks the storage API in this environment.
+
+Every browser wait now requires an explicit event baseline captured before the
+operation (zero only for a new page). The predicate returns the outcome of that
+operation in one evaluation; expected rejection checks require a fresh error
+and completed UI operation. Six Node-backed regression tests run before the
+WASM build. No application, OPFS layout, data release or dependency changes.
+Repeat the synthetic fixture workflow (`publish=false`, `full_catalogue=false`,
+`mirror_catalogue=false`) before running the full catalogue or publishing.

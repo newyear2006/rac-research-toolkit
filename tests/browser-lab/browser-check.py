@@ -3,6 +3,7 @@
 import argparse, contextlib, traceback, hashlib, http.server, json, shutil, sqlite3, tempfile, threading, time, urllib.request, zipfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from wait_conditions import wait_expression
 
 def digest(p):
  with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
@@ -48,18 +49,15 @@ class Evidence:
     try:page.screenshot(path=str(self.out/'failure.png'),timeout=5000,full_page=True)
     except Exception as e:self.log('screenshot-error',text=str(e))
    raise
- def wait(self,page,stage,success,timeout=60000,allow_error=False,since=0):
-  self.stage=stage;self.log('wait-start')
-  # Explicit application errors end the wait immediately, rather than producing a misleading timeout.
-  expression="""({since,allowError})=>{
-   if ("""+success+""") return true;
-   if(allowError)return false;
-   try{return JSON.parse(document.querySelector('#events').textContent||'[]').slice(since).some(x=>['initialization-error','worker-error','import-error','reopen-error','auto-reopen-error','reference-search-error','select-error','pages-error','verify-stored-error','auto-download-error'].includes(x.name));}catch{return false;}
-  }"""
-  try:page.wait_for_function(expression,arg={'since':since,'allowError':allow_error},timeout=timeout)
+ def wait(self,page,stage,success,*,since,timeout=60000,allow_error=False):
+  self.stage=stage;self.log('wait-start',since=since)
+  # A mandatory operation-specific baseline prevents historical expected errors
+  # from failing subsequent operations. Do not evaluate success a second time.
+  try:
+   outcome=page.wait_for_function(wait_expression(success),arg={'since':since,'allowError':allow_error},timeout=timeout).json_value()
   except Exception:self.snapshot(page);raise
-  if not page.evaluate('()=>('+success+')'):
-   state=self.snapshot(page);raise RuntimeError(f"{stage}: {state.get('status')} / {state.get('phase')}")
+  if not outcome['ok']:
+   self.snapshot(page);self.log('operation-error',event=outcome['error']);raise RuntimeError(f"{stage}: {outcome['error']}")
   self.log('wait-passed')
  def event_count(self,page):
   return page.evaluate("()=>JSON.parse(document.querySelector('#events').textContent||'[]').length")
@@ -79,15 +77,15 @@ def check(browser_type,site_url,file,bad,profile,full,ev):
  with browser_type.launch_persistent_context(str(profile),headless=True,accept_downloads=True) as ctx:
   page=ctx.pages[0] if ctx.pages else ctx.new_page()
   with ev.watch(page):
-   ev.stage='navigate-first';page.goto(site_url);ev.log('page-capabilities',**page.evaluate('()=>({secureContext:isSecureContext,storage:typeof navigator.storage,getDirectory:typeof navigator.storage?.getDirectory,locks:typeof navigator.locks,userAgent:navigator.userAgent})'));ev.wait(page,'initialize',"document.querySelector('#status').textContent.includes('bereit')")
+   ev.stage='navigate-first';page.goto(site_url);ev.log('page-capabilities',**page.evaluate('()=>({secureContext:isSecureContext,storage:typeof navigator.storage,getDirectory:typeof navigator.storage?.getDirectory,locks:typeof navigator.locks,userAgent:navigator.userAgent})'));ev.wait(page,'initialize',"document.querySelector('#status').textContent.includes('bereit')",since=0)
    if bad:
-    page.locator('#file').set_input_files(str(bad));page.locator('#install').click();ev.wait(page,'reject-mutated-zip',"document.querySelector('#phase').textContent.includes('mismatch')",timeout=30000,allow_error=True)
+    since=ev.event_count(page);page.locator('#file').set_input_files(str(bad));page.locator('#install').click();ev.wait(page,'reject-mutated-zip',f"JSON.parse(document.querySelector('#events').textContent||'[]').slice({since}).some(x=>x.name==='import-error'&&x.error.includes('mismatch')) && !document.querySelector('#install').disabled",timeout=30000,allow_error=True,since=since)
    since=ev.event_count(page);page.locator('#file').set_input_files(str(file));page.locator('#install').click();ev.wait(page,'import-catalogue',"document.querySelector('#status').textContent==='Katalog geöffnet'",timeout=600000,since=since)
    first=json.loads(page.locator('#installation').inner_text());assert first['nativeReadOnly']==1 and first['fts5'] and not first['reused'];reference=ev.reference(page,full)
    since=ev.event_count(page);page.locator('#reopen').click();ev.wait(page,'reopen',"document.querySelector('#installation').textContent.includes('reopenMs')",timeout=300000,since=since)
    second=ctx.new_page()
    with ev.watch(second):
-    ev.stage='navigate-second-tab';second.goto(site_url);ev.wait(second,'reject-second-tab',"document.querySelector('#status').textContent.includes('Another lab tab')",allow_error=True)
+    ev.stage='navigate-second-tab';second.goto(site_url);ev.wait(second,'reject-second-tab',"document.querySelector('#status').textContent.includes('Another lab tab')",allow_error=True,since=0)
    second.close();ev.reference(page,full)
    if not full:
     # Simulate the old 0.3.0b profile: marker and SAH file exist but no active pointer.
@@ -98,27 +96,27 @@ def check(browser_type,site_url,file,bad,profile,full,ev):
  with browser_type.launch_persistent_context(str(profile),headless=True,accept_downloads=True) as ctx:
   page=ctx.pages[0] if ctx.pages else ctx.new_page();requests=[];page.on('request',lambda r:requests.append(r.url))
   with ev.watch(page):
-   ev.stage='navigate-restart';page.goto(site_url);ev.wait(page,'auto-reopen-after-restart',"document.querySelector('#status').textContent==='Katalog geöffnet'",timeout=300000);second=json.loads(page.locator('#installation').inner_text());assert second['downloadedBytes']==0 and second['record']['sha256']==first['sha256'];assert not any('catalogue.sqlite.zip' in r for r in requests)
+   ev.stage='navigate-restart';page.goto(site_url);ev.wait(page,'auto-reopen-after-restart',"document.querySelector('#status').textContent==='Katalog geöffnet'",timeout=300000,since=0);second=json.loads(page.locator('#installation').inner_text());assert second['downloadedBytes']==0 and second['record']['sha256']==first['sha256'];assert not any('catalogue.sqlite.zip' in r for r in requests)
    assert ev.reference(page,full)==reference
    multi=None
    if full:
     since=ev.event_count(page);page.locator('#verify').click();ev.wait(page,'full-stored-hash',f"JSON.parse(document.querySelector('#events').textContent||'[]').slice({since}).some(x=>x.name==='stored-hash')",timeout=600000,since=since)
    if not full:
     def select(tag):
-     page.locator('#version').select_option(tag);ev.wait(page,'select-version',f"document.querySelector('#catalogue').textContent.startsWith('{tag}') && !document.querySelector('#version').disabled")
+     since=ev.event_count(page);page.locator('#version').select_option(tag);ev.wait(page,'select-version',f"document.querySelector('#catalogue').textContent.startsWith('{tag}') && !document.querySelector('#version').disabled",since=since)
     def verify(tag):
      since=ev.event_count(page);page.locator('#verify').click();ev.wait(page,'stored-hash',f"JSON.parse(document.querySelector('#events').textContent||'[]').slice({since}).some(x=>x.name==='stored-hash'&&x.tag==='{tag}')",timeout=300000,since=since)
     verify('catalogue-fixture-v1');select('catalogue-fixture-v2')
     assert page.locator('#activeVersion').inner_text()=='catalogue-fixture-v1';assert ev.reference(page,False)==reference
     # Failure while selecting another version must leave the active version intact.
-    page.locator('#file').set_input_files(str(bad));page.locator('#install').click();ev.wait(page,'failed-second-import',"document.querySelector('#phase').textContent.includes('mismatch') || document.querySelector('#phase').textContent.includes('Unexpected file size')",allow_error=True)
+    since=ev.event_count(page);page.locator('#file').set_input_files(str(bad));page.locator('#install').click();ev.wait(page,'failed-second-import',f"JSON.parse(document.querySelector('#events').textContent||'[]').slice({since}).some(x=>x.name==='import-error'&&(x.error.includes('mismatch')||x.error.includes('Unexpected file size'))) && !document.querySelector('#install').disabled",allow_error=True,since=since)
     assert page.locator('#activeVersion').inner_text()=='catalogue-fixture-v1';assert ev.reference(page,False)==reference
     since=ev.event_count(page);page.locator('#pages').click();ev.wait(page,'same-origin-import',"document.querySelector('#activeVersion').textContent==='catalogue-fixture-v2' && !document.querySelector('#version').disabled",timeout=120000,since=since)
     imported=json.loads(page.locator('#installation').inner_text());assert imported['transport']=='pages' and imported['downloadedBytes']>0
     v2=ev.reference(page,False);assert v2['title'].endswith('v2') and '/'+('b'*40)+'/' in v2['source_url'];verify('catalogue-fixture-v2')
-    before=len([r for r in requests if 'catalogue.sqlite.zip' in r]);select('catalogue-fixture-v1');page.locator('#auto').click();ev.wait(page,'cached-version-switch',"document.querySelector('#activeVersion').textContent==='catalogue-fixture-v1' && !document.querySelector('#version').disabled")
+    before=len([r for r in requests if 'catalogue.sqlite.zip' in r]);select('catalogue-fixture-v1');since=ev.event_count(page);page.locator('#auto').click();ev.wait(page,'cached-version-switch',"document.querySelector('#activeVersion').textContent==='catalogue-fixture-v1' && !document.querySelector('#version').disabled",since=since)
     assert ev.reference(page,False)==reference;assert len([r for r in requests if 'catalogue.sqlite.zip' in r])==before;assert json.loads(page.locator('#installation').inner_text())['downloadedBytes']==0
-    select('catalogue-fixture-v2');page.locator('#reopen').click();ev.wait(page,'activate-second',"document.querySelector('#activeVersion').textContent==='catalogue-fixture-v2' && !document.querySelector('#version').disabled")
+    select('catalogue-fixture-v2');since=ev.event_count(page);page.locator('#reopen').click();ev.wait(page,'activate-second',"document.querySelector('#activeVersion').textContent==='catalogue-fixture-v2' && !document.querySelector('#version').disabled",since=since)
     multi={'status':'passed','mirrorImport':imported,'firstReference':reference,'secondReference':v2,'cachedSwitchDownloadRequests':0}
    ev.stage='export-report'
    with page.expect_download() as dl:page.locator('#report').click()
@@ -127,7 +125,7 @@ def check(browser_type,site_url,file,bad,profile,full,ev):
   with browser_type.launch_persistent_context(str(profile),headless=True,accept_downloads=True) as ctx:
    page=ctx.pages[0] if ctx.pages else ctx.new_page();req=[];page.on('request',lambda r:req.append(r.url))
    with ev.watch(page):
-    page.goto(site_url);ev.wait(page,'restart-active-second',"document.querySelector('#status').textContent==='Katalog geöffnet' && document.querySelector('#activeVersion').textContent==='catalogue-fixture-v2'",timeout=120000)
+    page.goto(site_url);ev.wait(page,'restart-active-second',"document.querySelector('#status').textContent==='Katalog geöffnet' && document.querySelector('#activeVersion').textContent==='catalogue-fixture-v2'",timeout=120000,since=0)
     assert ev.reference(page,False)==multi['secondReference'];assert not any('catalogue.sqlite.zip' in r for r in req);assert sum(v['installed'] for v in json.loads(page.locator('#localVersions').inner_text()))==2
     multi['restartActiveVersion']='catalogue-fixture-v2';multi['restartDownloadRequests']=0
  return {'multiVersion':multi,'status':'passed','fullCatalogue':full,'first':first,'restart':second,'restartEvidence':evidence,'networkRequestsOnRestart':requests}
