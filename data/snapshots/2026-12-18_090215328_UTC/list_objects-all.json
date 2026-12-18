@@ -1,0 +1,1 @@
+{"count":10000,"next":"https://api.rockarch.org/objects?limit=1&offset=1","previous":null,"facets":{},"results":[{"uri":"/objects/grFRug5s2sx28aryHHvmjN","type":"object","title":"Container Management","dates":[{"expression":"1959-1991","begin":"1959","end":"1991","label":"creation","type":"inclusive"}]}]}

@@ -1,0 +1,1 @@
+{"count":471,"next":"https://api.rockarch.org/objects?limit=1&offset=1&online=true&start_date__gte=1970&start_date__lt=1980","previous":null,"facets":{},"results":[{"uri":"/objects/hZSuddjzuSjhx4VwQsEnBV","type":"object","title":"Health Statistics","dates":[{"expression":"1974-1975, 1977-1979","begin":"1974","end":"1979","label":"creation","type":"inclusive"}]}]}

@@ -1,0 +1,1 @@
+{"count":1847,"next":"https://api.rockarch.org/objects?limit=1&offset=1&online=true&start_date__gte=1920&start_date__lt=1930","previous":null,"facets":{},"results":[{"uri":"/objects/ahnELNNMJX2XUF6cnvraqJ","type":"object","title":"Museums - Jerusalem Museum","dates":[{"expression":"1926-1948","begin":"1926","end":"1948","label":"creation","type":"inclusive"}]}]}

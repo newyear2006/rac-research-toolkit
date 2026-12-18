@@ -1,0 +1,1 @@
+{"count":404,"next":"https://api.rockarch.org/objects?limit=1&offset=1&online=true&start_date__gte=1980&start_date__lt=1990","previous":null,"facets":{},"results":[{"uri":"/objects/eqry9ifsNwt3r7cGN5cghz","type":"object","title":"University of Chicago","dates":[{"expression":"1987-1988","begin":"1987","end":"1988","label":"creation","type":"inclusive"}]}]}
