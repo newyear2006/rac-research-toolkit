@@ -29,6 +29,13 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
+      - name: Fetch upstream licensing documents
+        shell: pwsh
+        run: |
+          python tools/sqlite-provider/fetch_provider_notices.py --output (Join-Path $env:RUNNER_TEMP 'provider-notices')
+          if ($LASTEXITCODE) { throw 'Notice retrieval failed' }
+      - name: Run packaging tests
+        run: python -m unittest discover -s tests -p test_provider_packaging.py -v
       - name: Build provider from pinned NuGet packages
         shell: pwsh
         env:
@@ -37,7 +44,7 @@ jobs:
         run: |
           $ErrorActionPreference='Stop'
           & ./tools/sqlite-provider/Install-RacSqliteProvider.ps1 -Destination (Join-Path $env:RUNNER_TEMP 'provider-build')
-          python tools/sqlite-provider/package_provider.py --source (Join-Path $env:RUNNER_TEMP 'provider-build') --output provider-assets --cache $env:NUGET_PACKAGES --rid $env:RID --commit $env:GITHUB_SHA
+          python tools/sqlite-provider/package_provider.py --source (Join-Path $env:RUNNER_TEMP 'provider-build') --output provider-assets --cache $env:NUGET_PACKAGES --rid $env:RID --commit $env:GITHUB_SHA --notices (Join-Path $env:RUNNER_TEMP 'provider-notices')
           if ($LASTEXITCODE) { throw 'Provider packaging failed' }
       - name: Smoke test extracted binary distribution (no SDK invocation)
         shell: pwsh
@@ -90,4 +97,11 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then echo 'Release already exists'; exit 1; fi
           if gh api "repos/$GH_REPO/git/ref/tags/$tag" >/dev/null 2>&1; then echo 'Tag already exists'; exit 1; fi
           test "$(find provider-assets -type f | wc -l)" -eq 4
-          gh release create "$tag" provider-assets/provider-win-x64.zip provider-assets/provider-win-x64.json provider-assets/provider-linux-x64.zip provider-assets/provider-linux-x64.json --target "$GITHUB_SHA" --draft --title 'SQLite provider 10.0.16 r1 (x64)' --notes 'Prebuilt Microsoft.Data.Sqlite and SQLitePCLRaw runtime files. Review included original NuGet licensing metadata and notices before publishing. Both binary distributions passed native FTS5 smoke tests.'
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          a,b=[json.loads(Path(f'provider-assets/provider-{rid}.json').read_text()) for rid in ('win-x64','linux-x64')]
+          notices=lambda m: {n:v for n,v in m['files'].items() if n.startswith('notice-')}
+          if notices(a)!=notices(b): raise SystemExit('Provider notice manifests differ')
+          PY
+          gh release create "$tag" provider-assets/provider-win-x64.zip provider-assets/provider-win-x64.json provider-assets/provider-linux-x64.zip provider-assets/provider-linux-x64.json --target "$GITHUB_SHA" --draft --title 'SQLite provider 10.0.16 r1 (x64)' --notes 'Prebuilt Microsoft.Data.Sqlite and SQLitePCLRaw runtime files. Review included full upstream license texts, NOTICE files and provenance before publishing. Both binary distributions passed native FTS5 smoke tests.'
