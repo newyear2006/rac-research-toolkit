@@ -1,0 +1,38 @@
+name: RAC Extended Statistics (preview)
+on:
+  workflow_dispatch:
+    inputs:
+      include_dates:
+        description: 'Also measure 12 start-year ranges (online objects only)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: rac-monitor-default-branch
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+      - name: Existing offline self-tests
+        shell: pwsh
+        run: ./tests/Test-Monitor.ps1
+      - name: Collect preview statistics
+        shell: pwsh
+        env:
+          INCLUDE_DATES: ${{ inputs.include_dates }}
+        run: |
+          ./scripts/Measure-ExtendedStatistics.ps1 -IncludeDates:($env:INCLUDE_DATES -eq 'true')
+      - name: Preserve preview results and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rac-extended-statistics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .monitor-work/extended-*/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
