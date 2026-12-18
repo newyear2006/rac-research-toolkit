@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="807" viewBox="0 0 1200 807" role="img" font-family="Arial, Helvetica, sans-serif">
+<title>Top creator facet buckets</title>
+<desc>Up to 10 returned buckets. Facet assignments can overlap. Returned buckets are not exhaustive or restricted to online objects.</desc>
+<rect width="1200" height="807" fill="#ffffff"/>
+<rect x="0" y="0" width="1200.000" height="8" rx="3" fill="#207c68"/>
+<text x="48" y="58" font-size="34" fill="#24354a" text-anchor="start" font-weight="700">Top creator facet buckets</text>
+<text x="48" y="94" font-size="19" fill="#24354a" text-anchor="start" font-weight="400">Up to 10 returned buckets</text>
+<text x="48" y="125" font-size="19" fill="#24354a" text-anchor="start" font-weight="700">Rockefeller Foundation</text>
+<text x="1152" y="125" font-size="19" fill="#24354a" text-anchor="end" font-weight="400">16,080</text>
+<rect x="48" y="137" width="1104.000" height="19" rx="3" fill="#356aa0"/>
+<text x="48" y="182" font-size="19" fill="#24354a" text-anchor="start" font-weight="700">Rockefeller Foundation. International Health Division</text>
+<text x="1152" y="182" font-size="19" fill="#24354a" text-anchor="end" font-weight="400">3,086</text>
+<rect x="48" y="194" width="211.875" height="19" rx="3" fill="#356aa0"/>
+<text x="48" y="239" font-size="19" fill="#24354a" text-anchor="start" font-weight="700">Rockefeller, Nelson A. (Nelson Aldrich) (1908-1979)</text>
+<text x="1152" y="239" font-size="19" fill="#24354a" text-anchor="end" font-weight="400">2,634</text>
+<rect x="48" y="251" width="180.842" height="19" rx="3" fill="#356aa0"/>
+<text x="48" y="296" font-size="19" fill="#24354a" text-anchor="start" font-weight="700">Rockefeller Foundation. International Health Board</text>
+<text x="1152" y="296" font-size="19" fill="#24354a" text-anchor="end" font-weight="400">2,539</text>
+<rect x="48" y="308" width="174.319" height="19" rx="3" fill="#356aa0"/>
+<text x="48" y="353" font-size="19" fill="#24354a" text-anchor="start" font-weight="700">Rockefeller Institute for Medical Research</text>
+<text x="1152" y="353" font-size="19" fill="#24354a" text-anchor="end" font-weight="400">2,517</text>
+<rect x="48" y="365" width="172.809" height="19" rx="3" fill="#356aa0"/>
+<text x="48" y="410" font-size="19" fill="#24354a" text-anchor="start" font-weight="700">Ford Foundation</text>
+<text x="1152" y="410" font-size="19" fill="#24354a" text-anchor="end" font-weight="400">2,017</text>
+<rect x="48" y="422" width="138.481" height="19" rx="3" fill="#356aa0"/>
+<text x="48" y="467" font-size="19" fill="#24354a" text-anchor="start" font-weight="700">New York (State). Governor (1959-1973 : Rockefeller)</text>
+<text x="1152" y="467" font-size="19" fill="#24354a" text-anchor="end" font-weight="400">1,341</text>
+<rect x="48" y="479" width="92.069" height="19" rx="3" fill="#356aa0"/>
+<text x="48" y="524" font-size="19" fill="#24354a" text-anchor="start" font-weight="700">Rockefeller, Laurance Spelman (1910-2004)</text>
+<text x="1152" y="524" font-size="19" fill="#24354a" text-anchor="end" font-weight="400">1,310</text>
+<rect x="48" y="536" width="89.940" height="19" rx="3" fill="#356aa0"/>
+<text x="48" y="581" font-size="19" fill="#24354a" text-anchor="start" font-weight="700">Rockefeller, David (1915-2017)</text>
+<text x="1152" y="581" font-size="19" fill="#24354a" text-anchor="end" font-weight="400">1,191</text>
+<rect x="48" y="593" width="81.770" height="19" rx="3" fill="#356aa0"/>
+<text x="48" y="638" font-size="19" fill="#24354a" text-anchor="start" font-weight="700">Rockefeller, John D., III (John Davison) (1906-1978)</text>
+<text x="1152" y="638" font-size="19" fill="#24354a" text-anchor="end" font-weight="400">876</text>
+<rect x="48" y="650" width="60.143" height="19" rx="3" fill="#356aa0"/>
+<line x1="48" x2="1152" y1="707" y2="707" stroke="#d5dce3"/>
+<text x="48" y="731" font-size="15" fill="#46566a" text-anchor="start" font-weight="400">Facet assignments can overlap. Returned buckets are not exhaustive or restricted to online objects.</text>
+<text x="48" y="790" font-size="15" fill="#46566a" text-anchor="start" font-weight="400">Source: Rockefeller Archive Center / DIMES API · 2026-12-18_065628000_UTC</text>
+<text x="1152" y="790" font-size="15" fill="#46566a" text-anchor="end" font-weight="400">RAC Research Toolkit · SVG v1</text>
+</svg>

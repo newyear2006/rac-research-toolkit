@@ -1,0 +1,45 @@
+{
+  "run_id": "2026-12-18_090215328_UTC",
+  "renderer": "v1",
+  "summary_sha256": "09dd06685d4ffe729aa4aa6fea3dfd2df5042f3ca44643d4436253d788a3c6a2",
+  "history_run_ids": [
+    "2026-12-17_manual_baseline",
+    "2026-12-18_065628000_UTC",
+    "2026-12-18_073458030_UTC",
+    "2026-12-18_090215328_UTC"
+  ],
+  "history_inputs": [
+    {
+      "run_id": "2026-12-17_manual_baseline",
+      "path": "data/baseline/2026-12-17.json",
+      "sha256": "cdac8cff9269222ce47d5c83d0bf65139f5a330c0e88f434511553c85c575e33"
+    },
+    {
+      "run_id": "2026-12-18_065628000_UTC",
+      "path": "data/snapshots/2026-12-18_065628000_UTC/summary.json",
+      "sha256": "5b17ab6b48aca9c2ca3c084859f443cd3d2eac538b7da3fda9d7825ba2b02485"
+    },
+    {
+      "run_id": "2026-12-18_073458030_UTC",
+      "path": "data/snapshots/2026-12-18_073458030_UTC/summary.json",
+      "sha256": "4debaaf94030961aa0acdbcb6854ae392e26e037a38c991b2dc4fdb5d54c7067"
+    },
+    {
+      "run_id": "2026-12-18_090215328_UTC",
+      "path": "data/snapshots/2026-12-18_090215328_UTC/summary.json",
+      "sha256": "09dd06685d4ffe729aa4aa6fea3dfd2df5042f3ca44643d4436253d788a3c6a2"
+    }
+  ],
+  "files": {
+    "media-formats.svg": "c6f9ed9c6a5599eaa6e873decf7fb3e702ec5b8b02cbbd00a7a02bf76171c292",
+    "top-creators.svg": "6b1106d5d86eaa0e2e277ff4c1d3f0f34192a15f3c4914fb99aea98c092de0e5",
+    "top-subjects.svg": "6540b85204e8b9925489389c6e66a1a96d5cbae778cad352694a80f6e2ddb0f0",
+    "online-distribution.svg": "2301c4c09634a3a2fcd12c456b123cb001d5486d3518ae9023ef8028da9a7b0e",
+    "online-scopes.svg": "de909fd973bf11fa66efbf61ead5cee8360a56cbe0f14aa39eb03ca46a78470f",
+    "collection-coverage.svg": "4af0f2106e9c83ad4da246b50abedbb24ab2c0c345fb3dbb486d6203a56a53c9",
+    "rf-record-groups.svg": "d52b9370c272ca27f82921b1646a7b598b965814e2c133d41a220bf0edfc9a16",
+    "monitored-objects.svg": "b37e6ebc203f3a2fd924551a7f544d482c299d937b63a69a6e7de26591b2f056",
+    "historical-dates.svg": "c8effafd2bb1275e8cc7a10cfafa9925681338c8ed4f182e19cea350ec6d3baf",
+    "catalogue-history.svg": "5e399b040e03e366dd6e918542472a76ea4b76df79ecc0799bbc1d8b2d6f3ae9"
+  }
+}
