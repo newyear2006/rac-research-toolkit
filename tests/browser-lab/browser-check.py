@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Actual browser smoke on synthetic SQLite (never deploy fixture), optional full immutable release."""
-import argparse, hashlib, http.server, json, shutil, sqlite3, tempfile, threading, time, urllib.request, zipfile
+import argparse, contextlib, traceback, hashlib, http.server, json, shutil, sqlite3, tempfile, threading, time, urllib.request, zipfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -14,29 +14,89 @@ def fixture(site,tmp):
  with zipfile.ZipFile(z,'w',compression=zipfile.ZIP_DEFLATED) as zz:zz.write(db,'catalogue.sqlite')
  m={'tag':'catalogue-fixture-v1','schema_version':'1','source_commit':'a'*40,'status':'complete','node_rows':1,'database':{'bytes':db.stat().st_size,'sha256':digest(db)},'assets':{'catalogue.sqlite.zip':{'bytes':z.stat().st_size,'sha256':digest(z)}}};(site/'catalogue-manifest.json').write_text(json.dumps(m));bad=tmp/'bad.zip';shutil.copyfile(z,bad);f=bytearray(bad.read_bytes());f[len(f)//2]^=1;bad.write_bytes(f);return z,bad
 
-def check(browser_type,site_url,file,bad,profile,full):
+class Evidence:
+ """Record failing stage before the browser context closes. Only public/synthetic tests."""
+ def __init__(self,out):
+  self.out=out;self.stage='launch';self.messages=[];self.last={};self.failure_captured=False
+ def log(self,kind,**data):
+  if len(self.messages)<1000:self.messages.append({'kind':kind,'stage':self.stage,**data})
+ def attach(self,page):
+  page.on('console',lambda msg:self.log('console',type=msg.type,text=msg.text[:4000],location=msg.location))
+  page.on('pageerror',lambda err:self.log('pageerror',text=str(err)))
+  page.on('requestfailed',lambda req:self.log('requestfailed',url=req.url.split('?')[0],failure=req.failure))
+  page.on('response',lambda res:self.log('http-error',url=res.url.split('?')[0],status=res.status) if res.status>=400 else None)
+  page.on('worker',lambda w:self.log('worker',url=w.url.split('?')[0]))
+ def snapshot(self,page):
+  try:
+   self.last=page.evaluate("""()=>Object.fromEntries(['status','phase','environment','installation','searchStatus','events'].map(id=>[id,document.getElementById(id)?.textContent??null]))""")
+  except Exception as e:self.log('snapshot-error',text=str(e))
+  return self.last
+ @contextlib.contextmanager
+ def watch(self,page):
+  self.attach(page)
+  try:yield page
+  except Exception:
+   if not self.failure_captured:
+    self.failure_captured=True;self.snapshot(page)
+    try:page.screenshot(path=str(self.out/'failure.png'),timeout=5000,full_page=True)
+    except Exception as e:self.log('screenshot-error',text=str(e))
+   raise
+ def wait(self,page,stage,success,timeout=60000,allow_error=False,since=0):
+  self.stage=stage;self.log('wait-start')
+  # Explicit application errors end the wait immediately, rather than producing a misleading timeout.
+  expression="""({since,allowError})=>{
+   if ("""+success+""") return true;
+   if(allowError)return false;
+   try{return JSON.parse(document.querySelector('#events').textContent||'[]').slice(since).some(x=>['initialization-error','worker-error','import-error','reopen-error','auto-reopen-error','reference-search-error'].includes(x.name));}catch{return false;}
+  }"""
+  try:page.wait_for_function(expression,arg={'since':since,'allowError':allow_error},timeout=timeout)
+  except Exception:self.snapshot(page);raise
+  if not page.evaluate('()=>('+success+')'):
+   state=self.snapshot(page);raise RuntimeError(f"{stage}: {state.get('status')} / {state.get('phase')}")
+  self.log('wait-passed')
+ def event_count(self,page):
+  return page.evaluate("()=>JSON.parse(document.querySelector('#events').textContent||'[]').length")
+ def reference(self,page,full):
+  since=self.event_count(page);page.locator('#signature').click();self.wait(page,'reference-signature',"JSON.parse(document.querySelector('#events').textContent||'[]').slice("+str(since)+").some(x=>x.name==='reference-search')",since=since)
+  event=[x for x in json.loads(page.locator('#events').inner_text()) if x['name']=='reference-search'][-1]
+  assert event['returned']==1, f"Expected one reference result, got {event['returned']}"
+  row=event['results'][0];assert row['aid']=='FA057.xml' and row['aspace_uri']=='/repositories/2/archival_objects/66306',row
+  if full:assert 'Minutes' in row['title'],row
+  assert 'FA057' in page.locator('#results').inner_text()
+  return row
+ def save(self):
+  (self.out/'browser-diagnostics.json').write_text(json.dumps({'lastStage':self.stage,'lastPageState':self.last,'messages':self.messages},indent=2,ensure_ascii=False))
+
+def check(browser_type,site_url,file,bad,profile,full,ev):
+ ev.stage='launch-first-profile'
  with browser_type.launch_persistent_context(str(profile),headless=True,accept_downloads=True) as ctx:
-  page=ctx.pages[0] if ctx.pages else ctx.new_page();page.goto(site_url);page.wait_for_function("document.querySelector('#status').textContent.includes('bereit')",timeout=60000)
-  if bad:
-   page.locator('#file').set_input_files(str(bad));page.locator('#install').click();page.wait_for_function("document.querySelector('#phase').textContent.includes('mismatch')",timeout=30000)
-  page.locator('#file').set_input_files(str(file));page.locator('#install').click();page.wait_for_function("document.querySelector('#status').textContent==='Katalog geöffnet'",timeout=600000)
-  first=json.loads(page.locator('#installation').inner_text());assert first['nativeReadOnly']==1 and first['fts5'] and not first['reused'];page.locator('#signature').click();page.wait_for_function("document.querySelector('#results tr')!==null",timeout=60000)
-  assert 'FA057' in page.locator('#results').inner_text();
-  if full: assert 'Minutes' in page.locator('#results').inner_text() and '/repositories/2/archival_objects/66306' in page.locator('#results').inner_text()
-  page.locator('#reopen').click();page.wait_for_function("document.querySelector('#installation').textContent.includes('reopenMs')",timeout=300000)
-  # Verify another tab cannot acquire the same SAH pool; the first stays usable.
-  second=ctx.new_page();second.goto(site_url);second.wait_for_function("document.querySelector('#status').textContent.includes('Another lab tab')",timeout=60000);second.close()
-  page.close()
+  page=ctx.pages[0] if ctx.pages else ctx.new_page()
+  with ev.watch(page):
+   ev.stage='navigate-first';page.goto(site_url);ev.wait(page,'initialize',"document.querySelector('#status').textContent.includes('bereit')")
+   if bad:
+    page.locator('#file').set_input_files(str(bad));page.locator('#install').click();ev.wait(page,'reject-mutated-zip',"document.querySelector('#phase').textContent.includes('mismatch')",timeout=30000,allow_error=True)
+   since=ev.event_count(page);page.locator('#file').set_input_files(str(file));page.locator('#install').click();ev.wait(page,'import-catalogue',"document.querySelector('#status').textContent==='Katalog geöffnet'",timeout=600000,since=since)
+   first=json.loads(page.locator('#installation').inner_text());assert first['nativeReadOnly']==1 and first['fts5'] and not first['reused'];reference=ev.reference(page,full)
+   since=ev.event_count(page);page.locator('#reopen').click();ev.wait(page,'reopen',"document.querySelector('#installation').textContent.includes('reopenMs')",timeout=300000,since=since)
+   second=ctx.new_page()
+   with ev.watch(second):
+    ev.stage='navigate-second-tab';second.goto(site_url);ev.wait(second,'reject-second-tab',"document.querySelector('#status').textContent.includes('Another lab tab')",allow_error=True)
+   second.close();ev.reference(page,full);page.close()
  # Real browser restart with same profile, not only page reload.
+ ev.stage='launch-restart-profile'
  with browser_type.launch_persistent_context(str(profile),headless=True,accept_downloads=True) as ctx:
-  page=ctx.pages[0] if ctx.pages else ctx.new_page();requests=[];page.on('request',lambda r:requests.append(r.url));page.goto(site_url);page.wait_for_function("document.querySelector('#status').textContent==='Katalog geöffnet'",timeout=300000);second=json.loads(page.locator('#installation').inner_text());assert second['downloadedBytes']==0 and second['record']['sha256']==first['sha256'];assert not any('catalogue.sqlite.zip' in r for r in requests)
-  page.locator('#signature').click();page.wait_for_function("document.querySelector('#results tr')!==null",timeout=60000)
-  with page.expect_download() as dl:page.locator('#report').click()
-  evidence=json.loads(Path(dl.value.path()).read_text())
-  return {'status':'passed','fullCatalogue':full,'first':first,'restart':second,'restartEvidence':evidence,'networkRequestsOnRestart':requests}
+  page=ctx.pages[0] if ctx.pages else ctx.new_page();requests=[];page.on('request',lambda r:requests.append(r.url))
+  with ev.watch(page):
+   ev.stage='navigate-restart';page.goto(site_url);ev.wait(page,'auto-reopen-after-restart',"document.querySelector('#status').textContent==='Katalog geöffnet'",timeout=300000);second=json.loads(page.locator('#installation').inner_text());assert second['downloadedBytes']==0 and second['record']['sha256']==first['sha256'];assert not any('catalogue.sqlite.zip' in r for r in requests)
+   assert ev.reference(page,full)==reference
+   ev.stage='export-report'
+   with page.expect_download() as dl:page.locator('#report').click()
+   evidence=json.loads(Path(dl.value.path()).read_text());ev.snapshot(page)
+ return {'status':'passed','fullCatalogue':full,'first':first,'restart':second,'restartEvidence':evidence,'networkRequestsOnRestart':requests}
 
 def main():
  p=argparse.ArgumentParser();p.add_argument('--site',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--full',action='store_true');p.add_argument('--browser',choices=['chromium','firefox','webkit'],default='chromium');a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
+ diagnostics=a.out/('full' if a.full else 'fixture');diagnostics.mkdir(exist_ok=True);ev=Evidence(diagnostics);ev.stage='prepare-fixture'
  try:
   with tempfile.TemporaryDirectory() as t:
    tmp=Path(t);site=tmp/'site';shutil.copytree(a.site,site)
@@ -49,10 +109,11 @@ def main():
     def __init__(self,*args,**kwargs):super().__init__(*args,directory=str(site),**kwargs)
    server=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler);threading.Thread(target=server.serve_forever,daemon=True).start()
    try:
-    with sync_playwright() as pw:r=check(getattr(pw,a.browser),f'http://127.0.0.1:{server.server_port}/',file,bad,tmp/'profile',a.full)
+    with sync_playwright() as pw:r=check(getattr(pw,a.browser),f'http://127.0.0.1:{server.server_port}/',file,bad,tmp/'profile',a.full,ev)
    finally:server.shutdown();server.server_close()
   r['browser']=a.browser
  except Exception as e:
-  r={'status':'failed','browser':a.browser,'fullCatalogue':a.full,'error':str(e)};print(r);(a.out/f'{a.browser}-{a.full}.json').write_text(json.dumps(r,indent=2));raise
+  r={'status':'failed','browser':a.browser,'fullCatalogue':a.full,'error':str(e),'stage':ev.stage,'traceback':traceback.format_exc()};print(r);(a.out/f'{a.browser}-{a.full}.json').write_text(json.dumps(r,indent=2));raise
+ finally:ev.save()
  (a.out/f'{a.browser}-{a.full}.json').write_text(json.dumps(r,indent=2));print(a.browser,r['status'])
 if __name__=='__main__':main()
