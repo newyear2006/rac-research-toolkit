@@ -1,0 +1,29 @@
+name: RAC Batch Metadata Discovery (preview)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rac-monitor-default-branch
+  cancel-in-progress: false
+  queue: max
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Offline tests
+        run: python3 -m unittest discover -s tests -p test_batch_metadata.py
+      - name: Bounded sequential requests
+        shell: pwsh
+        run: ./scripts/Measure-BatchMetadata.ps1
+      - name: Verify and summarize
+        run: python3 scripts/analyze_batch.py batch-metadata
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: rac-batch-metadata-${{ github.run_id }}-${{ github.run_attempt }}
+          path: batch-metadata/
+          if-no-files-found: warn
+          retention-days: 7

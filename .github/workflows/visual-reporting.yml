@@ -1,0 +1,38 @@
+name: RAC Visual Reporting (offline)
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Commit SVG charts and report links (otherwise artifact only)
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: rac-monitor-default-branch
+  cancel-in-progress: false
+  queue: max
+jobs:
+  charts:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Test renderer
+        run: python3 -m unittest discover -s tests -p test_render_reports.py
+      - name: Backfill saved observations only
+        run: python3 scripts/render_reports.py --all
+      - uses: actions/upload-artifact@v6
+        with:
+          name: rac-visual-reporting-${{ github.run_id }}-${{ github.run_attempt }}
+          path: reports/
+      - name: Publish if explicitly requested
+        if: inputs.publish
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- reports
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'RAC: publish immutable SVG charts'
+          git push origin HEAD

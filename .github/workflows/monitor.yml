@@ -8,6 +8,7 @@ permissions:
 concurrency:
   group: rac-monitor-default-branch
   cancel-in-progress: false
+  queue: max
 jobs:
   monitor:
     if: github.ref_name == github.event.repository.default_branch
@@ -24,9 +25,13 @@ jobs:
       - name: Global inventory offline self-tests
         shell: pwsh
         run: ./scripts/Measure-GlobalOnlineInventory.ps1 -SelfTest
+      - name: Test SVG renderer
+        run: python3 -m unittest discover -s tests -p test_render_reports.py
       - name: Collect and build report
         shell: pwsh
         run: ./scripts/Update-Monitor.ps1
+      - name: Render immutable SVG charts
+        run: python3 scripts/render_reports.py
       - name: Commit and push successful observation
         shell: bash
         run: |

@@ -5,3 +5,6 @@
 # Preserve the exact bytes of API response bodies, even on Windows.
 data/snapshots/**/*.json -text
 data/snapshots/**/*.jsonl -text
+# Published graphics are byte-frozen and SHA-256 verified.
+reports/**/assets/**/*.svg -text
+reports/**/assets/**/manifest.json -text
