@@ -21,7 +21,9 @@ function Add-Event($event) {
 }
 for ($i = $shard; $i -lt 8; $i += 2) {
     $uri = [string]$samples[$i].uri
-    $url = 'https://api.rockarch.org' + $uri + '/children?limit=1'
+    $isObject = $uri.StartsWith('/objects/', [StringComparison]::Ordinal)
+    $url = 'https://api.rockarch.org' + $uri
+    if (-not $isObject) { $url += '/children?limit=1' }
     # Ten seconds per worker; with two workers the nominal aggregate pace is no
     # greater than one start per five seconds on average, not a strict global limiter.
     if ($live) { Start-Sleep -Seconds 10 }
@@ -35,7 +37,12 @@ for ($i = $shard; $i -lt 8; $i += 2) {
             $event.status = [int]$response.StatusCode
             if ($response.Headers.ContainsKey('Retry-After')) { $event.retry_after = (@($response.Headers['Retry-After']) -join ', ') }
         } else {
-            '{"count":1,"next":null,"previous":null,"results":[]}' | Set-Content -LiteralPath $path -Encoding utf8
+            if ($isObject) {
+                $fixture = @{uri=$uri; title=$samples[$i].title; online=$true; files=@(@{title='Synthetic file'; download=$null; manifest=$null})}
+            } else {
+                $fixture = @{count=0; next=$null; previous=$null; results=@()}
+            }
+            $fixture | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $path -Encoding utf8
             $event.status = 200
         }
         if (Test-Path -LiteralPath $path) {
@@ -43,8 +50,13 @@ for ($i = $shard; $i -lt 8; $i += 2) {
             $event.sha256 = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
         }
         if ($event.status -ne 200) { throw "HTTP $($event.status); stop without retry" }
-        $body = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
-        if ($body.PSObject.Properties.Name -notcontains 'results') { throw 'Unexpected response shape' }
+        $body = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -AsHashtable
+        if ($body -isnot [System.Collections.IDictionary]) { throw 'Expected a JSON object' }
+        if ($isObject) {
+            if ([string]$body['uri'] -cne $uri -or $body['files'] -isnot [array] -or $body['online'] -isnot [bool]) { throw 'Unexpected object detail shape or URI mismatch' }
+        } else {
+            if ($body['results'] -isnot [array]) { throw 'Unexpected children response shape' }
+        }
     } catch {
         $event.error = $_.Exception.Message
         $event.finished_utc = [DateTimeOffset]::UtcNow.ToString('o')
