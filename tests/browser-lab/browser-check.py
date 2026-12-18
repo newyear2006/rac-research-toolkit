@@ -72,7 +72,7 @@ def check(browser_type,site_url,file,bad,profile,full,ev):
  with browser_type.launch_persistent_context(str(profile),headless=True,accept_downloads=True) as ctx:
   page=ctx.pages[0] if ctx.pages else ctx.new_page()
   with ev.watch(page):
-   ev.stage='navigate-first';page.goto(site_url);ev.wait(page,'initialize',"document.querySelector('#status').textContent.includes('bereit')")
+   ev.stage='navigate-first';page.goto(site_url);ev.log('page-capabilities',**page.evaluate('()=>({secureContext:isSecureContext,storage:typeof navigator.storage,getDirectory:typeof navigator.storage?.getDirectory,locks:typeof navigator.locks,userAgent:navigator.userAgent})'));ev.wait(page,'initialize',"document.querySelector('#status').textContent.includes('bereit')")
    if bad:
     page.locator('#file').set_input_files(str(bad));page.locator('#install').click();ev.wait(page,'reject-mutated-zip',"document.querySelector('#phase').textContent.includes('mismatch')",timeout=30000,allow_error=True)
    since=ev.event_count(page);page.locator('#file').set_input_files(str(file));page.locator('#install').click();ev.wait(page,'import-catalogue',"document.querySelector('#status').textContent==='Katalog geöffnet'",timeout=600000,since=since)

@@ -1,5 +1,6 @@
 import {catalogueStream} from './zip.mjs';
 import {querySpec} from './search.mjs';
+import {rows,one} from './sql.mjs';
 let sqlite,pool,root,db,manifest,hashFactory,record,lockReady;
 let stage='worker-loaded';
 function step(name){stage=name;postMessage({diagnostic:{stage:name}});}
@@ -7,8 +8,6 @@ step(stage);
 const now=()=>performance.now();
 const progress=(phase,bytes,total)=>postMessage({progress:{phase,bytes,total}});
 const check=(condition,message)=>{if(!condition)throw Error(message);};
-const rows=(db,sql,bind=[])=>db.exec({sql,bind,rowMode:'object',returnValue:'resultRows'});
-const one=(db,sql,bind=[])=>db.selectValue(sql,bind);
 const pathKey=()=>`/catalogue-${manifest.tag}-${manifest.database.sha256}.sqlite`;
 const markerKey=()=>`verified-${manifest.tag}-${manifest.database.sha256}.json`;
 async function readRecord(){try{return JSON.parse(await (await (await root.getFileHandle(markerKey())).getFile()).text());}catch(e){if(e.name==='NotFoundError')return null;throw e;}}
@@ -19,7 +18,11 @@ async function init(m){
   step('web-lock');check(navigator.locks,'Web Locks API unavailable; refusing uncoordinated OPFS access');
   // Hold a single origin-wide lab lock for the worker lifetime. No concurrent SAH pool initialization.
   lockReady=new Promise((resolve,reject)=>{navigator.locks.request('rac-research-toolkit-browser-lab-v1',{ifAvailable:true},async lock=>{if(!lock){reject(Error('Another lab tab is open; close it first'));return;}resolve();await new Promise(()=>{});}).catch(reject);});await lockReady;
-  step('opfs-directory');root=await (await navigator.storage.getDirectory()).getDirectoryHandle('rac-browser-lab-v1',{create:true});
+  step('opfs-directory');
+  const capabilities={secureContext:globalThis.isSecureContext,storage:typeof navigator.storage,getDirectory:typeof navigator.storage?.getDirectory,estimate:typeof navigator.storage?.estimate,locks:typeof navigator.locks,userAgent:navigator.userAgent};
+  postMessage({diagnostic:{stage:'opfs-capabilities',...capabilities}});
+  check(typeof navigator.storage?.getDirectory==='function','OPFS unavailable in this worker/context (navigator.storage.getDirectory missing)');
+  root=await (await navigator.storage.getDirectory()).getDirectoryHandle('rac-browser-lab-v1',{create:true});
   step('import-vendor-modules');const [{default:initSqlite},{createSHA256}]=await Promise.all([import('./vendor/sqlite/dist/index.mjs'),import('./vendor/hash/dist/index.esm.js')]);hashFactory=createSHA256;step('initialize-wasm');sqlite=await initSqlite();
   step('initialize-sah-pool');pool=await sqlite.installOpfsSAHPoolVfs({name:'rac-lab-v1',directory:'/rac-browser-lab-v1/sahpool',preserveOnInitFailure:true});
   step('fts5-smoke');const scratch=new sqlite.oo1.DB(':memory:','c');try{scratch.exec("CREATE VIRTUAL TABLE f USING fts5(t); INSERT INTO f VALUES('Nelson Rockefeller');");check(one(scratch,"SELECT count(*) FROM f WHERE f MATCH 'Nelson'")===1,'FTS5 failed');}finally{scratch.close();}

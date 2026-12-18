@@ -33,6 +33,8 @@ jobs:
           node --test tests/browser-lab/test-core.mjs
       - name: Build exact vendor versions
         run: python tools/browser-lab/build.py --out site
+      - name: Test SQL helpers against exact built SQLite WASM
+        run: node --test tests/browser-lab/test-wasm-sql.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: rac-browser-lab-site
