@@ -76,3 +76,17 @@ local synthetic repository with filter support enabled. The full remote
 GitHub acquisition is the integration test. The existing 16 METS and four EAD
 originals from earlier preview artifacts were also processed locally (16 exact
 component matches, 28,351 EAD components, 27,510 file/item components).
+
+## Fix 1: findings from run 50291220118
+
+The full checkout succeeded, but 44 finding aid header identities did not
+match their file names and two documents failed XML syntax checks. Accept
+only the same FA identifier with a missing `.xml` or a comma instead of a dot;
+for EAD a non-exact header must also be corroborated by the root `unitid`.
+Original header/identifier values are retained. The METS local ID total is
+counted independently from complete crosswalk identities. Missing crosswalks
+are subdivided into absent finding aid, unparsed finding aid and missing
+component. Original failed EAD XML is included with its hashes in `failed-ead/`.
+No automatic repair of malformed XML, no relaxed parsing, no source changes.
+An incomplete census still exits 1 and must not be published as complete.
+The parser fingerprint changes; do not reuse an old cache with this fix.

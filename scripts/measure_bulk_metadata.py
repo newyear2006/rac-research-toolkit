@@ -110,7 +110,7 @@ def analyze(repo,out,entries,expected,cache_input=None):
         prior=sqlite3.connect(cache_input.resolve().as_uri()+'?mode=ro',uri=True)
         if prior.execute('PRAGMA quick_check').fetchone()!=('ok',) or prior.execute("SELECT value FROM metadata WHERE key='parser_sha256'").fetchone()!=(fp,):
             raise ValueError('Input cache integrity/fingerprint mismatch')
-    counts=collections.Counter({k:0 for k in ('mets_verified','parsed_mets','mets_parse_errors','identity_unresolved','with_crosswalk_identifiers','cache_hits','cache_misses','file_elements','location_references','with_location','with_structmap','mets_SIZE','mets_MIMETYPE','mets_CHECKSUM','mets_CHECKSUMTYPE','mets_CREATED','premis_size','premis_formatName','premis_messageDigest')}); totals=collections.Counter(); errors=[]; ids=collections.Counter(); target=collections.defaultdict(set); identities=[]
+    counts=collections.Counter({k:0 for k in ('mets_verified','parsed_mets','mets_parse_errors','identity_unresolved','with_crosswalk_identifiers','cache_hits','cache_misses','file_elements','location_references','with_location','with_structmap','mets_SIZE','mets_MIMETYPE','mets_CHECKSUM','mets_CHECKSUMTYPE','mets_CREATED','premis_size','premis_formatName','premis_messageDigest')}); totals=collections.Counter(); errors=[]; ids=collections.Counter(); crosswalk_ids=collections.Counter(); target=collections.defaultdict(set); identities=[]
     with (out/'mets-observations.jsonl').open('w',encoding='utf-8') as f:
         for path,oid in sorted(entries.items()):
             if not path.startswith('mets/'): continue
@@ -122,9 +122,13 @@ def analyze(repo,out,entries,expected,cache_input=None):
                 else: result=observe(raw); counts['cache_misses']+=1
                 db.execute('INSERT OR REPLACE INTO observations VALUES (?,?)',(oid,json.dumps(result,ensure_ascii=False,separators=(',',':'))))
                 row.update(result); summarize_obs(result['observation'],counts)
+                local_ids={i['text'] for i in result['observation']['identifiers'] if i['attributes'].get('type')=='local' and i['text']}
+                ids.update(local_ids)
+                if len(local_ids)!=1: counts['mets_local_id_missing_or_ambiguous']+=1
                 ident=result['identity']
                 if ident:
-                    counts['with_crosswalk_identifiers']+=1; ids[ident['digital_id']]+=1
+                    counts['with_crosswalk_identifiers']+=1; crosswalk_ids[ident['digital_id']]+=1
+                    if ident['finding_aid']!=ident['finding_aid_raw']: counts['mets_aid_normalized']+=1
                     target[ident['finding_aid']].add(ident['component_id']); identities.append((path,ident))
                 else: counts['identity_unresolved']+=1
             except (ValueError,ET.ParseError) as e:
@@ -133,11 +137,12 @@ def analyze(repo,out,entries,expected,cache_input=None):
     db.commit(); db.close()
     if prior: prior.close()
     counts['unique_digital_ids']=len(ids); counts['duplicate_digital_id_values']=sum(v>1 for v in ids.values())
+    counts['unique_crosswalk_digital_ids']=len(crosswalk_ids); counts.setdefault('mets_aid_normalized',0); counts.setdefault('mets_local_id_missing_or_ambiguous',0)
     counts['referenced_finding_aids']=len(target); counts['unique_aid_component_pairs']=sum(map(len,target.values()))
     dump(out/'referenced-finding-aids.json',{k:sorted(v) for k,v in sorted(target.items())})
     ead_results={}; ead_counts=[]
     if 'ead' in expected:
-        counts.update({k:0 for k in ('ead_verified','ead_parsed','ead_components','ead_file_item_components','ead_parse_errors','crosswalk_exact','crosswalk_ambiguous','crosswalk_missing_or_unparsed')})
+        counts.update({k:0 for k in ('ead_verified','ead_parsed','ead_components','ead_file_item_components','ead_parse_errors','crosswalk_exact','crosswalk_ambiguous','crosswalk_missing_or_unparsed','crosswalk_aid_absent','crosswalk_aid_unparsed','crosswalk_component_missing','ead_header_normalized')})
         with (out/'ead-matched-components.jsonl').open('w',encoding='utf-8') as f:
             for path,oid in sorted(entries.items()):
                 if not path.startswith('ead/'): continue
@@ -148,20 +153,29 @@ def analyze(repo,out,entries,expected,cache_input=None):
                     root=cw.parse_xml(raw); levels=collections.Counter((n.get('level') or '(unspecified)') for n in root.iter() if cw.ns(n.tag)==cw.EAD_NS and re.fullmatch(r'c(?:\d{2})?',cw.local(n.tag)))
                     if sum(levels.values())!=result['component_count']: raise ValueError('EAD component count disagreement')
                     counts['ead_parsed']+=1; counts['ead_components']+=result['component_count']; counts['ead_file_item_components']+=levels['file']+levels['item']
-                    ead_counts.append({'finding_aid':aid,'blob_sha':oid,'xml_sha256':sha(raw),'components':result['component_count'],'levels':dict(levels)})
+                    ead_counts.append({'finding_aid':aid,'blob_sha':oid,'xml_sha256':sha(raw),'components':result['component_count'],'levels':dict(levels),**{k:result[k] for k in ('eadid_raw','eadid_status','root_unitids')}})
+                    if result['eadid_status']!='exact': counts['ead_header_normalized']+=1
                     ead_results[aid]={k:len(v) for k,v in result['matches'].items()}
                     for component, matches in result['matches'].items():
                         # Keep full own and ancestor context only for METS-linked components.
                         f.write(json.dumps({'finding_aid':aid,'git_blob_sha':oid,'component_id':component,'matches':matches},ensure_ascii=False,separators=(',',':'))+'\n')
                 except (ValueError,ET.ParseError) as e:
-                    errors.append({'path':path,'error':str(e)}); counts['ead_parse_errors']+=1
+                    # Save original invalid XML for offline diagnosis, without changing its bytes.
+                    failed=out/'failed-ead'; failed.mkdir(exist_ok=True)
+                    (failed/aid).write_bytes(raw)
+                    errors.append({'path':path,'error':str(e),'error_type':type(e).__name__,'git_blob_sha':oid,'xml_sha256':sha(raw),'raw_file':'failed-ead/'+aid}); counts['ead_parse_errors']+=1
+                    print(f'EAD excluded: {path}: {e}',file=sys.stderr)
         dump(out/'ead-counts.json',ead_counts)
         with (out/'crosswalk-status.jsonl').open('w',encoding='utf-8') as f:
             for path,i in identities:
                 n=ead_results.get(i['finding_aid'],{}).get(i['component_id'],0)
                 status='exact' if n==1 else 'ambiguous' if n>1 else 'missing_or_unparsed'
                 counts['crosswalk_'+status]+=1
-                f.write(json.dumps({'mets_path':path,**i,'ead_status':status},ensure_ascii=False,separators=(',',':'))+'\n')
+                reason=None
+                if status=='missing_or_unparsed':
+                    reason='aid_absent' if 'ead/'+i['finding_aid'] not in entries else 'aid_unparsed' if i['finding_aid'] not in ead_results else 'component_missing'
+                    counts['crosswalk_'+reason]+=1
+                f.write(json.dumps({'mets_path':path,**i,'ead_status':status,'ead_missing_reason':reason},ensure_ascii=False,separators=(',',':'))+'\n')
     for scope,(_,count,size) in expected.items():
         if counts[scope+'_verified']!=count or totals[scope]!=size: raise ValueError('Verified count/size mismatch: '+scope)
     dump(out/'parse-errors.json',errors)

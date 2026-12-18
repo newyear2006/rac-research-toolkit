@@ -49,4 +49,30 @@ class BulkTests(unittest.TestCase):
             g('add','.');g('commit','-qm','fixture'); commit=g('rev-parse','HEAD'); tree=g('rev-parse','HEAD:mets'); out=p/'out';out.mkdir(); target=p/'target'
             rows=b.acquire(target,out,['mets'],src.as_uri(),commit,{'mets':(tree,1,len(METS))})
             self.assertEqual(rows,{'mets/a.xml':b.cw.git_sha(METS)}); self.assertEqual((target/'mets/a.xml').read_bytes(),METS); self.assertFalse((target/'ead/FA1.xml').exists())
+    def test_normalize_mets(self):
+        r=b.observe(METS.replace(b'FA1.xml',b'FA1,xml'))
+        self.assertEqual(r['identity']['finding_aid'],'FA1.xml')
+        self.assertEqual(r['identity']['finding_aid_raw'],'FA1,xml')
+    def test_ead_header_variants(self):
+        for header in (b'FA1',b'FA1,xml'):
+            raw=EAD.replace(b'FA1.xml',header).replace(b'<unittitle>Test</unittitle>',b'<unittitle>Test</unittitle><unitid>FA1</unitid>')
+            r=b.cw.ead_components(raw,'FA1.xml',{'c1'})
+            self.assertEqual(r['eadid_status'],'normalized_with_root_unitid')
+            self.assertEqual(r['eadid_raw'],header.decode())
+            self.assertEqual(r['component_count'],2)
+            self.assertEqual(len(r['matches']['c1']),1)
+    def test_ead_reject_unproven_header(self):
+        for raw in (EAD.replace(b'FA1.xml',b'FA1'), EAD.replace(b'FA1.xml',b'FA2').replace(b'<unittitle>Test</unittitle>',b'<unittitle>Test</unittitle><unitid>FA1</unitid>')):
+            with self.assertRaises(ValueError): b.cw.ead_components(raw,'FA1.xml',set())
+    def test_failed_ead_and_independent_local_ids(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp); repo=p/'repo'; repo.mkdir(); entries={}; exp={}
+            bad=EAD.replace(b'</archdesc>',b'</wrong>')
+            noid=METS.replace(b'displayLabel="resource"',b'displayLabel="other"')
+            for scope,filename,raw in [('mets','a.xml',noid),('ead','FA1.xml',bad)]:
+                (repo/scope).mkdir(); path=scope+'/'+filename; (repo/path).write_bytes(raw); entries[path]=b.cw.git_sha(raw); exp[scope]=('x',1,len(raw))
+            out=p/'out'; out.mkdir(); c,_,_=b.analyze(repo,out,entries,exp)
+            self.assertEqual(c['unique_digital_ids'],1); self.assertEqual(c['unique_crosswalk_digital_ids'],0)
+            self.assertEqual(c['ead_parse_errors'],1); self.assertEqual((out/'failed-ead/FA1.xml').read_bytes(),bad)
+            self.assertEqual(json.loads((out/'parse-errors.json').read_text())[0]['error_type'],'ParseError')
 if __name__=='__main__': unittest.main()

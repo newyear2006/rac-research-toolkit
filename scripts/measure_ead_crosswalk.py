@@ -48,6 +48,12 @@ def unique(xs): return list(dict.fromkeys(x for x in xs if x))
 def ns(tag): return tag[1:].split('}',1)[0] if tag.startswith('{') else ''
 def local(tag): return tag.rsplit('}',1)[-1]
 
+def normalize_aid(value):
+    # Only spelling variants, no fuzzy or cross-collection matching.
+    match=re.fullmatch(r'(FA[0-9]+[A-Za-z]*)(?:[.,]xml)?',value)
+    if not match: raise ValueError('Unexpected finding aid identifier')
+    return match.group(1)+'.xml'
+
 def mets_metadata(raw):
     root=parse_xml(raw)
     if ns(root.tag) not in METS_NS or local(root.tag)!='mets': raise ValueError('Unexpected METS root')
@@ -63,9 +69,9 @@ def mets_metadata(raw):
         if len(nodes)!=1: raise ValueError('Ambiguous/missing MODS '+label)
         return one([text(x) for x in nodes[0].findall(q+'identifier')],label+' identifier'),text(nodes[0].find(q+'name'))
     aid,resource=related('resource'); comp,ctitle=related('component')
-    if not re.fullmatch(r'FA[0-9]+[A-Za-z]*\.xml',aid): raise ValueError('Unexpected finding aid identifier')
+    aid_raw=aid; aid=normalize_aid(aid_raw)
     return {'digital_id':one([text(x) for x in m.findall(q+'identifier') if x.get('type')=='local'],'local ID'),
-            'finding_aid':aid,'resource_title':resource,'component_id':comp,'component_title':ctitle,
+            'finding_aid':aid,'finding_aid_raw':aid_raw,'resource_title':resource,'component_id':comp,'component_title':ctitle,
             'digital_title':text(m.find(q+'titleInfo/'+q+'title'))}
 
 def load_reference(p):
@@ -91,9 +97,15 @@ def ead_components(raw, aid, targets):
     root=parse_xml(raw)
     if root.tag!='{'+EAD_NS+'}ead': raise ValueError('Unexpected EAD2002 namespace')
     q='{'+EAD_NS+'}'
-    if text(root.find(q+'eadheader/'+q+'eadid'))!=aid: raise ValueError('EAD finding aid identity mismatch')
+    header=text(root.find(q+'eadheader/'+q+'eadid'))
     arch=root.find(q+'archdesc')
     if arch is None: raise ValueError('Missing archdesc')
+    unitids=unique(text(n) for n in arch.findall(q+'did/'+q+'unitid'))
+    if header!=aid:
+        if normalize_aid(header)!=aid or Path(aid).stem not in unitids:
+            raise ValueError(f'EAD finding aid identity mismatch: expected {aid!r}, header {header!r}, root unitids {unitids!r}')
+    header_status='exact' if header==aid else 'normalized_with_root_unitid'
+
     def comp(n): return ns(n.tag)==EAD_NS and re.fullmatch(r'c(?:\d{2})?',local(n.tag)) is not None
     def attrs(n): return dict(n.attrib)
     def own(n):
@@ -117,7 +129,7 @@ def ead_components(raw, aid, targets):
         for child in n:
             if child.tag!=q+'did': walk(child,anc)
     walk(arch,[own(arch)])
-    return {'finding_aid':aid,'component_count':count,'matches':dict(matches)}
+    return {'finding_aid':aid,'eadid_raw':header,'eadid_status':header_status,'root_unitids':unitids,'component_count':count,'matches':dict(matches)}
 
 def load_index(path):
     b=path.read_bytes(); o=json.loads(b)
