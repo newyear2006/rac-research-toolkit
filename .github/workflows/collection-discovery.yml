@@ -1,0 +1,40 @@
+name: RAC Collection Discovery (preview)
+on:
+  workflow_dispatch:
+    inputs:
+      skip_search_probe:
+        description: 'Skip the experimental grouped search request'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: rac-monitor-default-branch
+  cancel-in-progress: false
+jobs:
+  discovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+      - name: Existing offline self-tests
+        shell: pwsh
+        run: ./tests/Test-Monitor.ps1
+      - name: Discovery offline self-tests
+        shell: pwsh
+        run: ./scripts/Measure-CollectionDiscovery.ps1 -SelfTest
+      - name: Measure collection discovery
+        shell: pwsh
+        env:
+          SKIP_SEARCH_PROBE: ${{ inputs.skip_search_probe }}
+        run: ./scripts/Measure-CollectionDiscovery.ps1 -SkipSearchProbe:($env:SKIP_SEARCH_PROBE -eq 'true')
+      - name: Preserve results and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: rac-collection-discovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .monitor-work/discovery-*/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
