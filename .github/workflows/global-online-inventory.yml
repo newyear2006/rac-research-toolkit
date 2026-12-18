@@ -1,0 +1,40 @@
+name: RAC Global Online Inventory (preview)
+on:
+  workflow_dispatch:
+    inputs:
+      include_rf_breakdown:
+        description: 'Also refresh RF direct-child membership (about 29 extra calls)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: rac-monitor-default-branch
+  cancel-in-progress: false
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+      - name: Existing offline self-tests
+        shell: pwsh
+        run: ./tests/Test-Monitor.ps1
+      - name: Global inventory offline self-tests
+        shell: pwsh
+        run: ./scripts/Measure-GlobalOnlineInventory.ps1 -SelfTest
+      - name: Measure global online inventory
+        shell: pwsh
+        env:
+          INCLUDE_RF_BREAKDOWN: ${{ inputs.include_rf_breakdown }}
+        run: ./scripts/Measure-GlobalOnlineInventory.ps1 -IncludeRfBreakdown:($env:INCLUDE_RF_BREAKDOWN -eq 'true')
+      - name: Preserve results and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: rac-global-online-inventory-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .monitor-work/global-inventory-*/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
