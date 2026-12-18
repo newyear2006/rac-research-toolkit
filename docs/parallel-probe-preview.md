@@ -1,0 +1,13 @@
+# Parallel Metadata Probe (preview)
+
+Manual, independent workflow; no changes to the production monitor. Test fan-out, artifact collection and fan-in with a fixed set of eight previously observed online URIs (seven objects and one collection), including the known Colton 1978 diary. Source: recorded global inventory dated 2026-12-18; this is a convenience sample, not a representative sample.
+
+1. Run with `live=false`, `execution=parallel` to test the complete orchestration with synthetic fixtures and zero RAC requests.
+2. If successful, run `live=true`, `execution=serial` to obtain a small live reference.
+3. If successful and no access or rate warning occurs, run `live=true`, `execution=parallel` to test two workers. Do not overlap any other RAC preview or local runs. Production monitor shares the concurrency group; other preview workflows may not.
+
+Each live worker waits 10 seconds before every request, sends four distinct GET requests to the documented children endpoint, requests only the first result (`limit=1`), and stops on any error or unexpected JSON. No automatic retries, header changes, redirects, IP selection, PDF or IIIF downloads. Maximum total eight requests in one invocation. Average nominal aggregate pace with two workers is at most one start per five seconds; simultaneous starts are possible, so this is not a strict global limiter. GitHub matrix fail-fast requests cancellation of other workers on failure; cancellation is not instantaneous, and cancelled jobs may not upload partial logs. Stop all further live tests if access restrictions or rate limits appear; respect Retry-After and seek guidance from RAC. Successful tests are not evidence of permission for larger workloads. Consult RAC before increasing aggregate load.
+
+The merge job verifies expected URI coverage, duplicate indexes, status, response SHA-256, timestamps and matrix success. It also reports actual overlapping request intervals (runner clocks may differ). Missing shards or failed validation produce a partial report and a failed workflow. Offline fixtures are marked explicitly. All output is artifact-only, retained seven days; no commits. Run the same sample and compare wall-clock Actions duration and request-window duration; a small sample cannot predict throughput at scale. No IP addresses are collected.
+
+Potential production design: partition into bounded resumable batches, cache technical metadata by URI, collect artifacts and merge offline; only refresh changed records plus a controlled periodic recheck. Keep an agreed global request budget across jobs. A serial batched approach also avoids the six-hour runner cap without increasing load. The probe does not implement large-scale harvesting or PDF statistics.

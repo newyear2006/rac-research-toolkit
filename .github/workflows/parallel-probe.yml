@@ -1,0 +1,73 @@
+name: RAC Parallel Metadata Probe (preview)
+on:
+  workflow_dispatch:
+    inputs:
+      live:
+        description: 'Perform eight real RAC GET requests (otherwise synthetic fixtures)'
+        type: boolean
+        default: false
+      execution:
+        description: 'Run the same two shards serially or with at most two workers'
+        type: choice
+        options:
+          - serial
+          - parallel
+        default: serial
+permissions:
+  contents: read
+concurrency:
+  group: rac-monitor-default-branch
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: true
+      max-parallel: ${{ inputs.execution == 'parallel' && 2 || 1 }}
+      matrix:
+        shard: [0, 1]
+    steps:
+      - uses: actions/checkout@v6
+      - name: Run bounded probe
+        shell: pwsh
+        env:
+          RAC_PROBE_LIVE: ${{ inputs.live }}
+          RAC_PROBE_SHARD: ${{ matrix.shard }}
+        run: ./scripts/Invoke-ParallelProbe.ps1
+      - name: Preserve worker evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: rac-probe-shard-${{ matrix.shard }}
+          path: probe-output/
+          if-no-files-found: warn
+          retention-days: 7
+  merge:
+    if: always()
+    needs: probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v5
+        continue-on-error: true
+        with:
+          pattern: rac-probe-shard-*
+          path: probe-input
+      - name: Validate and summarize
+        env:
+          RAC_PROBE_LIVE: ${{ inputs.live }}
+          RAC_PROBE_EXECUTION: ${{ inputs.execution }}
+          RAC_PROBE_JOB_RESULT: ${{ needs.probe.result }}
+        run: python3 scripts/Merge-ParallelProbe.py
+      - name: Preserve merged report (including partial results)
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: rac-parallel-probe-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            probe-merged/
+            probe-input/
+          if-no-files-found: warn
+          retention-days: 7
