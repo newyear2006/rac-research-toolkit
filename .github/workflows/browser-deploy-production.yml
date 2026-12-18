@@ -51,6 +51,8 @@ jobs:
           PYCODE
       - name: Prepare verified current catalogue mirror
         run: python tools/browser-lab/mirror.py --site site
+      - name: Seal offline shell with deployed mirror metadata
+        run: python tools/browser-lab/pwa.py --site site
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

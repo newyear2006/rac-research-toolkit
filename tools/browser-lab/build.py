@@ -2,6 +2,7 @@
 """Build static lab with exact npm dependencies (no install scripts or runtime CDN)."""
 import argparse, base64, hashlib, json, shutil, subprocess, tarfile, tempfile
 from pathlib import Path
+from pwa import generate
 ROOT=Path(__file__).resolve().parents[2]
 PACKAGES={'sqlite':('@sqlite.org/sqlite-wasm','3.54.1-build1','dist/index.mjs'), 'hash':('hash-wasm','4.12.0','dist/index.esm.js')}
 
@@ -31,4 +32,5 @@ def main():
    assert licenses,f'Missing license file in {spec}; do not publish'
    info['packages'][alias]={'name':name,'version':version,'integrity':expected,'tarballSha256':sha(archive),'license':meta.get('license'),'licenseFiles':licenses,'licenseOrigin':license_origin,'files':{str(f.relative_to(dest)):sha(f) for f in sorted(dest.rglob('*')) if f.is_file()}}
  (out/'build-info.json').write_text(json.dumps(info,indent=2)+'\n');print(json.dumps({a:{'version':v['version'],'licenseFiles':v['licenseFiles']} for a,v in info['packages'].items()},indent=2))
+ generate(out)
 if __name__=='__main__':main()

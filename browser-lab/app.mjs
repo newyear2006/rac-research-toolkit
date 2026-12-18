@@ -1,9 +1,10 @@
+import {setupPwa} from './pwa.mjs';
 import {createExplorer} from './explorer-ui.mjs';
 import {corsTests,directURL} from './cors.mjs';
 import {registry,downloadRoutes} from './versions.mjs';
 const $=id=>document.getElementById(id),pretty=o=>JSON.stringify(o,null,2);
 let manifest,worker,ready=false,opened=false,busy=false,assetURL=null,seq=0,mirror=null,versions=[],activeTag=null,currentAction=null;
-const pending=new Map(), report={lab:'0.3.0d',startedAt:new Date().toISOString(),origin:location.origin,browser:navigator.userAgent,secureContext:isSecureContext,crossOriginIsolated,events:[]};
+const pending=new Map(), report={lab:'0.3.0e',startedAt:new Date().toISOString(),origin:location.origin,browser:navigator.userAgent,secureContext:isSecureContext,crossOriginIsolated,events:[]};
 function event(name,data){report.events.push({time:new Date().toISOString(),name,...data});$('events').textContent=pretty(report.events);}
 const pagesURL=()=>manifest?downloadRoutes(manifest,new URL('./',location.href),null,mirror).find(r=>r.kind==='pages')?.url:null;
 function controls(){for(const id of ['reopen','install','direct','auto','version','verify'])$(id).disabled=!ready||busy; $('pages').disabled=!ready||busy||!pagesURL(); $('api').disabled=!ready||busy||!assetURL;for(const id of ['search','signature'])$(id).disabled=!opened||busy; $('explorerControls').disabled=!opened||busy; $('cors').disabled=!ready||busy; $('persist').disabled=busy; $('verify').disabled=!ready||busy||!versions.find(v=>v.tag===manifest?.tag)?.installed; $('reopen').disabled=!ready||busy||!versions.find(v=>v.tag===manifest?.tag)?.installed;}
@@ -33,3 +34,4 @@ async function start(){try{event('startup',{stage:'fetch-manifest'});const r=awa
  const env=await rpc('init',manifest,history,mirror);let persistent=null;try{persistent=await navigator.storage.persisted();}catch(e){event('persistence-status-error',{error:String(e.message||e)});}ready=true;versions=env.versions;manifest=registry(manifest,history).get(env.selected);showManifest();drawVersions();const details={...env,persistent,origin:location.origin,userAgent:navigator.userAgent,secureContext:isSecureContext};$('environment').textContent=pretty(details);event('environment',details);$('status').textContent='SQLite und FTS5 bereit';controls();if(env.installed)await act('auto-reopen',async()=>installResult(await rpc('reopen')));
  }catch(e){$('status').textContent='Initialisierung fehlgeschlagen: '+String(e.message||e);event('initialization-error',{error:String(e.message||e)});ready=false;opened=false;controls();if(worker)worker.terminate();}}
 start();
+setupPwa();

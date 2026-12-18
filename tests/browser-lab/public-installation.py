@@ -22,6 +22,8 @@ try:
     since=ev.event_count(page);t1=time.monotonic();page.locator('#auto').click();ev.wait(page,'public-full-download',"document.querySelector('#status').textContent==='Katalog geöffnet' && !document.querySelector('#auto').disabled",since=since,timeout=900000)
     first=json.loads(page.locator('#installation').inner_text());assert first['downloadedBytes']==manifest['assets']['catalogue.sqlite.zip']['bytes'];assert first['sha256']==manifest['database']['sha256'] and first['count']==manifest['node_rows'] and first['nativeReadOnly']==1 and first['fts5'];assert first['transport'] in ('pages','release','api')
     result.update(first=first,installWallSeconds=round(time.monotonic()-t1,3));ref=ev.reference(page,True)
+    has_pwa=page.locator('#pwaStatus').count()==1
+    if has_pwa:mod.wait_shell(page)
   with pw.chromium.launch_persistent_context(str(profile),headless=True,accept_downloads=True) as ctx:
    page=ctx.pages[0] if ctx.pages else ctx.new_page();requests=[];page.on('request',lambda r:requests.append(r.url.split('?')[0]))
    with ev.watch(page):
@@ -31,7 +33,11 @@ try:
     restart=json.loads(page.locator('#installation').inner_text());assert restart['downloadedBytes']==0 and restart['record']['sha256']==manifest['database']['sha256'];assert not any('catalogue.sqlite.zip' in r or '/releases/assets/' in r for r in requests);assert ev.reference(page,True)==ref
     since=ev.event_count(page);page.locator('#verify').click();ev.wait(page,'public-stored-hash',f"JSON.parse(document.querySelector('#events').textContent).slice({since}).some(x=>x.name==='stored-hash')",since=since,timeout=600000)
     h=[x for x in json.loads(page.locator('#events').inner_text()) if x['name']=='stored-hash'][-1];assert h['sha256']==manifest['database']['sha256'];result.update(status='passed',restart=restart,storedHash=h,reference=ref,restartRequests=requests,wallSeconds=round(time.monotonic()-t0,3))
+    if has_pwa:mod.save_offline_selection(page)
+  if has_pwa:result['offline']=mod.offline_restart(pw.chromium,profile,URL,ev,ref,True)
+  else:result['offline']={'status':'not-tested','reason':'Deployed application predates PWA'}
 except Exception as e:
+ result['status']='failed'
  result.update(error=str(e),stage=ev.stage,traceback=traceback.format_exc());raise
 finally:
  ev.save();(a.out/'public-installation.json').write_text(json.dumps(result,indent=2));print(json.dumps(result,indent=2))

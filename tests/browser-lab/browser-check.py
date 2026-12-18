@@ -4,6 +4,9 @@ import argparse, contextlib, traceback, hashlib, http.server, json, shutil, sqli
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from wait_conditions import wait_expression
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"tools/browser-lab"))
+from pwa import generate
 
 def digest(p):
  with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
@@ -108,6 +111,32 @@ def check_full_explorer(page,ev):
  page.get_by_role('button',name='Benachbarte Archivalien',exact=True).click();page.wait_for_function("document.querySelector('#gridCount').textContent.startsWith('13 von 13') && !document.querySelector('#explorerControls').disabled")
  ev.log('full-explorer-passed',expectedParent='Minutes and Reports',directChildren=13)
 
+def wait_shell(page):
+ page.wait_for_function("navigator.serviceWorker.controller && document.querySelector('#pwaStatus').textContent==='Offline-Anwendung bereit.'",timeout=120000)
+
+def offline_restart(browser_type,profile,site_url,ev,reference,full):
+ ev.stage='offline-restart'
+ with browser_type.launch_persistent_context(str(profile),headless=True,accept_downloads=True) as ctx:
+  ctx.set_offline(True)
+  page=ctx.pages[0] if ctx.pages else ctx.new_page();requests=[];page.on('request',lambda r:requests.append(r.url.split('?')[0]))
+  with ev.watch(page):
+   response=page.goto(site_url,timeout=60000);assert response and response.from_service_worker, 'Offline navigation was not served by service worker';ev.wait(page,'offline-catalogue-open',"document.querySelector('#status').textContent==='Katalog geöffnet' && !document.querySelector('#auto').disabled",since=0,timeout=300000)
+   assert page.evaluate('!navigator.onLine && !!navigator.serviceWorker.controller')
+   assert ev.reference(page,full)==reference
+   page.locator('#selectionLoadLocal').click();page.wait_for_function("document.querySelector('#explorerStatus').textContent.includes('Archividentitäten geprüft und lokal geladen') && !document.querySelector('#explorerControls').disabled",timeout=300000)
+   assert page.locator('#selectionLabel').input_value()=='Offline fixture test'
+   assert page.locator('#results tr').count()==1
+   keys=page.evaluate("async()=>{const p='rac-shell-v1:'+new URL('./',location.href).href+':';const a=(await caches.keys()).filter(k=>k.startsWith(p));return (await Promise.all(a.map(async k=>(await (await caches.open(k)).keys()).map(r=>r.url)))).flat()}")
+   assert keys and not any('catalogues/' in k or k.endswith('.zip') or k.endswith('.sqlite') for k in keys)
+   assert not any('catalogue.sqlite.zip' in r or '/releases/assets/' in r for r in requests)
+   assert json.loads(page.locator('#installation').inner_text())['downloadedBytes']==0
+   return {'status':'passed','offline':True,'cachedShellAssets':len(keys),'catalogueDownloadRequests':0,'reference':reference,'localSelectionRestored':True}
+
+def save_offline_selection(page):
+ wait_shell(page)
+ page.locator('#clearSelection').click();page.locator('#selectVisible').click();page.locator('#selectionLabel').fill('Offline fixture test');page.locator('#selectionSaveLocal').click()
+ page.wait_for_function("document.querySelector('#explorerStatus').textContent==='1 Archivalien lokal gesichert.' && !document.querySelector('#explorerControls').disabled",timeout=300000)
+
 def check(browser_type,site_url,file,bad,profile,full,ev):
  ev.stage='launch-first-profile'
  with browser_type.launch_persistent_context(str(profile),headless=True,accept_downloads=True) as ctx:
@@ -128,6 +157,7 @@ def check(browser_type,site_url,file,bad,profile,full,ev):
    if not full:
     # Simulate the old 0.3.0b profile: marker and SAH file exist but no active pointer.
     page.evaluate("async()=>{const r=await (await navigator.storage.getDirectory()).getDirectoryHandle('rac-browser-lab-v1');await r.removeEntry('active-catalogue.json')}")
+   if browser_type.name in ('chromium','firefox'):wait_shell(page)
    page.close()
  # Real browser restart with same profile, not only page reload.
  ev.stage='launch-restart-profile'
@@ -156,6 +186,8 @@ def check(browser_type,site_url,file,bad,profile,full,ev):
     assert ev.reference(page,False)==reference;assert len([r for r in requests if 'catalogue.sqlite.zip' in r])==before;assert json.loads(page.locator('#installation').inner_text())['downloadedBytes']==0
     select('catalogue-fixture-v2');since=ev.event_count(page);page.locator('#reopen').click();ev.wait(page,'activate-second',"document.querySelector('#activeVersion').textContent==='catalogue-fixture-v2' && !document.querySelector('#version').disabled",since=since)
     multi={'status':'passed','mirrorImport':imported,'firstReference':reference,'secondReference':v2,'cachedSwitchDownloadRequests':0}
+   if full and browser_type.name in ('chromium','firefox'):
+    ev.reference(page,True);save_offline_selection(page)
    ev.stage='export-report'
    with page.expect_download() as dl:page.locator('#report').click()
    evidence=json.loads(Path(dl.value.path()).read_text());ev.snapshot(page)
@@ -166,7 +198,9 @@ def check(browser_type,site_url,file,bad,profile,full,ev):
     page.goto(site_url);ev.wait(page,'restart-active-second',"document.querySelector('#status').textContent==='Katalog geöffnet' && document.querySelector('#activeVersion').textContent==='catalogue-fixture-v2'",timeout=120000,since=0)
     assert ev.reference(page,False)==multi['secondReference'];assert not any('catalogue.sqlite.zip' in r for r in req);assert sum(v['installed'] for v in json.loads(page.locator('#localVersions').inner_text()))==2
     multi['restartActiveVersion']='catalogue-fixture-v2';multi['restartDownloadRequests']=0
- return {'multiVersion':multi,'status':'passed','fullCatalogue':full,'first':first,'restart':second,'restartEvidence':evidence,'networkRequestsOnRestart':requests}
+    if browser_type.name in ('chromium','firefox'):save_offline_selection(page)
+ offline=offline_restart(browser_type,profile,site_url,ev,reference if full else multi['secondReference'],full) if browser_type.name in ('chromium','firefox') else {'status':'not-tested','reason':'Diagnostic WebKit; offline emulation not required'}
+ return {'offline':offline,'multiVersion':multi,'status':'passed','fullCatalogue':full,'first':first,'restart':second,'restartEvidence':evidence,'networkRequestsOnRestart':requests}
 
 def main():
  p=argparse.ArgumentParser();p.add_argument('--site',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--full',action='store_true');p.add_argument('--browser',choices=['chromium','firefox','webkit'],default='chromium');a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
@@ -179,6 +213,7 @@ def main():
     with urllib.request.urlopen(url,timeout=120) as r,file.open('wb') as f:shutil.copyfileobj(r,f,1024*1024)
     assert file.stat().st_size==m['assets']['catalogue.sqlite.zip']['bytes'] and digest(file)==m['assets']['catalogue.sqlite.zip']['sha256'];bad=None
    else:file,bad=fixture(site,tmp)
+   generate(site)  # Fixture manifests differ from the actual release; reseal the offline shell.
    class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self,*args,**kwargs):super().__init__(*args,directory=str(site),**kwargs)
    server=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler);threading.Thread(target=server.serve_forever,daemon=True).start()
