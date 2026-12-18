@@ -14,6 +14,10 @@ on:
         description: Include verified current ZIP in Pages deployment (212 MB)
         type: boolean
         default: true
+      verify_public_installation:
+        description: After Pages deployment, verify real automatic installation (one additional 212 MB download)
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -31,16 +35,21 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - name: Validate workflow options
+        if: inputs.verify_public_installation && (!inputs.publish || !inputs.mirror_catalogue || github.ref != 'refs/heads/main')
+        run: |
+          echo "Public installation test requires publish=true, mirror_catalogue=true and main" >&2
+          exit 1
       - name: Static and core tests
         run: |
           for f in browser-lab/*.mjs; do node --check "$f"; done
-          node --test tests/browser-lab/test-core.mjs tests/browser-lab/test-versions.mjs
+          node --test tests/browser-lab/test-core.mjs tests/browser-lab/test-versions.mjs tests/browser-lab/test-explorer-table.mjs
           python tests/browser-lab/test_mirror.py
           python tests/browser-lab/test_wait_conditions.py
       - name: Build exact vendor versions
         run: python tools/browser-lab/build.py --out site
       - name: Test SQL helpers against exact built SQLite WASM
-        run: node --test tests/browser-lab/test-wasm-sql.mjs tests/browser-lab/test-stored-hash.mjs
+        run: node --test tests/browser-lab/test-wasm-sql.mjs tests/browser-lab/test-stored-hash.mjs tests/browser-lab/test-explorer-data.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: rac-browser-lab-site
@@ -157,7 +166,7 @@ jobs:
   live-cors:
     needs: deploy
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -184,6 +193,9 @@ jobs:
           args=()
           if [ "${{ inputs.mirror_catalogue }}" = true ]; then args+=(--expect-mirror); fi
           python tests/browser-lab/live-cors.py --url "$PAGES_URL" --out evidence "${args[@]}"
+      - name: Optional real public catalogue installation
+        if: inputs.verify_public_installation
+        run: python tests/browser-lab/public-installation.py --out evidence/public-installation --commit "$GITHUB_SHA"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

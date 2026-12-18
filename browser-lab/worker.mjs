@@ -1,3 +1,4 @@
+import {details,children,findingAids,makeSelection,readSelection} from './explorer-data.mjs';
 import {catalogueStream} from './zip.mjs';
 import {querySpec} from './search.mjs';
 import {rows,one} from './sql.mjs';
@@ -89,4 +90,6 @@ async function autoDownload(assetURL){
  }throw Error('Kein Downloadweg erfolgreich. Lokale ZIP/SQLite-Datei auswählen. '+JSON.stringify(failures));
 }
 function search(q){step('search');check(db,'Open verified catalogue first');const t=now(),s=querySpec(q),result=rows(db,s.sql,s.bind);return {query:q,returned:result.length,ms:Math.round(now()-t),results:result.map(r=>({...r,source_url:`https://github.com/RockefellerArchiveCenter/data/blob/${activeManifest.source_commit}/ead/${r.aid}`,online_status:'not_verified'}))};}
-let chain=Promise.resolve();onmessage=({data:{id,op,args=[]}})=>{chain=chain.then(async()=>{try{const fn={init,install,reopen,download,autoDownload,search,list,select,verifyStored}[op];check(fn,'Unknown operation');postMessage({id,ok:true,result:await fn(...args)});}catch(e){postMessage({id,ok:false,error:`${stage}: ${String(e.message||e)}`,stack:String(e.stack||'')});}});};
+function explore(op,...args){step('explorer-'+op);check(db&&activeManifest,'Open verified catalogue first');const fn={details,children,findingAids}[op];check(fn,'Unknown explorer operation');return fn(db,activeManifest,...args);}
+async function selection(op,input,label){step('selection-'+op);check(db&&activeManifest,'Open verified catalogue first');const result=op==='export'?makeSelection(db,activeManifest,input,label):op==='import'?readSelection(db,activeManifest,input):null;check(result,'Unknown selection operation');await hashStored(db,hashFactory,activeManifest.database,(n,total)=>progress('OPFS SHA-256',n,total));return result;}
+let chain=Promise.resolve();onmessage=({data:{id,op,args=[]}})=>{chain=chain.then(async()=>{try{const fn={init,install,reopen,download,autoDownload,search,list,select,verifyStored,explore,selection}[op];check(fn,'Unknown operation');postMessage({id,ok:true,result:await fn(...args)});}catch(e){postMessage({id,ok:false,error:`${stage}: ${String(e.message||e)}`,stack:String(e.stack||'')});}});};

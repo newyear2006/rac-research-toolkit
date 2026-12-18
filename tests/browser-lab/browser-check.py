@@ -10,13 +10,23 @@ def digest(p):
 def fixture(site,tmp):
  db=tmp/'catalogue.sqlite';z=tmp/'catalogue.sqlite.zip'
  with sqlite3.connect(db) as c:
-  c.executescript('''CREATE TABLE meta(key TEXT,value TEXT); CREATE TABLE nodes(id INTEGER PRIMARY KEY,kind TEXT,aid TEXT,title TEXT,level TEXT,date_text TEXT,signature TEXT,component_id TEXT,aspace_uri TEXT,year_start INT,year_end INT); CREATE TABLE containers(node_id INT,type TEXT,value TEXT);CREATE TABLE digital_objects(node_id INT); CREATE VIRTUAL TABLE catalogue_fts USING fts5(title, a,b,c,d,e);''')
-  c.executemany('INSERT INTO meta VALUES (?,?)',[('schema','1'),('source_commit','a'*40),('status','complete')]);c.execute("INSERT INTO nodes VALUES (1,'component','FA057.xml','Nelson Rockefeller fixture','file','1947','Box 13 Folder 197','fixture','/repositories/2/archival_objects/66306',1947,1947)");c.executemany('INSERT INTO containers VALUES(1,?,?)',[('box','13'),('folder','197')]);c.execute("INSERT INTO catalogue_fts(rowid,title) VALUES(1,'Nelson Rockefeller fixture')")
+  c.executescript(Path(__file__).with_name('explorer-fixture.sql').read_text())
+  c.executemany('INSERT INTO meta VALUES (?,?)',[('schema','1'),('source_commit','a'*40),('status','complete')])
+  c.execute('INSERT INTO findings VALUES (?,?,?,?,?,?,?,?)',('FA057.xml','c'*40,'d'*64,'d'*64,'original','exact','FA057',3))
+  def add(id,parent,kind,component,level,title,uri,signature):
+   c.execute('INSERT INTO nodes VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',(id,'FA057.xml',parent,kind,component,level,title,'Fixture hierarchy','Fixture description','Fixture terms','Fixture access','Fixture use','1947',1947,1947,uri,signature,'13' if id==1 else '', '197' if id==1 else '', '{}','[]'))
+  add(3,None,'resource',None,'collection','Fixture finding aid',None,'')
+  add(2,3,'component','parent','series','Fixture series',None,'')
+  add(1,2,'component','fixture','file','Nelson Rockefeller fixture','/repositories/2/archival_objects/66306','Box 13 Folder 197')
+  add(4,2,'component','sibling','file','Fixture neighbour',None,'')
+  c.executemany('INSERT INTO containers VALUES(1,1,?,?)',[('box','13'),('folder','197')])
+  c.execute('INSERT INTO digital_objects VALUES (?,?,?,?,?,?,?,?,?)',('mets/fixture.xml','e'*40,'fixture-digital','FA057.xml','fixture','FA057','Fixture digital','exact',1))
+  c.execute("INSERT INTO catalogue_fts(catalogue_fts) VALUES('rebuild')")
  with zipfile.ZipFile(z,'w',compression=zipfile.ZIP_DEFLATED) as zz:zz.write(db,'catalogue.sqlite')
- m={'tag':'catalogue-fixture-v1','schema_version':'1','source_commit':'a'*40,'status':'complete','node_rows':1,'database':{'bytes':db.stat().st_size,'sha256':digest(db)},'assets':{'catalogue.sqlite.zip':{'bytes':z.stat().st_size,'sha256':digest(z)}}};(site/'catalogue-manifest.json').write_text(json.dumps(m));bad=tmp/'bad.zip';shutil.copyfile(z,bad);f=bytearray(bad.read_bytes());f[len(f)//2]^=1;bad.write_bytes(f);# Second version is synthetic and served on the same origin. Never publish it.
+ m={'tag':'catalogue-fixture-v1','schema_version':'1','source_commit':'a'*40,'status':'complete','node_rows':4,'database':{'bytes':db.stat().st_size,'sha256':digest(db)},'assets':{'catalogue.sqlite.zip':{'bytes':z.stat().st_size,'sha256':digest(z)}}};(site/'catalogue-manifest.json').write_text(json.dumps(m));bad=tmp/'bad.zip';shutil.copyfile(z,bad);f=bytearray(bad.read_bytes());f[len(f)//2]^=1;bad.write_bytes(f);# Second version is synthetic and served on the same origin. Never publish it.
  db2=tmp/'second.sqlite';shutil.copyfile(db,db2)
  with sqlite3.connect(db2) as c:
-  c.execute("UPDATE meta SET value=? WHERE key='source_commit'",('b'*40,));c.execute("UPDATE nodes SET title='Nelson Rockefeller fixture v2'");c.execute("UPDATE catalogue_fts SET title='Nelson Rockefeller fixture v2'")
+  c.execute("UPDATE meta SET value=? WHERE key='source_commit'",('b'*40,));c.execute("UPDATE nodes SET title='Nelson Rockefeller fixture v2' WHERE id=1");c.execute("INSERT INTO catalogue_fts(catalogue_fts) VALUES('rebuild')")
  tag='catalogue-fixture-v2';z2=site/'catalogues'/tag/'catalogue.sqlite.zip';z2.parent.mkdir(parents=True)
  with zipfile.ZipFile(z2,'w',compression=zipfile.ZIP_DEFLATED) as zz:zz.write(db2,'catalogue.sqlite')
  m2={**m,'tag':tag,'source_commit':'b'*40,'database':{'bytes':db2.stat().st_size,'sha256':digest(db2)},'assets':{'catalogue.sqlite.zip':{'bytes':z2.stat().st_size,'sha256':digest(z2)}}}
@@ -72,6 +82,32 @@ class Evidence:
  def save(self):
   (self.out/'browser-diagnostics.json').write_text(json.dumps({'lastStage':self.stage,'lastPageState':self.last,'messages':self.messages},indent=2,ensure_ascii=False))
 
+def check_explorer(page,ev,tmp):
+ # Reference result is one known leaf, already shown by the normal smoke test.
+ ev.stage='explorer-detail';page.locator('#results button').first.click();page.wait_for_function("document.querySelector('#explorerStatus').textContent==='Details geladen.' && !document.querySelector('#explorerControls').disabled")
+ assert 'Fixture series' in page.locator('#detail').inner_text() and 'fixture-digital' in page.locator('#detail').inner_text()
+ page.get_by_role('button',name='Benachbarte Archivalien',exact=True).click();page.wait_for_function("document.querySelector('#gridCount').textContent.startsWith('2 von 2') && !document.querySelector('#explorerControls').disabled")
+ page.locator('#gridFilter').fill('neighbour');assert page.locator('#results tr').count()==1
+ page.locator('#selectVisible').click();page.locator('#gridFilter').fill('');assert page.locator('#results tr').count()==2
+ page.get_by_role('button',name='Titel',exact=True).click();assert 'Fixture neighbour' in page.locator('#results tr').first.inner_text()
+ with page.expect_download() as dl:page.locator('#selectionExport').click()
+ selection=tmp/'browser-selection.json';dl.value.save_as(selection);doc=json.loads(selection.read_text());assert doc['format']=='rac-research-selection' and doc['entries'][0]['id']==4 and doc['source_commit']=='a'*40
+ page.wait_for_function("!document.querySelector('#explorerControls').disabled")
+ page.locator('#clearSelection').click();page.locator('#selectionFile').set_input_files(str(selection));page.locator('#selectionImport').click();page.wait_for_function("document.querySelector('#explorerStatus').textContent.includes('Archividentitäten geprüft') && !document.querySelector('#explorerControls').disabled")
+ assert 'Fixture neighbour' in page.locator('#results').inner_text()
+ with page.expect_download() as dl:page.locator('#csvExport').click()
+ assert 'Fixture neighbour' in Path(dl.value.path()).read_text(encoding='utf-8-sig')
+ doc['entries'][0]['blob']='0'*40;bad=tmp/'bad-selection.json';bad.write_text(json.dumps(doc));page.locator('#selectionFile').set_input_files(str(bad));page.locator('#selectionImport').click();page.wait_for_function("document.querySelector('#explorerStatus').textContent.includes('identity mismatch') && !document.querySelector('#explorerControls').disabled")
+ assert 'Fixture neighbour' in page.locator('#results').inner_text()
+ page.locator('#clearSelection').click();page.locator('#findAids').click();page.wait_for_function("document.querySelector('#results').textContent.includes('Fixture finding aid') && !document.querySelector('#explorerControls').disabled")
+ ev.log('explorer-passed',tests=['details','ancestors','digital','siblings','filter','sort','selection-export','selection-import','csv','bad-identity','finding-aids'])
+
+def check_full_explorer(page,ev):
+ ev.stage='full-explorer-detail';page.locator('#results button').first.click();page.wait_for_function("document.querySelector('#explorerStatus').textContent==='Details geladen.' && !document.querySelector('#explorerControls').disabled")
+ assert 'Minutes and Reports' in page.locator('#detail').inner_text() and '88e6a63b-c9b9-4165-94d3-d89c7e95bb40' in page.locator('#detail').inner_text()
+ page.get_by_role('button',name='Benachbarte Archivalien',exact=True).click();page.wait_for_function("document.querySelector('#gridCount').textContent.startsWith('13 von 13') && !document.querySelector('#explorerControls').disabled")
+ ev.log('full-explorer-passed',expectedParent='Minutes and Reports',directChildren=13)
+
 def check(browser_type,site_url,file,bad,profile,full,ev):
  ev.stage='launch-first-profile'
  with browser_type.launch_persistent_context(str(profile),headless=True,accept_downloads=True) as ctx:
@@ -82,6 +118,8 @@ def check(browser_type,site_url,file,bad,profile,full,ev):
     since=ev.event_count(page);page.locator('#file').set_input_files(str(bad));page.locator('#install').click();ev.wait(page,'reject-mutated-zip',f"JSON.parse(document.querySelector('#events').textContent||'[]').slice({since}).some(x=>x.name==='import-error'&&x.error.includes('mismatch')) && !document.querySelector('#install').disabled",timeout=30000,allow_error=True,since=since)
    since=ev.event_count(page);page.locator('#file').set_input_files(str(file));page.locator('#install').click();ev.wait(page,'import-catalogue',"document.querySelector('#status').textContent==='Katalog geöffnet'",timeout=600000,since=since)
    first=json.loads(page.locator('#installation').inner_text());assert first['nativeReadOnly']==1 and first['fts5'] and not first['reused'];reference=ev.reference(page,full)
+   if not full:check_explorer(page,ev,profile.parent)
+   else:check_full_explorer(page,ev)
    since=ev.event_count(page);page.locator('#reopen').click();ev.wait(page,'reopen',"document.querySelector('#installation').textContent.includes('reopenMs')",timeout=300000,since=since)
    second=ctx.new_page()
    with ev.watch(second):

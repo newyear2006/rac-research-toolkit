@@ -22,8 +22,8 @@ Status as of 2026-12-18; independent research project.
 | v0.2.3d automatic catalogue updates | Validated: Windows and Ubuntu external install/update tests (run 50326658570); prebuilt x64 provider, immutable releases, verified reuse, no SDK/Python invocation in consumer tests. Switching between two actual catalogue releases still pending |
 | v0.3.0a Archive Explorer – local PowerShell | Validated: 42/42 Pester cases on Windows and Ubuntu (run 50334708846); 18 cmdlets; user confirmed local module reload and navigation |
 | v0.3.0b Archive Explorer – browser | Validated: Chromium full 1.22 GB catalogue, Firefox and macOS 26 ARM64 WebKit fixtures, Pages deployed; Edge user confirms local SQLite import and search. Linux WebKit storage API absent; cross-origin release fetch failed in Pages probes. Full Firefox/macOS and native Safari untested |
-| v0.3.0c Browser Catalogue Manager | Preview implemented: pinned multi-version registry, active selection, existing OPFS migration, explicit stored SHA-256 check, stage-aware progress, optional same-origin current ZIP mirror and monthly bounded probes; browser integration pending |
-| v0.3.0d Browser Explorer | Planned: search and hierarchy UI |
+| v0.3.0c Browser Catalogue Manager | Validated: runs 50358435648 and 50360398141, full SHA-256 after restart; published in run 50362493303; public mirror Range GET succeeds, cross-origin release CORS blocked. User confirmed existing OPFS migration and complete automatic installation in Chrome. Historical switching validated with synthetic databases; real second release pending. |
+| v0.3.0d Browser Explorer | Preview: interactive local table, detail and hierarchy navigation, local JSON/CSV exchange compatible with PowerShell selection v1, optional public installation E2E. Native browser and cross-client runtime checks pending. |
 | v0.3.0e PWA | Planned: offline shell and exportable research lists |
 | v0.3.0f Three-client verification | Planned: full result parity and browser compatibility monitoring |
 | v0.4.0 Citation Resolver | Planned: local book citation extraction, online/offline archival matches |
@@ -53,3 +53,5 @@ See `docs/catalogue-updates-preview.md`: retain historical database versions, ca
 See `docs/archive-explorer-preview.md`: the local explorer is PowerShell-native and works with the existing schema-1 catalogue. Save research selections outside Git, pin the database SHA-256, do not infer availability from METS. Browser exploration is a separate stage; no private research data is published. The user confirmed the original pipeline to Out-GridView worked interactively on Windows.
 
 See `docs/browser-technology-lab.md`. SQLite-WASM + OPFS is the agreed browser architecture; CORS is a measured capability, not a guarantee. Keep a manual file-import path and do not assume storage persistence. After native module updates disconnect, remove the old module and import with `-Force` (or start a fresh PowerShell session).
+
+See `docs/browser-archive-explorer-preview.md`. Preserve the same OPFS directory and database identity across application updates. Default technical tests use small fixtures; full public installation is opt-in to conserve Pages bandwidth. Personal research lists are explicitly saved as local files, never committed. PWA offline launch remains a separate milestone.
