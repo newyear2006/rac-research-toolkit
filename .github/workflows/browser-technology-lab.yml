@@ -50,7 +50,7 @@ jobs:
         run: python tools/browser-lab/build.py --out site
       - name: Test SQL helpers against exact built SQLite WASM
         run: node --test tests/browser-lab/test-wasm-sql.mjs tests/browser-lab/test-stored-hash.mjs tests/browser-lab/test-explorer-data.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: rac-browser-lab-site
           path: site/
@@ -61,7 +61,7 @@ jobs:
         run: python tools/browser-lab/mirror.py --site site
       - name: Upload Pages artifact
         if: inputs.publish && github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@v5
         with:
           path: site
   test:
@@ -80,7 +80,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v7
         with:
           name: rac-browser-lab-site
           path: site
@@ -105,7 +105,7 @@ jobs:
         run: python tests/browser-lab/browser-check.py --site site --out evidence --browser chromium --full
       - name: Upload evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: rac-browser-lab-${{ matrix.browser }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: evidence/
@@ -122,7 +122,7 @@ jobs:
         with:
           python-version: '3.12'
           architecture: arm64
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v7
         with:
           name: rac-browser-lab-site
           path: site
@@ -142,7 +142,7 @@ jobs:
         run: python tests/browser-lab/browser-check.py --site site --out evidence --browser webkit
       - name: Upload macOS evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: rac-browser-lab-webkit-macos-26-${{ github.run_id }}-${{ github.run_attempt }}
           path: evidence/
@@ -162,7 +162,7 @@ jobs:
     steps:
       - name: Deploy validated lab
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
   live-cors:
     needs: deploy
     runs-on: ubuntu-24.04
@@ -196,7 +196,7 @@ jobs:
       - name: Optional real public catalogue installation
         if: inputs.verify_public_installation
         run: python tests/browser-lab/public-installation.py --out evidence/public-installation --commit "$GITHUB_SHA"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: rac-browser-lab-pages-cors-${{ github.run_id }}-${{ github.run_attempt }}

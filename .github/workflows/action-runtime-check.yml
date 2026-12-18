@@ -1,0 +1,27 @@
+name: RAC Action Runtime Check
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/**'
+      - '.github/actions/**'
+      - 'tools/ci/check_action_runtime.py'
+      - 'tests/test_action_runtime.py'
+  pull_request:
+    paths:
+      - '.github/workflows/**'
+      - '.github/actions/**'
+      - 'tools/ci/check_action_runtime.py'
+      - 'tests/test_action_runtime.py'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python3 tests/test_action_runtime.py
+      - run: python3 tools/ci/check_action_runtime.py

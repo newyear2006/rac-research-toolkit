@@ -29,7 +29,7 @@ jobs:
           ./scripts/Measure-ExtendedStatistics.ps1 -IncludeDates:($env:INCLUDE_DATES -eq 'true')
       - name: Preserve preview results and diagnostics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: rac-extended-statistics-${{ github.run_id }}-${{ github.run_attempt }}
           path: .monitor-work/extended-*/
