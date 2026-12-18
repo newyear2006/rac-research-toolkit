@@ -1,4 +1,6 @@
 import json
+import io
+from contextlib import redirect_stdout, redirect_stderr
 from pathlib import Path
 import sys
 import tempfile
@@ -46,6 +48,27 @@ class Tests(unittest.TestCase):
             p=Path(d)/'out'; self.assertFalse(m.run(p,REF,pause=lambda _:None)); self.assertEqual(factory.call_count,1)
             self.assertEqual(json.loads((p/'summary.json').read_bytes())['assessment'],'partial')
             self.assertEqual(json.loads((p/'requests.jsonl').read_text())['headers']['retry-after'],'60'); res.read.assert_not_called()
+    def test_stop_on_403_and_log(self):
+        with tempfile.TemporaryDirectory() as d, patch.object(m.http.client,'HTTPSConnection') as factory:
+            res=factory.return_value.getresponse.return_value
+            res.status=403
+            res.getheaders.return_value=[('Server','CloudFront'),('Content-Type','text/html'),('Content-Length','919')]
+            p=Path(d)/'out'; stdout=io.StringIO(); stderr=io.StringIO(); sleeps=[]
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                self.assertFalse(m.run(p,REF,pause=sleeps.append))
+            self.assertEqual(factory.call_count,1)
+            self.assertEqual(sleeps,[])
+            res.read.assert_not_called()
+            self.assertIn('HEAD https://iiif.rockarch.org/pdfs/',stderr.getvalue())
+            self.assertIn('HTTP 403',stderr.getvalue())
+            self.assertIn('requests: 1/16',stdout.getvalue())
+            summary=json.loads((p/'summary.json').read_bytes())
+            self.assertEqual(summary['assessment'],'partial')
+            self.assertEqual(summary['pdf_sizes_known'],0)
+            self.assertEqual(summary['manifests_parsed'],0)
+            self.assertFalse((p/'assets').exists())
+            self.assertIn('Canvas total: unknown',(p/'report.md').read_text())
+
     def test_complete_run(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'out'; calls=[]; sleeps=[]

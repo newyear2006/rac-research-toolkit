@@ -201,6 +201,7 @@ def run(out, seed_folder, requester=fetch, pause=time.sleep):
         for key,method,url in [('pdf','HEAD',record['pdf_url']),('manifest','GET',record['manifest_url'])]:
             if attempts: pause(DELAY)
             attempts+=1
+            print(f'[{attempts}/16] {method} {url}', flush=True)
             try:
                 event,body=requester(method,url,out,record['id']+'-'+key)
                 if event['error'] or event['status'] != 200:
@@ -208,6 +209,7 @@ def run(out, seed_folder, requester=fetch, pause=time.sleep):
                 row[key]=pdf_metadata(event['headers']) if key=='pdf' else manifest_metadata(body,url)
             except Exception as e:
                 failure=f'{record["id"]} {key}: {e}'
+                print(f'Stopped: {method} {url}: {e}. No further requests.', file=sys.stderr, flush=True)
                 break
         if failure: break
     pdfs=[r['pdf'] for r in results if r['pdf'] is not None]
@@ -230,9 +232,14 @@ def run(out, seed_folder, requester=fetch, pause=time.sleep):
         p=r['pdf'] or {}; m=r['manifest'] or {}; esc=lambda v: str(v if v is not None else 'unknown').replace('|','\\|').replace('\n',' ')
         report.append('| '+' | '.join(esc(v) for v in [r['title'],p.get('content_length_bytes'),m.get('canvas_count'),p.get('last_modified'),p.get('etag')])+' |')
     if failure: report+=['', 'Stopped: '+failure]
+    if not sizes: report+=['', 'PDF sizes: unknown (no successful size observations).']
+    if not manifests: report+=['', 'Canvas total: unknown (no parsed manifests).']
     for path in paths: report+=['',f'![{Path(path).stem}]({path})']
     report+=['','HEAD measures advertised representation size, not actual downloaded content. ETags are opaque, not PDF SHA-256 checksums. Canvas counts are views, not verified PDF pages or scans. No PDF/image GET, OCR, retries or redirects. Partial totals are not full cohort totals.', '',f'Reference: {provenance["artifact"]} / {provenance["entry"]}; SHA-256 `{SEED_SHA}`.', '']
     (out/'report.md').write_text('\n'.join(report),encoding='utf-8')
+    if not complete and not failure:
+        print('Incomplete: missing PDF sizes or manifests; see summary.json.', file=sys.stderr, flush=True)
+    print(f'Assessment: {summary["assessment"]}; requests: {attempts}/16; diagnostics: {out}', flush=True)
     return complete
 
 

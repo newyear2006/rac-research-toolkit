@@ -82,3 +82,18 @@ https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods/HEAD.
 Next: assess the actual results, then consider a bounded resumable cache with
 per-asset timestamps and conditional requests, and evaluate bundled public METS
 metadata before scaling. No higher request rate is assumed permissible.
+
+## Incident 2026-12-18 (run 50277959929)
+
+The first HEAD request to the advertised 1974 diary PDF returned HTTP 403
+from CloudFront. No other request was made. Neither the reason for the denial
+nor the accessibility of manifests from the runner is established. Do not
+repeat this live workflow or vary clients, methods, headers or network origin
+in response to the denial. Seek RAC clarification before resuming the live
+measurement. The public EAD/METS metadata export is a separate, documented
+source that can be assessed without accessing the denied PDF endpoint.
+
+The diagnostic patch logs the failed method, URL and error to stderr, and
+explicitly labels totals unknown when there are no observations. The network
+policy is unchanged. To test the patch without RAC traffic, run only the
+unittest command above; all HTTP requests in those tests are mocked.
