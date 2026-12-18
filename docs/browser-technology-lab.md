@@ -62,3 +62,11 @@ https://www.sqlite.org/wasm/doc/trunk/api-oo1.md
 https://github.com/sqlite/sqlite-wasm/releases
 https://github.com/Daninet/hash-wasm
 https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site
+
+## Runner compatibility correction (v0.3.0b, 2026-12-18)
+
+Initial run https://github.com/newyear2006/rac-research-toolkit/actions/runs/50344306691 built the site successfully, but all three browser jobs failed in `Install pinned browser test runner`, before browser tests. Detailed logs require sign-in. A likely explanation is GitHub's migration of `ubuntu-latest` to Ubuntu 26.04 (October 19–November 19, 2026), which predates support in our pinned Playwright 1.56.0. See https://github.com/actions/runner-images/issues/14748 and https://github.com/microsoft/playwright/issues/40117. Exact error text is not independently confirmed.
+
+The browser test and live-CORS jobs now use `ubuntu-24.04`; Playwright and WASM versions are unchanged. Environment, pip installation, OS dependency installation and browser binary download are separate steps, with logs under `evidence/` and an unconditional upload. Explicit bash preserves nonzero pipeline exit codes. Build and deployment jobs remain unchanged.
+
+Start a **new** manual run on main (not Re-run jobs on the old commit). First use `publish=false`, `full_catalogue=false` to isolate the small fixture tests. Once the Chromium fixture works, use `publish=false`, `full_catalogue=true` for the full data test. Upload browser evidence even if it contains only setup logs. No new RAC requests or release changes.
