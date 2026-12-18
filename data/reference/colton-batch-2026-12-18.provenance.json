@@ -1,0 +1,23 @@
+{
+  "artifact": "rac-batch-metadata-50273814278-1.zip",
+  "artifact_sha256": "44ae2281f3a72f47968bf60e8e22f2a34201c5799196e86481cf8395ff4474ea",
+  "entry": "colton-all.json",
+  "request": {
+    "url": "https://api.rockarch.org/collections/WBgsAabwTayvkT9f8huTSL/children?limit=10",
+    "client": "Invoke-WebRequest",
+    "attempt": 1,
+    "started_utc": "2026-12-18T10:14:22.1785521+00:00",
+    "finished_utc": "2026-12-18T10:14:22.4645859+00:00",
+    "http_status": 200,
+    "retry_after_seconds": null,
+    "retry_after_raw": null,
+    "response_headers": {
+      "Date": "Fri, 18 Dec 2026 10:14:22 GMT",
+      "Server": "Apache/2.4.63, (Red Hat Enterprise Linux), OpenSSL/3.5.9, mod_wsgi/5.0.0, Python/3.12",
+      "Content-Type": "application/json; charset=utf-8",
+      "Content-Length": "3626"
+    },
+    "error": null,
+    "sha256": "8ac6194eb8669e0f52e61a23844f8001c5513ef7a379dcb7daa4d247467529dd"
+  }
+}

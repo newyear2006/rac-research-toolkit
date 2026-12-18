@@ -1,0 +1,26 @@
+name: RAC Digital Asset Inventory (Colton preview)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rac-monitor-default-branch
+  cancel-in-progress: false
+  queue: max
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: Offline tests
+        run: python3 -m unittest discover -s tests -p test_digital_assets.py
+      - name: Measure eight known assets sequentially
+        run: python3 scripts/measure_digital_assets.py
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: rac-digital-assets-${{ github.run_id }}-${{ github.run_attempt }}
+          path: digital-assets/
+          if-no-files-found: warn
+          retention-days: 7
