@@ -15,7 +15,11 @@ Status as of 2026-12-18; independent research project.
 | v0.2.2d METS metadata discovery | Validated: all 23,106 METS files processed in bulk; 2,837 with PREMIS size metadata |
 | v0.2.2e EAD/METS crosswalk | Validated: 23,083 exact METS/EAD associations to 22,809 distinct components; DIMES identity remains separate |
 | v0.2.2f bulk metadata analysis and cache | Full GitHub integration validated at pinned commit: 1,250 EAD finding aids (two documented repairs), 682,394 components, 654,702 file/item components, 23,106 METS objects. Automatic incremental transfer pending |
-| v0.2.3 catalogue statistics | Preview implemented: complete pinned EAD/METS SQLite index, local FTS5 search, signature/date filters, provenance, catalogue report and SVG; ten local tests and real sample passed; full remote build pending. Blob inventory diff available locally; automated incremental indexing/publication pending |
+| v0.2.3 catalogue statistics | Validated: 683,644 searchable rows, including 682,394 components and 1,250 resources; pinned SQLite/FTS5 index, source commit, report and SVG. Automated incremental indexing pending |
+| v0.2.3a data repository / release publishing | Validated: immutable catalogue-2026-12-18-v1, independent Windows/Linux release checks and Python signature comparison |
+| v0.2.3b native PowerShell catalogue module | Source preview: eight cmdlets, Microsoft.Data.Sqlite, read-only and parameterized SQL; native runner tests pending |
+| v0.2.3c cross-repository integration | Python baseline validated; Pester and cross-language JSON comparisons in external data repository prepared; execution pending |
+| v0.2.3d automatic catalogue updates | Planned: pinned releases, hashes, local version management |
 | v0.3.0 Archive Explorer | Planned: GitHub Pages and live API, local index |
 | v0.4.0 Citation Resolver | Planned: local book citation extraction, online/offline archival matches |
 | v0.4.1 Digitization Request Assistant | Planned: identify non-online archival units, verify access and signatures, prepare and prioritize requests locally; manual RACcess submission, no automatic ordering |
@@ -27,3 +31,14 @@ See `docs/visual-reporting.md`, `docs/batch-metadata-preview.md` and `docs/digit
 See `docs/bulk-metadata-preview.md`. Personal digitization lists, request history, unpublished book excerpts and private PDFs remain local. Online status is not proof of digitization or access eligibility.
 
 See `docs/catalogue-statistics-preview.md` for the index workflow and local search. No live online status is inferred from a missing METS association.
+
+## Development and working conventions
+
+- PowerShell-first for local research; PowerShell 7.x (currently supported release; module minimum 7.4), no targeted Windows PowerShell 5.1 support. Native result objects, pipeline support, Get-Help and explicit read/write boundaries.
+- Python for bulk processing, testing and alternative CLI; no mandatory local Python dependency for basic PowerShell research.
+- One shared SQLite/FTS5 schema, SQL query rules and scientific evidence semantics. JSON, CSV and XML for exchange. Pester and Python unittest; cross-language comparisons under Windows and Linux.
+- Code in `newyear2006/rac-research-toolkit`; versioned public data and independent integration tests in `newyear2006/rac-research-data`. Release assets, not database Git commits. Never replace historical immutable assets.
+- Explicit full copyable URLs and PowerShell commands in instructions; clearly identify repository and working directory.
+- Private books, extracts, queries, request lists and personally received scans remain local; no automatic RACcess submissions.
+
+See `docs/powershell-catalogue-preview.md` for the native module. Data release: https://github.com/newyear2006/rac-research-data/releases/tag/catalogue-2026-12-18-v1
