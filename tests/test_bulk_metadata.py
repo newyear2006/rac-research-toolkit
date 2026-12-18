@@ -1,0 +1,52 @@
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
+import measure_bulk_metadata as b
+
+METS=b'''<mets xmlns="https://www.loc.gov/METS/" xmlns:m="https://www.loc.gov/mods/v3" xmlns:xlink="http://www.w3.org/1999/xlink"><dmdSec><mdWrap><xmlData><m:mods><m:titleInfo><m:title>Minutes</m:title></m:titleInfo><m:identifier type="local">digital-1</m:identifier><m:relatedItem displayLabel="resource"><m:identifier>FA1.xml</m:identifier></m:relatedItem><m:relatedItem displayLabel="component"><m:identifier>c1</m:identifier></m:relatedItem></m:mods></xmlData></mdWrap></dmdSec><amdSec><techMD ID="T1"><mdWrap MDTYPE="PREMIS:OBJECT"><xmlData><objectCharacteristics><size>123</size></objectCharacteristics></xmlData></mdWrap></techMD></amdSec><fileSec><fileGrp><file ID="F1"><FLocat xlink:href="https://example.invalid/file"/></file></fileGrp></fileSec><structMap><div><fptr FILEID="F1"/></div></structMap></mets>'''
+EAD=b'''<ead xmlns="urn:isbn:1-931666-22-9"><eadheader><eadid>FA1.xml</eadid></eadheader><archdesc><did><unittitle>Test</unittitle></did><dsc><c id="s1" level="series"><did><unittitle>Series</unittitle></did><c id="c1" level="file"><did><unittitle>Minutes</unittitle><unitid type="aspace_uri">/repositories/2/archival_objects/1</unitid><container type="box">13</container></did></c></c></dsc></archdesc></ead>'''
+class BulkTests(unittest.TestCase):
+    def test_tree(self):
+        sha='a'*40
+        self.assertEqual(b.tree_entries(f'100644 blob {sha}\tmets/a.xml\0'.encode(),'mets'),{'mets/a.xml':sha})
+    def test_unsafe_tree(self):
+        with self.assertRaises(ValueError): b.tree_entries(f'120000 blob {"a"*40}\tmets/a.xml\0'.encode(),'mets')
+    def test_blob(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp); (p/'a.xml').write_bytes(METS)
+            self.assertEqual(b.verified(p,'a.xml',b.cw.git_sha(METS)),METS)
+            with self.assertRaises(ValueError): b.verified(p,'a.xml','a'*40)
+    def test_observation(self):
+        r=b.observe(METS); self.assertEqual(r['identity']['component_id'],'c1'); self.assertEqual(r['observation']['premis_characteristics'][0]['values']['size'],['123'])
+    def test_missing_identity(self):
+        r=b.observe(METS.replace(b'displayLabel="resource"',b'displayLabel="other"')); self.assertIsNone(r['identity']); self.assertTrue(r['identity_error'])
+    def test_pipeline_and_cache(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp); repo=p/'repo'; repo.mkdir(); entries={}; exp={}
+            for scope,filename,raw in [('mets','a.xml',METS),('ead','FA1.xml',EAD)]:
+                (repo/scope).mkdir(); path=scope+'/'+filename; (repo/path).write_bytes(raw); entries[path]=b.cw.git_sha(raw); exp[scope]=('x',1,len(raw))
+            out=p/'out'; out.mkdir(); counts,totals,fp=b.analyze(repo,out,entries,exp)
+            self.assertEqual(counts['crosswalk_exact'],1); self.assertEqual(counts['ead_components'],2); self.assertEqual(counts['ead_file_item_components'],1); self.assertEqual(counts['cache_misses'],1)
+            out2=p/'out2'; out2.mkdir(); c2,_,_=b.analyze(repo,out2,entries,exp,out/'mets-parse-cache.sqlite'); self.assertEqual(c2['cache_hits'],1)
+            self.assertEqual((out/'mets-observations.jsonl').read_bytes(),(out2/'mets-observations.jsonl').read_bytes())
+            s={'counts':counts,'status':'complete','commit':'a'*40,'started_utc':'2026-12-18T12:00:00+00:00'}; b.render(out,s); ET.parse(out/s['svg']['path'])
+    def test_wrong_totals(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp); repo=p/'repo'; repo.mkdir(); (repo/'mets').mkdir(); (repo/'mets/a.xml').write_bytes(METS); out=p/'out'; out.mkdir()
+            with self.assertRaises(ValueError): b.analyze(repo,out,{'mets/a.xml':b.cw.git_sha(METS)},{'mets':('x',1,1)})
+    def test_partial_git_local(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp); src=p/'source'; src.mkdir()
+            def g(*args): return subprocess.check_output(['git','-C',str(src),*args],stderr=subprocess.DEVNULL).decode().strip()
+            g('init','-q'); g('config','user.name','Test');g('config','user.email','test@example.invalid');g('config','uploadpack.allowFilter','true');g('config','uploadpack.allowAnySHA1InWant','true')
+            for scope,name,raw in [('mets','a.xml',METS),('ead','FA1.xml',EAD)]:
+                (src/scope).mkdir(); (src/scope/name).write_bytes(raw)
+            g('add','.');g('commit','-qm','fixture'); commit=g('rev-parse','HEAD'); tree=g('rev-parse','HEAD:mets'); out=p/'out';out.mkdir(); target=p/'target'
+            rows=b.acquire(target,out,['mets'],src.as_uri(),commit,{'mets':(tree,1,len(METS))})
+            self.assertEqual(rows,{'mets/a.xml':b.cw.git_sha(METS)}); self.assertEqual((target/'mets/a.xml').read_bytes(),METS); self.assertFalse((target/'ead/FA1.xml').exists())
+if __name__=='__main__': unittest.main()

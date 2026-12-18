@@ -1,0 +1,37 @@
+name: RAC Bulk Metadata Analysis (preview)
+on:
+  workflow_dispatch:
+    inputs:
+      include_ead:
+        description: Also process all 1,250 EAD finding aids (444 MB XML)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: rac-bulk-metadata-preview
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Offline tests
+        run: python3 -m unittest discover -s tests -p test_bulk_metadata.py
+      - name: Fetch and analyze pinned public metadata
+        env:
+          INCLUDE_EAD: ${{ inputs.include_ead }}
+        run: |
+          args=()
+          if [[ "$INCLUDE_EAD" == true ]]; then args+=(--include-ead); fi
+          python3 scripts/measure_bulk_metadata.py --checkout "$RUNNER_TEMP/rac-metadata-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "${args[@]}"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: rac-bulk-metadata-${{ github.run_id }}-${{ github.run_attempt }}
+          path: bulk-metadata/
+          if-no-files-found: warn
+          retention-days: 7
