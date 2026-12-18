@@ -20,8 +20,12 @@ Status as of 2026-12-18; independent research project.
 | v0.2.3b native PowerShell catalogue module | Validated: eight native cmdlets, Microsoft.Data.Sqlite, read-only and parameterized SQL under Windows and Ubuntu |
 | v0.2.3c cross-repository integration | Validated: 9 Pester + 8 cross-language cases on each of Windows and Ubuntu (34 total); exact JSON equality |
 | v0.2.3d automatic catalogue updates | Validated: Windows and Ubuntu external install/update tests (run 50326658570); prebuilt x64 provider, immutable releases, verified reuse, no SDK/Python invocation in consumer tests. Switching between two actual catalogue releases still pending |
-| v0.3.0a Archive Explorer – local PowerShell | Preview: hierarchy navigation, stable child pagination, local research selection export/import with exact database SHA-256; 18 cmdlets, Windows/Linux Pester pending |
-| v0.3.0b Archive Explorer – browser | Planned: public static search architecture prototype, no mandatory full SQLite download, validate data coverage and browser constraints first |
+| v0.3.0a Archive Explorer – local PowerShell | Validated: 42/42 Pester cases on Windows and Ubuntu (run 50334708846); 18 cmdlets; user confirmed local module reload and navigation |
+| v0.3.0b Archive Explorer – browser | Preview: SQLite-WASM + OPFS SAH-pool technology lab; pinned original catalogue, bounded CORS probes, streamed ZIP/SQLite import, integrity and reopen evidence. Real browser and full catalogue validation pending |
+| v0.3.0c Browser Catalogue Manager | Planned: multiple immutable versions, persistent storage, adaptive transports |
+| v0.3.0d Browser Explorer | Planned: search and hierarchy UI |
+| v0.3.0e PWA | Planned: offline shell and exportable research lists |
+| v0.3.0f Three-client verification | Planned: full result parity and browser compatibility monitoring |
 | v0.4.0 Citation Resolver | Planned: local book citation extraction, online/offline archival matches |
 | v0.4.1 Digitization Request Assistant | Planned: identify non-online archival units, verify access and signatures, prepare and prioritize requests locally; manual RACcess submission, no automatic ordering |
 | v0.5.0 Historical Source Discovery | Planned: contextual source retrieval, local text extraction and verification |
@@ -47,3 +51,5 @@ See `docs/powershell-catalogue-preview.md` for the native module. Data release: 
 See `docs/catalogue-updates-preview.md`: retain historical database versions, cache verified downloads, activate only after validation, PowerShell-first, prebuilt provider via immutable release (SDK only on build runners). Actual multi-version switching and automated publication of new catalogues remain pending.
 
 See `docs/archive-explorer-preview.md`: the local explorer is PowerShell-native and works with the existing schema-1 catalogue. Save research selections outside Git, pin the database SHA-256, do not infer availability from METS. Browser exploration is a separate stage; no private research data is published. The user confirmed the original pipeline to Out-GridView worked interactively on Windows.
+
+See `docs/browser-technology-lab.md`. SQLite-WASM + OPFS is the agreed browser architecture; CORS is a measured capability, not a guarantee. Keep a manual file-import path and do not assume storage persistence. After native module updates disconnect, remove the old module and import with `-Force` (or start a fresh PowerShell session).

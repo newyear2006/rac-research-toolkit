@@ -1,0 +1,64 @@
+# v0.3.0b – Browser Technology Lab (preview)
+
+Independent RAC metadata research. This experiment reuses the full immutable schema-1 SQLite catalogue. It does not publish private queries, documents or research lists; no requests to RAC services are needed. It is not yet a PWA or a production browser catalogue manager.
+
+## Fixed inputs and provenance
+
+`browser-lab/catalogue-manifest.json` is byte-identical to the manifest in release preparation run 50313866840, `release-assets/catalogue-manifest.json` (SHA-256 `2e7dc56287457939dd8b02fea7ceece4998200635e480d2d3276f533523c3c1a`). The source release remains immutable; the browser doesn't trust a downloaded substitute manifest. Release URL:
+
+https://github.com/newyear2006/rac-research-data/releases/tag/catalogue-2026-12-18-v1
+
+ZIP: 212,410,397 bytes, SHA-256 `1a129f7a0dcb130221cfb16ce6eed19d1faf67e35ea22e7fafed015d452b13e9`. SQLite: 1,219,403,776 bytes, SHA-256 `9cb902b64b99642937a8a045ef7a4ede6ce36f427add8a036c69f1660fdf5954`. 683,644 nodes. Source commit `70e53b6748e7b206585fa25be6c5be265ff9cb5d`.
+
+Build-only packages: `@sqlite.org/sqlite-wasm@3.54.1-build1` and `hash-wasm@4.12.0`. `npm pack` is version-pinned, with scripts disabled; archive integrity, individual hashes and license origins are recorded in `build-info.json`. Browser assets are served same-origin, not dynamically imported from a CDN. Review the build artifact and original license/notice files before the first Pages deployment. The build uses the Ubuntu canonical Apache 2.0 text if the SQLite npm tarball omits it; this fallback is disclosed, not proof of complete legal compliance.
+
+## Installation and first test
+
+In PowerShell 7:
+
+```powershell
+Set-Location C:\temp\rac-research-toolkit
+git pull --ff-only
+Expand-Archive -Path "$HOME\Downloads\rac-research-toolkit-v0.3.0b-browser-lab-preview.zip" -DestinationPath . -Force
+git add browser-lab tools/browser-lab tests/browser-lab docs/browser-technology-lab.md .github/workflows/browser-technology-lab.yml ROADMAP.md
+git commit -m "Add SQLite WASM OPFS browser technology lab"
+git push
+git rev-parse HEAD
+```
+
+Workflow:
+https://github.com/newyear2006/rac-research-toolkit/actions/workflows/browser-technology-lab.yml
+
+First run: `publish=false`, `full_catalogue=true` (one 212 MB full public Release download on Chromium runner); or `full_catalogue=false` for only small synthetic fixtures. Chromium, Firefox and WebKit run real WASM/OPFS checks against a temporary one-row test catalogue; it is never deployed. Tests include rejection of a mutated ZIP, exact import, read-only verification, signature query, another-tab protection and restart in the same profile. Chromium is the deployment gate; Firefox/WebKit failures are intentionally diagnostic, not hidden. Full catalogue test downloads through Python on the runner then selects the local file; **not** evidence of successful cross-origin browser download. Python/Node only required for build/tests, not browser use. Upload all evidence ZIPs and, initially, the site artifact for review. No changes needed in the data repository.
+
+## Deployment and live test (after build evidence reviewed)
+
+Before enabling Pages confirm there is no existing project site that must be preserved. The workflow would replace the root of the toolkit project Pages site, not merge existing pages. Select GitHub Actions as the Pages source:
+https://github.com/newyear2006/rac-research-toolkit/settings/pages
+
+Run workflow with `publish=true` and `full_catalogue=false` (avoids another full CI download; repeat small fixtures). Deployment only on main after the Chromium gate. It uses standard Pages actions with least-privilege permissions. A separate Chromium job probes the actual deployed origin and records success or failure; no large download. Expected URL (not yet verified as published):
+https://newyear2006.github.io/rac-research-toolkit/
+
+Open in normal Edge or Chrome (not private mode), one tab only. Run CORS probes first, request persistence if desired, then select the existing local database or the exact ZIP. Direct and REST download are explicit alternative actions; do not retry failed downloads repeatedly. After a successful import, run the reference signature, then close browser and reopen the same URL/profile. Export one JSON report after initial installation and another after restart. A downloaded DB is reused only after matching verified local marker and quick_check/identity checks; no full byte rehash on reopen. Report contains public reference result but not user search queries. The app does not have a service worker yet, so the HTML and WASM shell still needs network on page load; SQL queries run locally after startup.
+
+Existing local native database (if default cache):
+```powershell
+Join-Path $HOME '.rac-research-toolkit\catalogues\catalogue-2026-12-18-v1\catalogue.sqlite'
+```
+
+## Design and limitations
+
+- Dedicated module worker; official SAH-pool VFS with `preserveOnInitFailure: true`; no COOP/COEP needed according to SQLite docs. Web Locks protect the entire lab session; simultaneous tabs are rejected, not transparently coordinated. Storage estimate and persistence are advisory; OPFS is origin/profile-specific and can be evicted/deleted. It is not a backup or encrypted storage.
+- Direct release URL, REST metadata, and API asset route with octet-stream are probed separately. HEAD does not establish GET success. Single range request requests 64 bytes, aborts after first returned stream chunk, and reports status/redirect, accessible headers and bytes consumed. Server/browser may transmit more; `fetch` failure does not prove CORS. No signed redirect query strings retained. No bypass or proxy. Same-origin ZIP hosting is deliberately not included in this preview; no 212 MB mirror on Pages. Manual file import is the stable fallback.
+- Remote ZIP is streamed into temporary OPFS, then SHA-256 checked, then decompressed with browser `DecompressionStream('deflate-raw')`. Strict one-entry ZIP32 parser (only `catalogue.sqlite`, stored/deflate, exact sizes, no ZIP64 central directory); verified raw SQLite input also accepted. This is intentionally not a general ZIP extractor. Current exact release is below ZIP32 limits; full-release test will verify the actual structure. For larger future databases we will extend ZIP support or use a vetted ZIP64 library.
+- SAH `importDb` pulls successive chunks; hash calculated on exact incoming SQLite bytes, size capped; no whole-file `arrayBuffer` for ZIP or SQLite. Raw file and decompressed ZIP checked against fixed SHA. SQL opens read-only, enables query_only, checks identity, node count, SQLite integrity, foreign keys and FTS5 read probe before writing verified marker. SQL result queries use bound parameters; FTS5 tokenization/weights align with current Python CLI for implemented filters. Full cross-language comparison of result objects is not implemented. Full FTS5 external-content write-form integrity check not performed in browser; it was done in original release verification.
+- Successful incoming hash is not an independent hash of SAH on-disk bytes. On reopen quick_check plus identity and reference tests are used; full stream rehash of the SAH stored bytes is not yet implemented. Some SQLite import paths may normalize header bytes. A crashed import may leave an unverified file; it is not overwritten or silently accepted, and this preview has no cleanup manager. Normal errors clean up the new candidate only. Existing verified versions are not deleted. The name includes tag and full digest, but this lab only exposes the pinned first release; version list/switching come in v0.3.0c.
+- Automatic download needs at least 1,431,814,173 bytes (ZIP + DB) available plus headroom; local file import needs at least the DB size plus headroom. Estimates do not guarantee sufficient physical space. No full-browser peak-RAM instrumentation yet. Timing is reported for download, ZIP verification, SQLite import (including hashing), integrity and reopen.
+- No authentication, CDN runtime, telemetry, service worker, private materials, public queries or mirror. Pages bandwidth is used only for the small application. Direct browser CORS is unproven until Pages-origin probe. Local test on localhost does not establish CORS on Pages.
+
+Documentation:
+https://www.sqlite.org/wasm/doc/trunk/persistence.md
+https://www.sqlite.org/wasm/doc/trunk/api-oo1.md
+https://github.com/sqlite/sqlite-wasm/releases
+https://github.com/Daninet/hash-wasm
+https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site
