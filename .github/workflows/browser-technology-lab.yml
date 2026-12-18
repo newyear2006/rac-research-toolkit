@@ -116,7 +116,7 @@ jobs:
           test "$(uname -m)" = arm64
       - name: Install pinned Playwright package
         shell: bash
-        run: python -m pip install playwright==1.56.0 2>&1 | tee evidence/playwright-package.log
+        run: python -m pip install playwright==1.66.0 2>&1 | tee evidence/playwright-package.log
       - name: Install pinned WebKit binary
         shell: bash
         run: python -m playwright install webkit 2>&1 | tee evidence/browser-install.log
