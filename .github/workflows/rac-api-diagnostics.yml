@@ -1,4 +1,4 @@
-name: RAC API Diagnostics
+name: '07 🧪 Lab – RAC API Diagnostics'
 
 on:
   workflow_dispatch:

@@ -1,4 +1,4 @@
-name: RAC Archive Monitor
+name: '04 📊 Monitoring – RAC Archive Monitor'
 on:
   schedule:
     - cron: '23 4 1 * *'  # 04:23 UTC on the first day of each month

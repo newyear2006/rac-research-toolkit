@@ -1,4 +1,4 @@
-name: RAC EAD METS Crosswalk (preview)
+name: '07 🧪 Lab – EAD and METS Crosswalk'
 on:
   workflow_dispatch:
 permissions:

@@ -1,4 +1,4 @@
-name: RAC Catalogue Statistics (preview)
+name: '03 📦 Data – Build Catalogue and Statistics'
 on:
   workflow_dispatch:
 permissions:

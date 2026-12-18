@@ -1,4 +1,4 @@
-name: RAC Bulk Metadata Analysis (preview)
+name: '03 📦 Data – Analyse Bulk EAD and METS'
 on:
   workflow_dispatch:
     inputs:

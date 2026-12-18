@@ -1,4 +1,4 @@
-name: RAC Browser Compatibility Monitor (preview)
+name: '04 📊 Monitoring – Browser and CORS Compatibility'
 on:
   workflow_dispatch:
   schedule:

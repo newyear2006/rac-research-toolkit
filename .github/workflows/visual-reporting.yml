@@ -1,4 +1,4 @@
-name: RAC Visual Reporting (offline)
+name: '03 📦 Data – Generate SVG Reports'
 on:
   workflow_dispatch:
     inputs:

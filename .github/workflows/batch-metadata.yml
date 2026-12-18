@@ -1,4 +1,4 @@
-name: RAC Batch Metadata Discovery (preview)
+name: '07 🧪 Lab – Batch Metadata Discovery'
 on:
   workflow_dispatch:
 permissions:

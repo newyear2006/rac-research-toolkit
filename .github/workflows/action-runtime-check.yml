@@ -1,4 +1,4 @@
-name: RAC Action Runtime Check
+name: '06 🧹 Maintenance – Check Action Runtimes'
 on:
   workflow_dispatch:
   push:

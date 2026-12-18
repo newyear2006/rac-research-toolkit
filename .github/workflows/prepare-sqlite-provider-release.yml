@@ -1,4 +1,4 @@
-name: RAC Prepare Prebuilt SQLite Provider (preview)
+name: '01 🚀 CD – Prepare SQLite Provider Release'
 on:
   workflow_dispatch:
 permissions:

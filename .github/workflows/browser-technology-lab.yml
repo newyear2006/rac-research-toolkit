@@ -1,4 +1,4 @@
-name: RAC Browser Technology Lab (preview)
+name: '02 🔨 CI – Browser Integration Tests (optional Pages deploy)'
 on:
   workflow_dispatch:
     inputs:

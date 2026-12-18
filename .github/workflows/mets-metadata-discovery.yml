@@ -1,4 +1,4 @@
-name: RAC METS Metadata Discovery (preview)
+name: '07 🧪 Lab – METS Metadata Discovery'
 on:
   workflow_dispatch:
 permissions:

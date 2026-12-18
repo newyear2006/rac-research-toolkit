@@ -1,4 +1,4 @@
-name: RAC Global Online Inventory (preview)
+name: '07 🧪 Lab – Global Online Inventory'
 on:
   workflow_dispatch:
     inputs:

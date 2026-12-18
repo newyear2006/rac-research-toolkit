@@ -1,4 +1,4 @@
-name: RAC Extended Statistics (preview)
+name: '07 🧪 Lab – Extended Statistics'
 on:
   workflow_dispatch:
     inputs:

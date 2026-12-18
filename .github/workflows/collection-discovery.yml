@@ -1,4 +1,4 @@
-name: RAC Collection Discovery (preview)
+name: '07 🧪 Lab – Collection Discovery'
 on:
   workflow_dispatch:
     inputs:

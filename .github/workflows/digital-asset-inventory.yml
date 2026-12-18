@@ -1,4 +1,4 @@
-name: RAC Digital Asset Inventory (Colton preview)
+name: '07 🧪 Lab – Digital Asset Inventory (paused)'
 on:
   workflow_dispatch:
 permissions:
