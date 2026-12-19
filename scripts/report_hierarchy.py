@@ -80,7 +80,7 @@ def resource_url(uri):
     return DIMES_BASE + uri if isinstance(uri,str) and COLLECTION_URI.fullmatch(uri) else ''
 
 
-def node_markup(n, root, parents, shape, *, unit, parent=None):
+def node_markup(n, root, parents, shape, *, unit, parent=None, drill_href="", global_total=None):
     """Native SVG interaction plus structured attributes for future inline HTML.
 
     No script or automatic network access. Labels and links are XML escaped.
@@ -95,40 +95,50 @@ def node_markup(n, root, parents, shape, *, unit, parent=None):
              f'{share:.2f}% of {root.name} ({root.value:,})']
     if parent is not None:
         lines.append(f'{100*n.value/parent.value:.2f}% of {parent.full_name or parent.name} ({parent.value:,})')
+    if global_total is not None:
+        lines.append(f'{100*n.value/global_total:.2f}% of observed online records ({global_total:,})')
+    # Only the verified RF child partition has a generated drill-down.
+    drill = drill_href if n.uri == RF and n.kind == 'scope' and n.children else ''
+    if drill:
+        lines.append('Select to explore observed child scopes. Separate DIMES link in navigation.')
     if url:
-        lines.append('Open live DIMES collection: ' + url)
+        lines.append(('Live DIMES collection: ' if drill else 'Open live DIMES collection: ') + url)
     attrs = {'data-full-name':full, 'data-path':json.dumps(path,ensure_ascii=False),
              'data-count':str(n.value), 'data-unit':unit, 'data-total':str(root.value),
              'data-population':root.name, 'data-uri':n.uri, 'data-url':url,
-             'data-kind':n.kind}
+             'data-kind':n.kind, 'data-drill-href':drill,
+             'data-action':'drill' if drill else 'external' if url else 'none'}
+    if global_total is not None:
+        attrs['data-global-total']=str(global_total)
     if parent is not None:
         attrs['data-parent-count'] = str(parent.value)
         attrs['data-parent-name'] = parent.full_name or parent.name
-    tag = 'a' if url else 'g'
-    if url:
-        attrs.update(href=url, **{'aria-label':f'{full}: {n.value:,} {unit}. Open live DIMES collection.'})
+    target = drill or url
+    tag = 'a' if target else 'g'
+    if target:
+        action = 'Explore observed child scopes.' if drill else 'Open live DIMES collection.'
+        attrs.update(href=target, **{'aria-label':f'{full}: {n.value:,} {unit}. {action}'})
     return (f'<{tag} class="archive-node" ' + ' '.join(k+'='+quoteattr(v) for k,v in attrs.items()) + '>'
             + '<title>'+escape('\n'.join(lines))+'</title>'
-            + '<desc>Saved observation; '+('the link opens a live DIMES description.' if url else 'no verified collection link is available.')+'</desc>'
+            + '<desc>Saved observation; '+('the link opens a saved child-scope view.' if drill else 'the link opens a live DIMES description.' if url else 'no verified collection link is available.')+'</desc>'
             + shape + f'</{tag}>')
 
 def text(x,y,s,size=17,fill='#24354a',anchor='start'):
     return f'<text x="{x:.3f}" y="{y:.3f}" font-size="{size}" fill="{fill}" text-anchor="{anchor}" pointer-events="none">{escape(s)}</text>'
 
 
-def treemap(root):
+def treemap(root, *, unit="observed online records", drill_href="", global_total=None):
     out=[]
     if root.children and root.children[0].children:
         n=root.children[0]
         out.append(text(48,125,f'{n.name}: {n.value:,} ({n.value/root.value:.1%}) · dark outline',17))
     else:out.append(text(48,125,f'{root.name}: {root.value:,}',17))
-    unit = 'catalogued descriptions' if root.uri == RF else 'observed online records'
     def draw(n,x,y,w,h,parents=(),parent=None):
         if n.children:
             for k,a,b,c,d in partition(n.children,x,y,w,h):draw(k,a,b,c,d,parents+(n.full_name or n.name,),n)
-            out.append(node_markup(n,root,parents,f'<rect x="{x:.5f}" y="{y:.5f}" width="{w:.5f}" height="{h:.5f}" fill="none" stroke="#183e36" stroke-width="4" pointer-events="stroke"/>',unit=unit,parent=parent))
+            out.append(node_markup(n,root,parents,f'<rect x="{x:.5f}" y="{y:.5f}" width="{w:.5f}" height="{h:.5f}" fill="none" stroke="#183e36" stroke-width="4" pointer-events="stroke"/>',unit=unit,parent=parent,drill_href=drill_href,global_total=global_total))
         else:
-            out.append(node_markup(n,root,parents,f'<rect x="{x:.5f}" y="{y:.5f}" width="{w:.5f}" height="{h:.5f}" fill="{n.color}" stroke="white" stroke-width="0.7"/>',unit=unit,parent=parent))
+            out.append(node_markup(n,root,parents,f'<rect x="{x:.5f}" y="{y:.5f}" width="{w:.5f}" height="{h:.5f}" fill="{n.color}" stroke="white" stroke-width="0.7"/>',unit=unit,parent=parent,drill_href=drill_href,global_total=global_total))
             if w>=95 and h>=54:
                 limit=int((w-16)/10); name=n.name if len(n.name)<=limit else n.name[:max(1,limit-1)]+'…'
                 rgb=[int(n.color[i:i+2],16)/255 for i in (1,3,5)]
@@ -137,7 +147,9 @@ def treemap(root):
                 ink='#ffffff' if lum<.179 else '#000000'
                 out.extend([text(x+8,y+22,name,17,ink),text(x+8,y+44,f'{n.value:,}',17,ink)])
     for n,x,y,w,h in partition(root.children,48,140,1104,460):draw(n,x,y,w,h,(root.full_name,) if root.full_name else (),root if root.full_name else None)
-    out.append(text(48,628,'Dark outlines: parent scopes. Open the SVG for full names, counts and collection links.',17))
+    hint = ('Select the dark RF outline or Explore RF above to drill down; other scopes open live DIMES.' if drill_href
+            else 'Select a collection to open live DIMES. Hover for full names, paths and counts.')
+    out.append(text(48,628,hint,17))
     return out,650
 
 
@@ -150,17 +162,18 @@ def sector(cx,cy,inner,outer,start,end):
     return f'M {p(outer,start)} A {outer} {outer} 0 {large} 1 {p(outer,end)} L {p(inner,end)} A {inner} {inner} 0 {large} 0 {p(inner,start)} Z'
 
 
-def sunburst(root):
+def sunburst(root, *, drill_href="", global_total=None):
     out=[];a=-math.pi/2
     for n in root.children:
         end=a+2*math.pi*n.value/root.value
         def arc(node,lo,hi,r1,r2,parents=(),parent=None):
-            out.append(node_markup(node,root,parents,f'<path d="{sector(335,365,r1,r2,lo,hi)}" fill="{node.color}" stroke="white" stroke-width="0.6"/>',unit="observed online records",parent=parent))
-        arc(n,a,end,95,162 if n.children else 218)
+            out.append(node_markup(node,root,parents,f'<path d="{sector(335,365,r1,r2,lo,hi)}" fill="{node.color}" stroke="white" stroke-width="0.6"/>',unit="observed online records",parent=parent,drill_href=drill_href,global_total=global_total))
+        root_path = (root.full_name,) if root.full_name else ()
+        arc(n,a,end,95,162 if n.children else 218,root_path,root if root.full_name else None)
         if n.children:
             b=a
             for child in n.children:
-                c=b+2*math.pi*child.value/root.value;arc(child,b,c,162,218,(n.full_name or n.name,),n);b=c
+                c=b+2*math.pi*child.value/root.value;arc(child,b,c,162,218,root_path+(n.full_name or n.name,),n);b=c
         a=end
     out.extend([text(335,360,f'{root.value:,}',35,anchor='middle'),text(335,386,'online records',17,anchor='middle')])
     for i,n in enumerate(root.children[:4]):
@@ -177,5 +190,8 @@ def sunburst(root):
             out.append(f'<rect x="600" y="{y-13}" width="17" height="17" fill="{n.color}"/>')
             name=n.name if len(n.name)<=36 else n.name[:35]+'…'
             out.append(text(627,y,f'{name} · {n.value:,}',17))
-    out.extend([text(600,560,'Inner ring: collection scopes.',18),text(600,585,'Outer ring: verified RF child scopes.',18),text(600,610,'Open the SVG for full names and collection links.',17)])
+    if root.full_name:
+        out.extend([text(600,560,'Ring: observed RF child scopes.',18),text(600,585,'Angle = share of this RF view.',18),text(600,610,'Select a scope to open live DIMES.',17)])
+    else:
+        out.extend([text(600,560,'Inner ring: collection scopes.',18),text(600,585,'Outer ring: verified RF child scopes.',18),text(600,610,'Select RF inner ring to explore; other scopes open DIMES.' if drill_href else 'Select a scope to open live DIMES.',17)])
     return out,640

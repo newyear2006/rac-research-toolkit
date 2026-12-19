@@ -31,7 +31,7 @@ class ChartTests(unittest.TestCase):
         b=visual_block(self.fixture()['run_id'],['media-formats.svg','online-sunburst.svg']);self.assertIn('width="90%"',b);self.assertEqual(b.count('\n---\n'),2);self.assertLess(b.index('online-sunburst.svg'),b.index('media-formats.svg'))
     def test_frozen_and_latest(self):
         with tempfile.TemporaryDirectory() as d:
-            root=Path(d);s=self.fixture();rid=s['run_id'];p=root/'data/snapshots'/rid;p.mkdir(parents=True);(p/'summary.json').write_text(json.dumps(s));r=root/'reports/2026';r.mkdir(parents=True);report=r/(rid+'_RAC_Monitor.md');report.write_text('# Report\n\n<!-- RAC_VISUAL_REPORT_V1 -->\nold\n<!-- /RAC_VISUAL_REPORT_V1 -->\n\nTable\n');original=report.read_bytes();old_report=r/(rid+'_RAC_Monitor_v2.md');old_report.write_bytes(b'old v2');old_svg=r/'assets'/rid/'v2'/'online-treemap.svg';old_svg.parent.mkdir(parents=True);old_svg.write_bytes(b'old SVG');v3,names=publish(root,s,[s]);before=v3.read_bytes();folder=r/'assets'/rid/'v3';files={p.name:p.read_bytes() for p in folder.iterdir()};publish(root,s,[s]);self.assertEqual(before,v3.read_bytes());self.assertEqual(original,report.read_bytes());self.assertEqual(old_report.read_bytes(),b'old v2');self.assertEqual(old_svg.read_bytes(),b'old SVG');self.assertNotIn(b'RAC_VISUAL_REPORT_V1',before);self.assertIn(b'Table',before);self.assertEqual(files,{p.name:p.read_bytes() for p in folder.iterdir()});latest_page(root,rid,v3,names);latest=(root/'reports/latest.md').read_text();self.assertIn(f'2026/{v3.name}',latest);self.assertIn(f'2026/assets/{rid}/v3/media-formats.svg',latest);(folder/'media-formats.svg').write_text('changed')
+            root=Path(d);s=self.fixture();rid=s['run_id'];p=root/'data/snapshots'/rid;p.mkdir(parents=True);(p/'summary.json').write_text(json.dumps(s));r=root/'reports/2026';r.mkdir(parents=True);report=r/(rid+'_RAC_Monitor.md');report.write_text('# Report\n\n<!-- RAC_VISUAL_REPORT_V1 -->\nold\n<!-- /RAC_VISUAL_REPORT_V1 -->\n\nTable\n');original=report.read_bytes();old_report=r/(rid+'_RAC_Monitor_v2.md');old_report.write_bytes(b'old v2');old_svg=r/'assets'/rid/'v2'/'online-treemap.svg';old_svg.parent.mkdir(parents=True);old_svg.write_bytes(b'old SVG');old_v3=r/'assets'/rid/'v3'/'online-treemap.svg';old_v3.parent.mkdir();old_v3.write_bytes(b'old v3 SVG');old_v3_report=r/(rid+'_RAC_Monitor_v3.md');old_v3_report.write_bytes(b'old v3 report');v4,names=publish(root,s,[s]);before=v4.read_bytes();folder=r/'assets'/rid/'v4';files={p.name:p.read_bytes() for p in folder.iterdir()};publish(root,s,[s]);self.assertEqual(before,v4.read_bytes());self.assertEqual(original,report.read_bytes());self.assertEqual(old_report.read_bytes(),b'old v2');self.assertEqual(old_svg.read_bytes(),b'old SVG');self.assertEqual(old_v3.read_bytes(),b'old v3 SVG');self.assertEqual(old_v3_report.read_bytes(),b'old v3 report');self.assertNotIn(b'RAC_VISUAL_REPORT_V1',before);self.assertIn(b'Table',before);self.assertEqual(files,{p.name:p.read_bytes() for p in folder.iterdir()});latest_page(root,rid,v4,names);latest=(root/'reports/latest.md').read_text();self.assertIn(f'2026/{v4.name}',latest);self.assertIn(f'2026/assets/{rid}/v4/media-formats.svg',latest);(folder/'media-formats.svg').write_text('changed')
             with self.assertRaises(ValueError):publish(root,s,[s])
     def test_native_node_metadata(self):
         s=self.tree_fixture()
@@ -40,9 +40,10 @@ class ChartTests(unittest.TestCase):
         svgs=charts(s,[s]); ns='{http://www.w3.org/2000/svg}'
         for name in ('online-treemap.svg','online-sunburst.svg','rf-total-treemap.svg'):
             svg=ET.fromstring(svgs[name]); self.assertEqual(svg.get('role'),'group')
-            nodes=svg.findall('.//'+ns+'a'); self.assertTrue(nodes)
+            nodes=[x for x in svg.findall('.//'+ns+'a') if x.get('class')=='archive-node']; self.assertTrue(nodes)
             self.assertTrue(all(x[0].tag==ns+'title' and x[1].tag==ns+'desc' for x in nodes))
-            self.assertTrue(all(x.get('href')=='https://dimes.rockarch.org'+x.get('data-uri') for x in nodes))
+            self.assertTrue(all(x.get('data-url')=='https://dimes.rockarch.org'+x.get('data-uri') for x in nodes))
+            self.assertTrue(all(x.get('href')==(x.get('data-drill-href') or x.get('data-url')) for x in nodes))
             node=next(x for x in nodes if x.get('data-uri')=='/collections/a')
             self.assertEqual(node.get('data-full-name'),full)
             self.assertEqual(json.loads(node.get('data-path')),['Rockefeller Foundation records',full])
@@ -67,4 +68,45 @@ class ChartTests(unittest.TestCase):
         nodes=[x for x in svg.findall('.//'+ns+'a') if x.get('data-uri')==RF]
         self.assertEqual({x.get('data-kind') for x in nodes},{'scope','self'})
         self.assertEqual(next(x for x in nodes if x.get('data-kind')=='self').get('data-count'),'1')
+    def test_native_navigation_graph(self):
+        s=self.tree_fixture(); images=charts(s,[s]); ns='{http://www.w3.org/2000/svg}'
+        for name in ('online-treemap.svg','online-sunburst.svg'):
+            detail=name.replace('.svg','-rf.svg')
+            svg=ET.fromstring(images[name]); focus=ET.fromstring(images[detail])
+            parent=next(x for x in svg.findall('.//'+ns+'a') if x.get('data-uri')==RF)
+            self.assertEqual(parent.get('href'),detail)
+            self.assertEqual(parent.get('data-action'),'drill')
+            self.assertEqual(parent.get('data-url'),resource_url(RF))
+            self.assertIn('Explore observed child scopes',parent.get('aria-label'))
+            nav={x.get('aria-label'):x.get('href') for x in focus.findall('.//'+ns+'a') if x.get('class')=='chart-navigation'}
+            self.assertEqual(nav['Back to overview'],name)
+            self.assertEqual(nav['Open RF in DIMES'],resource_url(RF))
+            self.assertIn(nav['Switch chart'],images)
+            nodes=[x for x in focus.findall('.//'+ns+'a') if x.get('class')=='archive-node']
+            self.assertEqual(sum(int(x.get('data-count')) for x in nodes),10)
+            a=next(x for x in nodes if x.get('data-uri')=='/collections/a')
+            self.assertEqual(a.get('data-total'),'10')
+            self.assertEqual(a.get('data-global-total'),'12')
+            self.assertEqual(a.get('data-unit'),'observed online records')
+            self.assertEqual(json.loads(a.get('data-path')),['Rockefeller Foundation records','A'])
+            self.assertIn('70.00%',a[0].text); self.assertIn('58.33%',a[0].text)
+            self.assertEqual(a.get('href'),resource_url('/collections/a'))
+        for data in images.values():
+            svg=ET.fromstring(data)
+            self.assertFalse(svg.findall('.//'+ns+'script'))
+            for a in svg.findall('.//'+ns+'a'):
+                href=a.get('href'); self.assertTrue(href in images or href.startswith('https://dimes.rockarch.org/collections/'))
+                self.assertFalse(a.findall('.//'+ns+'a'))
+        self.assertIn('online-treemap-rf.svg',visual_block(s['run_id'],images))
+    def test_no_drill_when_only_self_online(self):
+        s=self.tree_fixture(); g=s['global_inventory'];g['scopes'][0].update(online_descendants=0,self_online=True);g['reconciliation']['unique_records']=3
+        for row in g['rf_breakdown']['children']: row['online_descendants']=0
+        images=charts(s,[s]);self.assertNotIn('online-treemap-rf.svg',images);self.assertNotIn('online-sunburst-rf.svg',images)
+        self.assertNotIn(b'data-action="drill"',images['online-treemap.svg'])
+    def test_detail_manifest(self):
+        with tempfile.TemporaryDirectory() as d:
+            s=self.tree_fixture();root=Path(d);rid=s['run_id'];p=root/'data/snapshots'/rid;p.mkdir(parents=True);(p/'summary.json').write_text(json.dumps(s));r=root/'reports/2026';r.mkdir(parents=True);(r/(rid+'_RAC_Monitor.md')).write_text('# Report\n')
+            report,names=publish(root,s,[s]); folder=r/'assets'/rid/'v4';manifest=json.loads((folder/'manifest.json').read_text());import hashlib
+            for name in ('online-treemap-rf.svg','online-sunburst-rf.svg'):
+                self.assertIn(name,names);self.assertEqual(manifest['files'][name],hashlib.sha256((folder/name).read_bytes()).hexdigest());self.assertIn(name,report.read_text())
 if __name__=='__main__':unittest.main()

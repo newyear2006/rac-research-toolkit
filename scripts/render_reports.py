@@ -2,11 +2,12 @@
 """Deterministic, network-free SVG publication from saved RAC observations."""
 import argparse, hashlib, json, math, re, textwrap
 from pathlib import Path
+from dataclasses import replace
 from xml.sax.saxutils import escape, quoteattr
 
-from report_hierarchy import hierarchy, treemap, sunburst
+from report_hierarchy import hierarchy, treemap, sunburst, RF, resource_url
 
-VERSION = 'v3'
+VERSION = 'v4'
 RUN = re.compile(r'\d{4}-\d{2}-\d{2}_\d{9}_UTC')
 BLUE, GREEN, GOLD, GRAY = '#356aa0', '#207c68', '#aa6718', '#c4cbd3'
 
@@ -23,11 +24,21 @@ def canvas(title,subtitle,foot,stamp,body,h,interactive=False):
     role='group' if interactive else 'img'
     parts=[f'<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="{height*0.9:.1f}" viewBox="0 0 1200 {height}" role="{role}" data-observation={quoteattr(stamp)} font-family="Arial, Helvetica, sans-serif">',f'<title>{xml(title)}</title>',f'<desc>{xml(subtitle+". "+foot)}</desc>',f'<rect x="2" y="2" width="1196" height="{height-4}" rx="12" fill="#ffffff" stroke="#aab7c4" stroke-width="3"/>',rect(0,0,1200,8,GREEN),txt(48,58,title,34,bold=True),txt(48,94,subtitle,19)]
     if interactive:
-        parts.append('<style>a.archive-node { cursor: pointer; } a.archive-node:hover > rect, a.archive-node:focus > rect, a.archive-node:hover > path, a.archive-node:focus > path { stroke: #111827; stroke-width: 3; }</style>')
+        parts.append('<style>a { cursor: pointer; } a:hover > rect, a:focus > rect, a:hover > path, a:focus > path { stroke: #111827; stroke-width: 3; }</style>')
     parts+=body+[f'<line x1="48" x2="1152" y1="{h+12}" y2="{h+12}" stroke="#d5dce3"/>']
     for i,line in enumerate(wrap(foot,115)): parts.append(txt(48,h+36+i*19,line,15,'#46566a'))
     parts += [txt(48,height-17,'Source: Rockefeller Archive Center / DIMES API · '+stamp,15,'#46566a'),txt(1152,height-17,'RAC Research Toolkit · SVG '+VERSION,15,'#46566a','end'),'</svg>']
     return ('\n'.join(parts)+'\n').encode()
+def with_navigation(body,h,links):
+    """Independent, visible keyboard/touch links; chart coordinates stay unchanged."""
+    nav=[]
+    for i,(href,label) in enumerate(links):
+        x=48+i*368
+        nav.append(f'<a class="chart-navigation" href={quoteattr(href)} aria-label={quoteattr(label)}><title>{xml(label)}</title>'
+                   f'<rect x="{x}" y="110" width="348" height="42" rx="6" fill="#eef4f7" stroke="#56758d"/>'
+                   f'<text x="{x+174}" y="137" text-anchor="middle" font-size="19" fill="#24354a" pointer-events="none">{xml(label)}</text></a>')
+    return nav+['<g transform="translate(0 56)">',*body,'</g>'],h+56
+
 def bars(title,subtitle,foot,stamp,rows):
     # (name, value, total or None, lower_bound); totals use common absolute scale
     maximum=max([1]+[t if t is not None else v for _,v,t,_ in rows]); body=[];y=125
@@ -85,12 +96,25 @@ def charts(s,history):
         out['rf-record-groups.svg']=bars('Rockefeller Foundation online distribution','Top 12 direct-child scopes by online record count','Includes online child root if present. Counts reflect observed memberships, not PDF counts.',stamp,[(x['title'].removeprefix('Rockefeller Foundation records, '),n(x),None,False) for x in sorted(children,key=lambda x:(-n(x),x['title']))[:12]])
     tree=hierarchy(s)
     if tree:
-        for name,layout,title in [('online-treemap.svg',treemap,'Online archive – treemap'),('online-sunburst.svg',sunburst,'Online archive – sunburst')]:
-            body,h=layout(tree)
+        rf_node=next((n for n in tree.children if n.uri==RF and any(c.kind=='scope' for c in n.children)),None)
+        for name,layout,title,other in [('online-treemap.svg',treemap,'Online archive – treemap','online-sunburst.svg'),('online-sunburst.svg',sunburst,'Online archive – sunburst','online-treemap.svg')]:
+            detail_name=name.replace('.svg','-rf.svg')
+            body,h=layout(tree,drill_href=detail_name if rf_node else '')
+            links=[(other,'Switch chart')]
+            if rf_node:
+                links=[(detail_name,'Explore RF'),(resource_url(RF),'Open RF in DIMES'),*links]
+            body,h=with_navigation(body,h,links)
             out[name]=canvas(title,'Area = unique observed online records' if layout is treemap else 'Angle = share of unique observed online records','Reconciled scopes; RF direct children expanded. Not the entire archive, not PDFs or bytes. Zero-online scopes absent.',stamp,body,h,interactive=True)
+            if rf_node:
+                # New local denominator; retain the global denominator in each node's metadata and title.
+                focus=replace(rf_node,name='Rockefeller Foundation online records')
+                body,h=layout(focus,global_total=tree.value)
+                body,h=with_navigation(body,h,[(name,'Back to overview'),(other.replace('.svg','-rf.svg'),'Switch chart'),(resource_url(RF),'Open RF in DIMES')])
+                out[detail_name]=canvas('RF online archive – '+('treemap' if layout is treemap else 'sunburst'),f'Online archive / Rockefeller Foundation · {focus.value:,} observed records','Local denominator: RF online records. Global share is also in each tooltip. Child scopes only as saved; not a new observation. Live DIMES may differ.',stamp,body,h,interactive=True)
     tree=hierarchy(s,True)
     if tree:
-        body,h=treemap(tree)
+        body,h=treemap(tree,unit='catalogued descriptions')
+        body,h=with_navigation(body,h,[(resource_url(RF),'Open RF in DIMES')]+([('online-treemap.svg','Online overview')] if 'online-treemap.svg' in out else []))
         out['rf-total-treemap.svg']=canvas('Rockefeller Foundation – collection size','Area = all descriptions in direct-child scopes, including each child root','Includes online and other descriptions and hierarchy levels; excludes the RF root. Not a global archive total or physical volume.',stamp,body,h,interactive=True)
     monitored=s.get('collections',[])
     if monitored:out['monitored-objects.svg']=bars('Selected collections: online object coverage','Green: online objects · grey: remaining objects','Only archival objects in fully inventoried selected scopes; hierarchy levels excluded.',stamp,[(x['name'],x['online_objects'],x['objects'],False) for x in monitored])
@@ -131,7 +155,9 @@ ORDER=[('online-treemap.svg','Online archive: relative sizes and nested scopes')
 
 def visual_block(rid,names,prefix=''):
     base=f'{prefix}assets/{rid}/{VERSION}'
-    sections=[f'<!-- RAC_VISUAL_REPORT_{VERSION.upper()} -->','## Visual summary','Saved observation, not live API data. Select an image to open its full-size SVG. For native tooltips and collection links, open the SVG as a standalone document in a browser (download it if needed); embedded GitHub images may not be interactive. DIMES links lead to live descriptions, not frozen observations. Counts are not file sizes.']
+    sections=[f'<!-- RAC_VISUAL_REPORT_{VERSION.upper()} -->','## Visual summary','Saved observation, not live API data. Select an image to open its full-size SVG. For native tooltips and links, open the standalone SVG via GitHub Raw (or download all SVGs for local navigation). Explore RF via the overview navigation or RF outline/inner ring; Back to overview and Switch chart stay in the saved observation. Other scopes open live DIMES. Embedded GitHub images are not interactive. DIMES links lead to live descriptions, not frozen observations. Counts are not file sizes.']
+    if 'online-treemap-rf.svg' in names and 'online-sunburst-rf.svg' in names:
+        sections.append(f'RF detail views: [Treemap]({base}/online-treemap-rf.svg) · [Sunburst]({base}/online-sunburst-rf.svg). Use Raw for interactive navigation.')
     for name,title in ORDER:
         if name in names:sections.extend([f'### {title}',f'<a href="{base}/{name}"><img src="{base}/{name}" width="90%" alt="{xml(title)}"></a>','---'])
     sections.extend([f'[Graphic provenance and SHA-256]({base}/manifest.json)',f'<!-- /RAC_VISUAL_REPORT_{VERSION.upper()} -->'])

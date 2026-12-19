@@ -34,7 +34,8 @@ Technical diagnostics are available on demand; they are not the starting point f
 
 | Next capabilities | Research benefit |
 |---|---|
-| 🎯 Citation Resolver (v0.4.0) | Match historical citations in books or notes to candidate archival records, with evidence and uncertainty. |
+| 🎯 Visual Archive Explorer (v0.3.1) | Browse the archive visually without a search term: treemap, sunburst, drill-down and collection context. |
+| 🧾 Citation Resolver (v0.4.0) | Match historical citations in books or notes to candidate archival records, with evidence and uncertainty. |
 | 📄 Digitization Request Assistant (v0.4.1) | Verify signatures and access conditions, prioritize documents and prepare requests for manual submission. |
 | 🔍 Historical Source Discovery (v0.5.0) | Discover and compare sources in locally available books and documents. |
 | 🕸️ Research Knowledge Graph (v0.6.0) | Explore documented connections between people, institutions, events and sources. |

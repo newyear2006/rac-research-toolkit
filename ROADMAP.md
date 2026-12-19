@@ -11,7 +11,9 @@
 | v0.1–0.2 | ✅ Foundation validated | Monitor, metadata, reproducible catalogue and distribution |
 | v0.3.0a–e | ✅ Research clients validated | Native PowerShell, browser explorer, local catalogue and offline PWA |
 | v0.3.0f | 🟢 Published; live probe passed | Three-client parity, research-first interface, full Chromium offline; corrected public probe completed |
-| v0.4.0 | 🎯 Next | Resolve historical archive citations |
+| Monitor visual edition v4 | 🟡 Implemented; publish and Raw navigation check open | Native SVG drill-down, paired views and live DIMES links |
+| v0.3.1a–c | 🎯 Next | Visual Archive Explorer: browse instead of requiring a search term |
+| v0.4.0 | ⬜ Planned after visual explorer | Resolve historical archive citations |
 | v0.4.1 | ⬜ Planned | Prepare digitization requests |
 | v0.5.0 | ⬜ Planned | Historical source discovery |
 | v0.6.0 | ⬜ Long term | Research knowledge graph |
@@ -20,11 +22,11 @@
 
 | User goal | Status | Acceptance criteria / next action |
 |---|---|---|
-| 🔎 Discover | ✅ | Search and filter metadata consistently across three clients; continue usability improvements. |
+| 🔎 Discover | ✅ | Search and filter metadata consistently across three clients; add visual browsing as an equal entry point (v0.3.1). |
 | 📚 Understand | ✅ | Browse hierarchy and readable source context; clarify evidence versus access status. |
 | 🔖 Collect | ✅ | Save/export selections and exchange between clients; multiple named lists and notes remain planned. |
 | 📴 Work offline | ✅ | Chromium full catalogue offline restart; Firefox fixtures; desktop practical installation. Mobile offline and two-version PWA updates still open. |
-| 🧾 Cite | 🎯 | Resolve historical citations, show candidates and evidence, preserve uncertainty and provide copyable citations. |
+| 🧾 Cite | ⬜ | Resolve historical citations, show candidates and evidence, preserve uncertainty and provide copyable citations. |
 | 📄 Request | ⬜ | Check access, prioritize sources, draft requests for human review and manual RACcess submission. |
 | 🕸️ Connect | ⬜ | Find related evidence in local documents and represent sourced relationships. |
 
@@ -45,7 +47,9 @@
 | v0.2.1 | 🟢 | Global monitor: manual productive run; 23,902 online descriptions reconciled (23,899 objects, 3 collections). First scheduled run and production comparison not confirmed here. |
 | v0.2.2 | ✅ | Serial and two-worker small probe; actual concurrent HTTP overlap not demonstrated, no higher-rate permission inferred. |
 | v0.2.2a | ✅ | Dated SVG reporting, 20 SVGs across three reports. |
-| Monitor visual edition v2 | 🟡 | Compact charts, latest-report page, online hierarchy treemap/sunburst and RF size treemap; local tests pass, publication from saved snapshots pending. |
+| Monitor visual edition v2 | ✅ | Compact charts, latest-report page, online hierarchy treemap/sunburst and RF size treemap; superseded by v3. |
+| Monitor visual edition v3 | ✅ | User confirmed native tooltips and live DIMES links in GitHub Raw SVGs. |
+| Monitor visual edition v4 | 🟡 | Native, script-free navigation between saved RF detail views and overview; renderer tests pass, production generation and Raw navigation open. |
 | v0.2.2b | ✅ | Seven-request batch preview; child online filter not reliable in RG12. |
 | v0.2.2c | ⏸ | Direct digital asset HEAD stopped after HTTP 403; no circumvention or untested manifest retrieval. |
 | v0.2.2d | ✅ | 23,106 METS parsed; 2,837 with PREMIS size metadata. |
@@ -63,6 +67,19 @@
 | v0.3.0f | ✅ | Three-client compatibility (50459039057); research-first UI tests pass. Public live verification tracked separately. |
 
 Historical experiments, failures, methodology and evidence are retained in [documentation](docs/README.md), [dated reports](reports/) and the [previous roadmap](https://github.com/newyear2006/rac-research-toolkit/blob/1c2857883f4361edffa5694037284203e15243c8/ROADMAP.md). Status refers to the tested scope, not universal compatibility.
+
+## Visual Archive Explorer — v0.3.1
+
+**Discover without having to know a search term.** Visual browsing is an equal entry point alongside full-text search, not a replacement for it.
+
+| Milestone | Status | Acceptance criteria |
+|---|---|---|
+| Reporting v4 | 🟡 | Native linked RF views, chart switching, visible return and live DIMES actions; publish and verify Raw navigation. |
+| v0.3.1a | 🎯 | Inline HTML treemap/sunburst, synchronized selection, full names and counts in a focus/hover/touch detail panel. Only suppress native node titles after accessible replacement is working. |
+| v0.3.1b | ⬜ | Query the local read-only SQLite hierarchy on demand; stable node identities, breadcrumbs, no network requirement. Explicit measures for all descriptions, linked METS and search matches; never equate missing METS with offline. |
+| v0.3.1c | ⬜ | Keyboard and touch navigation, visible actions plus optional context menu, open records, add to research list, copy archival paths and verified links. |
+
+Keep the dated monitor SVGs script-free and immutable. Live monitor scopes and EAD/SQLite catalogue identities and denominators must remain distinct until an explicit, verified crosswalk is available. No unsupported subdivisions or inferred digitization rates. Citation Resolver v0.4.0 follows this milestone.
 
 ## Ongoing work across every phase
 

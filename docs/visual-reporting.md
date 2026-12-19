@@ -1,8 +1,8 @@
-# Visual reporting (v0.2.2a, visual edition v2)
+# Visual reporting (v0.2.2a, visual edition v4)
 
 Independent analysis of saved DIMES observations, not an official RAC report.
 
-Python 3 standard library only. No API requests, external services, scripts inside SVG or remote fonts. The regular monitor generates charts after successful inventory collection and before committing. A renderer failure prevents the workflow from publishing a partial report. The API toolkit version in summary.json remains 0.2.1; the renderer has its own version v2.
+Python 3 standard library only. No API requests, external services, scripts inside SVG or remote fonts. The regular monitor generates charts after successful inventory collection and before committing. A renderer failure prevents the workflow from publishing a partial report. The API toolkit version in summary.json remains 0.2.1; the renderer has its own version v4.
 
 For an offline test: Actions → 03 📦 Data – Generate SVG Reports, leave `publish` false. It renders all automated snapshots from the checked-out branch and uploads the reports directory as an artifact. If satisfied, run again with `publish` true to commit charts and links. The manual baseline report itself is not modified; its transcribed documents count is used as a clearly marked history point where present. No new RAC requests. Do not start multiple RAC workflows together.
 
@@ -13,11 +13,11 @@ python -m unittest discover -s tests -p test_render_reports.py
 python scripts/render_reports.py --all
 ```
 
-Without `--all`, only the snapshot referenced by data/latest.json is rendered. Each observation gets a separate `*_RAC_Monitor_v2.md` with the original tables, linked from `reports/latest.md` for the latest saved observation. The original dated Markdown and v1 SVGs are untouched. Earlier observations get only charts supported by their saved observations. The history chart uses earlier observations only, in observation order (not a time-proportional axis), at most 12 points. No inference of unmeasured values. The manually transcribed baseline is marked with an asterisk. Diagnostic observations outside the saved production snapshots are not automatically imported.
+Without `--all`, only the snapshot referenced by data/latest.json is rendered. Each observation gets a separate `*_RAC_Monitor_v4.md` with the original tables, linked from `reports/latest.md` for the latest saved observation. The original dated Markdown and v1 SVGs are untouched. Earlier observations get only charts supported by their saved observations. The history chart uses earlier observations only, in observation order (not a time-proportional axis), at most 12 points. No inference of unmeasured values. The manually transcribed baseline is marked with an asterisk. Diagnostic observations outside the saved production snapshots are not automatically imported.
 
 ## Publication and citation
 
-New files live in `reports/<year>/assets/<run_id>/v2/`; earlier v1 files remain frozen. Each manifest lists exact SHA-256 hashes of the images and saved source summary/history inputs. An existing image directory is verified, not regenerated. A changed image or source summary triggers an error; a correction should use a new version/path, never silently overwrite the published one. Commit the entire directory. Git attributes preserve image bytes on Windows as well.
+New files live in `reports/<year>/assets/<run_id>/v4/`; earlier v1–v3 files remain frozen. Each manifest lists exact SHA-256 hashes of the images and saved source summary/history inputs. An existing image directory is verified, not regenerated. A changed image or source summary triggers an error; a correction should use a new version/path, never silently overwrite the published one. Commit the entire directory. Git attributes preserve image bytes on Windows as well.
 
 Use a commit-pinned raw image URL for blogs, e.g. `https://raw.githubusercontent.com/newyear2006/rac-research-toolkit/<commit>/reports/<year>/assets/<run_id>/v2/online-distribution.svg` (replace placeholders with actual values). Link back to the report at the same commit, and cite the observation date, RAC/DIMES and this independent toolkit. External platforms may require PNG rather than SVG; export locally if needed. No automatic PNG conversion is included in this release.
 
@@ -39,7 +39,7 @@ Use a commit-pinned raw image URL for blogs, e.g. `https://raw.githubusercontent
 
 ## Visual edition v3: discover collections directly
 
-The v2 section above describes the historical edition. The current renderer writes
+The v2 section above describes the historical edition. The v3 renderer wrote
 `reports/<year>/assets/<run_id>/v3/` and `*_RAC_Monitor_v3.md`; it does not change v1/v2
 assets or dated Markdown. `reports/latest.md` points to the current edition after a
 successful render. All chart counts, reconciliation rules and layouts are inherited
@@ -88,3 +88,35 @@ Run the existing offline visual-reporting workflow to generate v3 from saved
 observations. Its `publish` input controls whether to commit results; no RAC API
 calls are made. Regression tests cover full names, counts and paths, escaped XML,
 restricted URL generation, root-record identity and preservation of v2 files.
+
+
+## Visual edition v4: native drill-down
+
+The new immutable edition uses separate SVG documents in the same versioned
+folder. Open `online-treemap.svg` or `online-sunburst.svg` as a standalone SVG
+via GitHub Raw (or download all the SVGs together). Use **Explore RF** or the
+RF parent outline / inner ring to open `online-treemap-rf.svg` or
+`online-sunburst-rf.svg`. **Back to overview** returns to the corresponding
+whole-online-inventory view, and **Switch chart** switches between treemap and
+sunburst at the current scope. **Open RF in DIMES** is a separate, visible live
+link. Other nodes without a saved breakdown still open their verified DIMES
+collection directly. There is no custom mouse-button handling or JavaScript.
+Use Tab and Enter or touch the visible navigation targets; hover is optional.
+
+The RF detail charts use RF online descriptions as their local denominator.
+Tooltips retain the full path, local share and global online share; the latter
+uses `data-global-total`. `data-total` always describes the current chart.
+`data-url` retains the validated live resource URL even when the primary SVG
+`href` is a relative drill-down link; `data-drill-href` and `data-action`
+(`drill`, `external`, `none`) identify the primary interaction. HTML clients
+should consume these attributes without scraping tooltip text. The total-size
+RF treemap remains a distinct metric and does not imply online availability.
+
+Only the reconciled saved RF direct-child breakdown is expanded. No deeper
+scope memberships are invented, no requests are made and no subdivision is
+created for scopes without observed children. Both new SVGs are recorded in the
+same SHA-256 manifest. The older editions are retained. The standalone relative
+links are intended to work in Raw and in a local directory; actual GitHub Raw
+navigation requires a deployment check. Markdown image embedding is still
+static. The future Visual Archive Explorer (v0.3.1) will add dynamic local SQLite
+navigation and accessible HTML interaction; it is not implemented by this edition.
