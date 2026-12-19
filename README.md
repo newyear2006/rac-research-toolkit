@@ -28,13 +28,15 @@ The catalogue contains **metadata, not a full-text corpus of archival documents*
 3. Open an archival record, browse its context and add relevant records to your selection. Explicitly save or export your list.
 4. For offline use, wait for the offline application to be ready and optionally install it through your browser's app menu. Reopen using the same profile. Source websites and live availability checks require connectivity.
 
+The v0.3.1a [visual explorer preview](docs/visual-archive-explorer.md) is implemented in source (browser CI and publication pending): paired Treemap/Sunburst views of loaded, filtered descriptions grouped by finding aid. It does not show complete archive totals or the actual EAD hierarchy.
+
 Technical diagnostics are available on demand; they are not the starting point for research. See [user and developer guides](docs/README.md) for PowerShell, Python and browser details.
 
 ## Where are we going?
 
 | Next capabilities | Research benefit |
 |---|---|
-| 🎯 Visual Archive Explorer (v0.3.1) | Browse the archive visually without a search term: treemap, sunburst, drill-down and collection context. |
+| 🎯 Visual Archive Explorer (v0.3.1b–c) | Extend the visual preview with on-demand archive hierarchy, drill-down and research actions. |
 | 🧾 Citation Resolver (v0.4.0) | Match historical citations in books or notes to candidate archival records, with evidence and uncertainty. |
 | 📄 Digitization Request Assistant (v0.4.1) | Verify signatures and access conditions, prioritize documents and prepare requests for manual submission. |
 | 🔍 Historical Source Discovery (v0.5.0) | Discover and compare sources in locally available books and documents. |

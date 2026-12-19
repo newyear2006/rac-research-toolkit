@@ -12,7 +12,7 @@
 | v0.3.0a–e | ✅ Research clients validated | Native PowerShell, browser explorer, local catalogue and offline PWA |
 | v0.3.0f | 🟢 Published; live probe passed | Three-client parity, research-first interface, full Chromium offline; corrected public probe completed |
 | Monitor visual edition v4 | ✅ Published and practically validated | Native SVG drill-down, paired views and live DIMES links; 8/8 maintainer acceptance checks passed |
-| v0.3.1a–c | 🎯 Next | Visual Archive Explorer: browse instead of requiring a search term |
+| v0.3.1a–c | 🟡 a implemented; CI pending | Visual Archive Explorer: browse instead of requiring a search term |
 | v0.4.0 | ⬜ Planned after visual explorer | Resolve historical archive citations |
 | v0.4.1 | ⬜ Planned | Prepare digitization requests |
 | v0.5.0 | ⬜ Planned | Historical source discovery |
@@ -49,7 +49,7 @@
 | v0.2.2a | ✅ | Dated SVG reporting, 20 SVGs across three reports. |
 | Monitor visual edition v2 | ✅ | Compact charts, latest-report page, online hierarchy treemap/sunburst and RF size treemap; superseded by v3. |
 | Monitor visual edition v3 | ✅ | User confirmed native tooltips and live DIMES links in GitHub Raw SVGs. |
-| Monitor visual edition v4 | ✅ | Published; artifact run 50491922651 validated, 8/8 maintainer browser and workflow-summary checks passed on 2026-12-19. |
+| Monitor visual edition v4 | ✅ | Published; artifact run 50491922651 validated, 8/8 maintainer browser and workflow-summary checks passed on 2026-12-19; 50506427716 reproduced all 117 artifact files byte-exactly; maintainer confirmed 4 historical inputs verified, 2 local CRLF repairs. |
 | v0.2.2b | ✅ | Seven-request batch preview; child online filter not reliable in RG12. |
 | v0.2.2c | ⏸ | Direct digital asset HEAD stopped after HTTP 403; no circumvention or untested manifest retrieval. |
 | v0.2.2d | ✅ | 23,106 METS parsed; 2,837 with PREMIS size metadata. |
@@ -75,7 +75,7 @@ Historical experiments, failures, methodology and evidence are retained in [docu
 | Milestone | Status | Acceptance criteria |
 |---|---|---|
 | Reporting v4 | ✅ | Native linked RF views, chart switching, visible return, live DIMES actions and workflow summary accepted in practice. |
-| v0.3.1a | 🎯 | Inline HTML treemap/sunburst, synchronized selection, full names and counts in a focus/hover/touch detail panel. Only suppress native node titles after accessible replacement is working. |
+| v0.3.1a | 🟡 Implemented; CI pending | Inline SVG treemap/sunburst of visible loaded rows, grouped by finding aid; synchronized selection, full names and counts, native selector and titles retained. 27 Node tests and local simulated Chromium desktop/touch smoke passed; actual WASM/OPFS and offline CI pending. [Preview guide](docs/visual-archive-explorer.md). |
 | v0.3.1b | ⬜ | Query the local read-only SQLite hierarchy on demand; stable node identities, breadcrumbs, no network requirement. Explicit measures for all descriptions, linked METS and search matches; never equate missing METS with offline. |
 | v0.3.1c | ⬜ | Keyboard and touch navigation, visible actions plus optional context menu, open records, add to research list, copy archival paths and verified links. |
 

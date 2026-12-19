@@ -99,12 +99,33 @@ class Evidence:
  def save(self):
   (self.out/'browser-diagnostics.json').write_text(json.dumps({'lastStage':self.stage,'lastPageState':self.last,'messages':self.messages},indent=2,ensure_ascii=False))
 
+def check_visual(page,ev,expected):
+ ev.stage='visual-explorer'
+ if not page.locator('#visualExplorer').evaluate('(e)=>e.open'):page.locator('#visualExplorer summary').click()
+ page.locator('#visualTreemap').click()
+ leaves=page.locator('#visualChart [data-node-key^="node:"]')
+ assert leaves.count()==expected
+ key=leaves.first.get_attribute('data-node-key');label=leaves.first.get_attribute('aria-label')
+ leaves.first.hover();assert label.split(': ',1)[0] in page.locator('#visualDetail').text_content()
+ leaves.first.click();assert page.locator('#visualNode').input_value()==key
+ assert leaves.first.get_attribute('aria-pressed')=='true'
+ page.locator('#visualSunburst').click();assert page.locator('#visualNode').input_value()==key
+ assert page.locator('#visualChart [data-node-key="'+key+'"]').get_attribute('aria-pressed')=='true'
+ group=page.locator('#visualChart [data-node-key^="aid:"]').first.get_attribute('data-node-key')
+ page.locator('#visualNode').select_option(group);assert page.locator('#visualChart [data-node-key="'+group+'"]').get_attribute('aria-pressed')=='true'
+ page.locator('#visualTreemap').click();assert page.locator('#visualNode').input_value()==group
+ ev.log('visual-explorer-passed',visibleRows=expected,selectionSynchronized=True,hoverDetail=True)
+
 def check_explorer(page,ev,tmp):
  # Reference result is one known leaf, already shown by the normal smoke test.
  ev.stage='explorer-detail';page.locator('#results button').first.click();page.wait_for_function("document.querySelector('#explorerStatus').textContent==='Details geladen.' && !document.querySelector('#explorerControls').disabled")
  assert 'Fixture series' in page.locator('#detail').text_content() and 'fixture-digital' in page.locator('#detail').text_content()
  page.get_by_role('button',name='Benachbarte Archivalien',exact=True).click();page.wait_for_function("document.querySelector('#gridCount').textContent.startsWith('2 von 2') && !document.querySelector('#explorerControls').disabled")
+ check_visual(page,ev,2)
  page.locator('#gridFilter').fill('neighbour');assert page.locator('#results tr').count()==1
+ assert page.locator('#visualChart [data-node-key^="node:"]').count()==1
+ page.locator('#gridFilter').fill('no-such-fixture-record');assert page.locator('#visualEmpty').is_visible() and page.locator('#visualChart').is_hidden()
+ page.locator('#gridFilter').fill('neighbour')
  page.locator('#selectVisible').click();page.locator('#gridFilter').fill('');assert page.locator('#results tr').count()==2
  page.get_by_role('button',name='Titel',exact=True).click();assert 'Fixture neighbour' in page.locator('#results tr').first.inner_text()
  with page.expect_download() as dl:page.locator('#selectionExport').click()
@@ -140,11 +161,13 @@ def offline_restart(browser_type,profile,site_url,ev,reference,full):
    page.locator('#selectionLoadLocal').click();page.wait_for_function("document.querySelector('#explorerStatus').textContent.includes('Archividentitäten geprüft und lokal geladen') && !document.querySelector('#explorerControls').disabled",timeout=300000)
    assert page.locator('#selectionLabel').input_value()=='Offline fixture test'
    assert page.locator('#results tr').count()==1
+   check_visual(page,ev,1)
    keys=page.evaluate("async()=>{const p='rac-shell-v1:'+new URL('./',location.href).href+':';const a=(await caches.keys()).filter(k=>k.startsWith(p));return (await Promise.all(a.map(async k=>(await (await caches.open(k)).keys()).map(r=>r.url)))).flat()}")
+   assert any(k.endswith('/visual-layout.mjs') for k in keys) and any(k.endswith('/visual-ui.mjs') for k in keys)
    assert keys and not any('catalogues/' in k or k.endswith('.zip') or k.endswith('.sqlite') for k in keys)
    assert not any('catalogue.sqlite.zip' in r or '/releases/assets/' in r for r in requests)
    assert json.loads(page.locator('#installation').text_content())['downloadedBytes']==0
-   return {'status':'passed','offline':True,'cachedShellAssets':len(keys),'catalogueDownloadRequests':0,'reference':reference,'localSelectionRestored':True}
+   return {'status':'passed','offline':True,'cachedShellAssets':len(keys),'catalogueDownloadRequests':0,'reference':reference,'localSelectionRestored':True,'visualExplorerOffline':True}
 
 def save_offline_selection(page):
  wait_shell(page)

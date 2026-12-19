@@ -16,6 +16,7 @@ Current guide as of 2026-12-19. [Project overview](../README.md) · [Roadmap](..
 | [Catalogue statistics](catalogue-statistics-preview.md) | SQLite schema and build/index provenance |
 | [Browser explorer](browser-archive-explorer-preview.md) | Earlier UI and selection examples; current workflow names in the workflow index |
 | [Measurement methodology](methodology.md) | Monitor semantics and request policy; distinct from the fixed metadata catalogue |
+| [Visual Archive Explorer](visual-archive-explorer.md) | v0.3.1a loaded-row Treemap/Sunburst preview; CI pending |
 | [Visual reporting](visual-reporting.md) | Dated immutable SVGs and reproducibility |
 | [Action runtime maintenance](action-runtime-maintenance.md) | Reviewed runtime baseline, dependency upgrade rules |
 
