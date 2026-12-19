@@ -20,16 +20,21 @@ sys.path.insert(0,str(ROOT/'scripts'))
 from search_catalogue import search
 from research_selection import catalogue,entry,make_selection,read_selection,save,load,digest
 QUERIES=json.loads(Path(__file__).with_name('queries.json').read_text(encoding='utf-8'))
+DATE_QUERIES=json.loads(Path(__file__).with_name('date-queries.json').read_text(encoding='utf-8'))
+def queries_for(schema): return QUERIES + (DATE_QUERIES if str(schema)=='2' else [])
 KEYS=('id','aid','title','level','date_text','signature','component_id','aspace_uri','source_url','online_status')
 
 def project(rows,keys=KEYS):
     return [{k:r[k] for k in keys} for r in rows]
 
+def python_args(q,identity):
+    args=dict(query=None,phrase=False,aid=None,level=None,aspace_uri=None,year_from=None,year_to=None,include_unknown_dates=False,box=None,folder=None,mets='any',include_resources=False,limit=30,commit=identity['source_commit'])
+    args.update(q);return args
+
 def python_queries(db,identity):
     result={}
-    for q in QUERIES:
-        args=dict(query=None,phrase=False,aid=None,level=None,aspace_uri=None,year_from=None,year_to=None,include_unknown_dates=False,box=None,folder=None,mets='any',include_resources=False,limit=30,commit=identity['source_commit'])
-        args.update(q);result[q['name']]=search(db,SimpleNamespace(**args))
+    for q in queries_for(identity['schema']):
+        result[q['name']]=search(db,SimpleNamespace(**python_args(q,identity)))
     return result
 
 def same(a,b,label):
@@ -64,7 +69,10 @@ def browser_collect(site,db,manifest,work,ids):
             page.locator('#database').set_input_files(str(db))
             installed=page.evaluate("()=>window.callRac('install',document.querySelector('#database').files[0])")
             same(installed['sha256'],manifest['database']['sha256'],'OPFS SHA-256');same(installed['nativeReadOnly'],1,'OPFS read-only')
-            results={q['name']:rpc('search',{k:v for k,v in q.items() if k!='name'})['results'] for q in QUERIES}
+            searches={q['name']:rpc('search',{k:v for k,v in q.items() if k!='name'}) for q in queries_for(manifest['schema_version'])}
+            results={name:r['results'] for name,r in searches.items()}
+            date_totals={q['name']:searches[q['name']]['total'] for q in DATE_QUERIES} if str(manifest['schema_version'])=='2' else {}
+            date_detail=rpc('explore','details',results['date-exact'][0]['id'])['archivalDates'] if results.get('date-exact') else []
             same([x['id'] for x in results['signature']],[ids[0]],'reference')
             detail=rpc('explore','details',ids[0]);children=rpc('explore','children',detail['node']['parent_id'],0,100)
             if children['more']:raise AssertionError('Reference children exceed page')
@@ -74,7 +82,7 @@ def browser_collect(site,db,manifest,work,ids):
             except Exception as e:
                 if 'identity mismatch' not in str(e): raise
             else:raise AssertionError('Browser accepted tampered identity')
-            return {'queries':results,'detail':detail,'children':children['results'],'imports':imports,'installed':installed,'sqlite':env['sqlite'],'browser':pw.chromium.name}
+            return {'queries':results,'dateTotals':date_totals,'dateDetail':date_detail,'detail':detail,'children':children['results'],'imports':imports,'installed':installed,'sqlite':env['sqlite'],'browser':pw.chromium.name}
 
 def run(a,report):
     manifest=json.loads((a.site/'catalogue-manifest.json').read_text());same(digest(a.db),manifest['database']['sha256'],'input SHA-256')
@@ -95,6 +103,15 @@ def run(a,report):
                 same(project(ps['queries'][name]),project(rows),f'{name}: PowerShell vs Python')
                 same(project(br['queries'][name]),project(rows),f'{name}: Browser vs Python')
                 report['queries'][name]={'returned':len(rows),'ids':[r['id'] for r in rows]}
+            if identity['schema']=='2':
+                totals={q['name']:search(db,SimpleNamespace(**python_args(q,identity),count_only=True)) for q in DATE_QUERIES}
+                same(ps['dateTotals'],totals,'PowerShell date counts');same(br['dateTotals'],totals,'Browser date counts')
+                report['historicalDateTotals']=totals
+                if py['date-exact']:
+                    dates=py['date-exact'][0]['archival_dates']
+                    same(br['dateDetail'],dates,'Browser original date fields')
+                    same(ps['dateDetail'],dates,'PowerShell original date fields and typed bounds')
+                    report['historicalDateFields']=len(dates)
             same([x['id'] for x in ps['ancestors']],[x['id'] for x in ref['ancestor_context']],'PowerShell ancestors')
             same([x['id'] for x in br['detail']['ancestors']],[x['id'] for x in ref['ancestor_context']],'Browser ancestors')
             children=[r[0] for r in db.execute('SELECT id FROM nodes WHERE parent_id=? ORDER BY id',(ref['parent_id'],))]

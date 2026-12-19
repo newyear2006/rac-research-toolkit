@@ -27,6 +27,8 @@ jobs:
           python -m unittest discover -s tests -p test_date_inventory.py
           python -m unittest discover -s tests -p test_catalogue_model_benchmark.py
           python -m unittest discover -s tests -p test_catalogue_schema2.py
+          python -m unittest discover -s tests -p test_historical_date_search.py
+          node --test tests/browser-lab/test-core.mjs
           python -m unittest discover -s tests/three-client -p test_selection.py
           node --test tests/browser-lab/test-versions.mjs
       - name: Build unpublished schema 2 from the verified pinned release
@@ -41,6 +43,8 @@ jobs:
         run: |
           python -m pip install playwright==1.56.0
           python -m playwright install --with-deps chromium
+      - name: Verify historical dates in actual PWA online and offline
+        run: python tests/three-client/date-browser.py --site site --out schema2-evidence
       - name: Install verified native PowerShell SQLite provider
         shell: pwsh
         run: |

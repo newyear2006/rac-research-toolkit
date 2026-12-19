@@ -7,6 +7,8 @@ function Search-RacCatalogue {
     .EXAMPLE
     Search-RacCatalogue 'Nelson Rockefeller' -YearFrom 1947 -YearTo 1947
     .EXAMPLE
+    Search-RacCatalogue -Date ([datetime]'1963-11-22') -DateMatch Exact -CountOnly
+    .EXAMPLE
     Search-RacCatalogue -FindingAid FA057 -Box 13 -Folder 197
     #>
     [CmdletBinding()]
@@ -15,6 +17,8 @@ function Search-RacCatalogue {
         [switch]$Phrase,[Alias('Aid')][ValidateNotNullOrEmpty()][string]$FindingAid,
         [ValidateNotNullOrEmpty()][string]$Level,[ValidateNotNullOrEmpty()][string]$AspaceUri,
         [ValidateRange(1,9999)][int]$YearFrom,[ValidateRange(1,9999)][int]$YearTo,[switch]$IncludeUnknownDates,
+        [datetime]$Date,[datetime]$DateFrom,[datetime]$DateTo,
+        [ValidateSet('Overlap','Contained','Exact')][string]$DateMatch='Overlap',[switch]$CountOnly,
         [ValidateNotNullOrEmpty()][string]$Box,[ValidateNotNullOrEmpty()][string]$Folder,
         [ValidateSet('Any','Linked','Unlinked')][string]$Mets='Any',[switch]$IncludeResources,[ValidateRange(1,1000)][int]$Limit=20
     )
@@ -40,6 +44,22 @@ function Search-RacCatalogue {
         if ($IncludeUnknownDates) { $condition = "($condition OR n.year_start IS NULL)" }
         $where.Add("($condition)")
     }
+    $hasDate=$PSBoundParameters.ContainsKey('Date'); $hasFrom=$PSBoundParameters.ContainsKey('DateFrom'); $hasTo=$PSBoundParameters.ContainsKey('DateTo')
+    $historical=$hasDate -or $hasFrom -or $hasTo
+    if ($historical) {
+        if ($hasDate -and ($hasFrom -or $hasTo)) { throw 'Use Date or DateFrom/DateTo, not both' }
+        if ($dates.Count) { throw 'Use date bounds or year bounds, not both' }
+        if (-not $script:RacMeta -or $script:RacMeta.schema -ne '2') { throw 'Historical date search requires catalogue schema 2' }
+        if ($hasDate) { $DateFrom=$Date; $DateTo=$Date; $hasFrom=$true; $hasTo=$true }
+        if ($hasFrom -and $hasTo -and $DateFrom.Date -gt $DateTo.Date) { throw 'Invalid date range' }
+        $parts=[Collections.Generic.List[string]]::new(); $parts.Add('d.lower_bound IS NOT NULL')
+        if ($DateMatch -eq 'Exact') { $parts.Add("d.lower_bound=d.upper_bound AND d.start_precision='day' AND d.end_precision='day'") }
+        if ($hasFrom) { $column=if($DateMatch -eq 'Overlap'){'upper_bound'}else{'lower_bound'}; $parts.Add("d.$column>=@df"); $params.df=$DateFrom.ToString('yyyy-MM-dd',[Globalization.CultureInfo]::InvariantCulture) }
+        if ($hasTo) { $column=if($DateMatch -eq 'Overlap'){'lower_bound'}else{'upper_bound'}; $parts.Add("d.$column<=@dt"); $params.dt=$DateTo.ToString('yyyy-MM-dd',[Globalization.CultureInfo]::InvariantCulture) }
+        $condition="n.id IN (SELECT d.node_id FROM archival_date_fields d WHERE $($parts -join ' AND '))"
+        if ($IncludeUnknownDates) { $condition+=' OR NOT EXISTS (SELECT 1 FROM archival_date_fields d WHERE d.node_id=n.id AND d.lower_bound IS NOT NULL)' }
+        $where.Add("($condition)")
+    } elseif ($DateMatch -ne 'Overlap') { throw 'DateMatch requires date bounds' }
     foreach ($typ in @('box','folder')) {
         $val = if ($typ -eq 'box') { $Box } else { $Folder }
         if ($val) { $where.Add("EXISTS (SELECT 1 FROM containers c WHERE c.node_id=n.id AND c.type=@${typ}type AND c.value=@$typ)"); $params[$typ]=$val; $params["${typ}type"]=$typ }
@@ -47,7 +67,40 @@ function Search-RacCatalogue {
     if ($Mets -ne 'Any') { $prefix = if ($Mets -eq 'Unlinked') {'NOT '} else {''}; $where.Add("${prefix}EXISTS (SELECT 1 FROM digital_objects d WHERE d.node_id=n.id)") }
     if (-not $where.Count) { throw 'At least one search/filter required' }
     if (-not $IncludeResources) { $where.Add("n.kind='component'") }
+    if ($CountOnly) { $count=Invoke-RacSql "SELECT count(*) AS total FROM nodes n $join WHERE $($where -join ' AND ')" $params; return [long]$count.total }
     $params.limit = $Limit
     $sql = "SELECT n.*, $score AS score, f.blob, f.xml_status, f.header_status FROM nodes n JOIN findings f ON f.aid=n.aid $join WHERE $($where -join ' AND ') ORDER BY $order LIMIT @limit"
-    foreach ($r in @(Invoke-RacSql $sql $params)) { Expand-RacRow $r }
+    foreach ($r in @(Invoke-RacSql $sql $params)) {
+        $expanded=Expand-RacRow $r
+        if ($historical) { $expanded | Add-Member -NotePropertyName archival_dates -NotePropertyValue @(Get-RacCatalogueDate -Id $r.id) }
+        $expanded
+    }
+}
+
+function Get-RacCatalogueDate {
+    <#
+    .SYNOPSIS
+    Returns each original EAD date field with precision, uncertainty and typed search bounds (schema 2).
+    .DESCRIPTION
+    LowerBound and UpperBound are inclusive calendar bounds, not asserted dates. ExactDate is populated only for single-day fields, including explicitly uncertain fields. Dates are timezone-free; no time-of-day inference.
+    #>
+    [CmdletBinding(DefaultParameterSetName='Id')]
+    param([Parameter(Mandatory,Position=0,ParameterSetName='Id')][ValidateRange(1,9223372036854775807)][long]$Id,
+          [Parameter(Mandatory,ValueFromPipeline,ParameterSetName='Object')][ValidateNotNull()][psobject]$InputObject)
+    process {
+        $ErrorActionPreference='Stop'
+        if (-not $script:RacMeta -or $script:RacMeta.schema -ne '2') { throw 'Historical date search requires catalogue schema 2' }
+        $node=Resolve-RacExplorerRow -Id $Id -InputObject $InputObject
+        $raw=ConvertFrom-RacJson $node.raw_fields
+        foreach ($d in @(Invoke-RacSql 'SELECT * FROM archival_date_fields WHERE node_id=@id ORDER BY ordinal' @{id=$node.id})) {
+            $lower=$null; $upper=$null; $exact=$null
+            if ($null -ne $d.lower_bound) {
+                $lower=[datetime]::ParseExact($d.lower_bound,'yyyy-MM-dd',[Globalization.CultureInfo]::InvariantCulture)
+                $upper=[datetime]::ParseExact($d.upper_bound,'yyyy-MM-dd',[Globalization.CultureInfo]::InvariantCulture)
+                if ($lower -eq $upper -and $d.start_precision -eq 'day' -and $d.end_precision -eq 'day') { $exact=$lower }
+            }
+            $original=$raw.dates[[int]$d.ordinal]
+            [pscustomobject]@{node_id=$node.id;ordinal=$d.ordinal;classification=$d.classification;LowerBound=$lower;UpperBound=$upper;ExactDate=$exact;start_precision=$d.start_precision;end_precision=$d.end_precision;certainty=$d.certainty;date_type=$d.date_type;original_text=$original.value;original_attributes=$original.attributes}
+        }
+    }
 }

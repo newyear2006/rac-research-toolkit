@@ -6,7 +6,7 @@
     Description = 'Read-only catalogue metadata research; independent of RAC.'
     PowerShellVersion = '7.4'
     CompatiblePSEditions = @('Core')
-    FunctionsToExport = @('Connect-RacCatalogue','Disconnect-RacCatalogue','Get-RacCatalogueInfo','Get-RacCatalogueStatistics','Search-RacCatalogue','Get-RacFindingAid','Get-RacArchivalObject','Get-RacDigitalObject','Get-RacCatalogueRelease','Get-RacLocalCatalogue','Test-RacCatalogue','Update-RacCatalogue','Install-RacCatalogueProvider','Get-RacCatalogueNode','Get-RacCatalogueChild','Get-RacCatalogueAncestor','Export-RacResearchSelection','Import-RacResearchSelection')
+    FunctionsToExport = @('Connect-RacCatalogue','Disconnect-RacCatalogue','Get-RacCatalogueInfo','Get-RacCatalogueStatistics','Search-RacCatalogue','Get-RacCatalogueDate','Get-RacFindingAid','Get-RacArchivalObject','Get-RacDigitalObject','Get-RacCatalogueRelease','Get-RacLocalCatalogue','Test-RacCatalogue','Update-RacCatalogue','Install-RacCatalogueProvider','Get-RacCatalogueNode','Get-RacCatalogueChild','Get-RacCatalogueAncestor','Export-RacResearchSelection','Import-RacResearchSelection')
     CmdletsToExport = @()
     VariablesToExport = @()
     AliasesToExport = @()

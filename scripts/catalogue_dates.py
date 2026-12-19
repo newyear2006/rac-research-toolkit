@@ -58,3 +58,50 @@ def date_counts(db):
         'nodes_without_own_dates': 'SELECT count(*) FROM nodes n WHERE NOT EXISTS (SELECT 1 FROM archival_date_fields d WHERE d.node_id=n.id)',
         'nodes_without_valid_dates': 'SELECT count(*) FROM nodes n WHERE NOT EXISTS (SELECT 1 FROM archival_date_fields d WHERE d.node_id=n.id AND d.lower_bound IS NOT NULL)',
     }.items()}
+
+
+def date_filter(db, args):
+    """Own valid EAD intervals only. Exact = single-day field within the window."""
+    import datetime
+    import re
+    day, low, high = (getattr(args, k, None) for k in ('date','date_from','date_to'))
+    mode = getattr(args, 'date_match', 'overlap')
+    if mode not in ('overlap','contained','exact'):
+        raise ValueError('Invalid date match mode')
+    if day is None and low is None and high is None:
+        if mode != 'overlap': raise ValueError('Date match requires date bounds')
+        return '', []
+    if day is not None:
+        if low is not None or high is not None: raise ValueError('Use date or date-from/date-to, not both')
+        low = high = day
+    if args.year_from is not None or args.year_to is not None:
+        raise ValueError('Use date bounds or year bounds, not both')
+    for value in (low, high):
+        if value is not None:
+            if not isinstance(value,str) or not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}',value):
+                raise ValueError('Date must be YYYY-MM-DD')
+            datetime.date.fromisoformat(value)
+    if low is not None and high is not None and low > high:
+        raise ValueError('Invalid date range')
+    if one(db,"SELECT value FROM meta WHERE key='schema'") != '2':
+        raise ValueError('Historical date search requires catalogue schema 2')
+    filters=['d.lower_bound IS NOT NULL']; bind=[]
+    if mode == 'exact': filters.append("d.lower_bound=d.upper_bound AND d.start_precision='day' AND d.end_precision='day'")
+    if low is not None:
+        filters.append(('d.upper_bound' if mode=='overlap' else 'd.lower_bound')+'>=?'); bind.append(low)
+    if high is not None:
+        filters.append(('d.lower_bound' if mode=='overlap' else 'd.upper_bound')+'<=?'); bind.append(high)
+    condition='n.id IN (SELECT d.node_id FROM archival_date_fields d WHERE '+' AND '.join(filters)+')'
+    if args.include_unknown_dates:
+        condition+=' OR NOT EXISTS (SELECT 1 FROM archival_date_fields d WHERE d.node_id=n.id AND d.lower_bound IS NOT NULL)'
+    return '('+condition+')', bind
+
+
+def read_node_dates(db, node_id, raw_fields):
+    """ISO bounds are search bounds, not fabricated exact historical dates."""
+    result=[]
+    for row in db.execute('SELECT * FROM archival_date_fields WHERE node_id=? ORDER BY ordinal',(node_id,)):
+        item=dict(row); original=raw_fields['dates'][item['ordinal']]
+        item['original_text']=original['value']; item['original_attributes']=original['attributes']
+        result.append(item)
+    return result

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Local read-only search of catalogue metadata. No network or query logging."""
 import argparse
+from catalogue_dates import date_filter, read_node_dates
 import json
 from pathlib import Path
 import re
@@ -30,18 +31,24 @@ def search(db,a):
         condition=' AND '.join(dates)
         if a.include_unknown_dates: condition='('+condition+' OR n.year_start IS NULL)'
         where.append('('+condition+')')
+    clause, values = date_filter(db, a)
+    if clause:
+        where.append(clause); args.extend(values)
     for typ in ('box','folder'):
         val=getattr(a,typ)
         if val:
             where.append('EXISTS (SELECT 1 FROM containers c WHERE c.node_id=n.id AND c.type=? AND c.value=?)'); args.extend((typ,val))
     if a.mets!='any': where.append(('NOT ' if a.mets=='unlinked' else '')+'EXISTS (SELECT 1 FROM digital_objects d WHERE d.node_id=n.id)')
     if not where: raise ValueError('At least one search/filter required')
-    if not (a.query or any(getattr(a,k) is not None for k in ('aid','level','aspace_uri','year_from','year_to','box','folder')) or a.mets!='any'): raise ValueError('At least one search/filter required')
+    if not (clause or a.query or any(getattr(a,k) is not None for k in ('aid','level','aspace_uri','year_from','year_to','box','folder')) or a.mets!='any'): raise ValueError('At least one search/filter required')
+    if getattr(a,'count_only',False):
+        return db.execute(f'SELECT count(*) FROM nodes n {join} WHERE '+ ' AND '.join(where),args).fetchone()[0]
     sql=f'SELECT n.*, {score} AS score, f.blob, f.xml_status, f.header_status FROM nodes n JOIN findings f ON f.aid=n.aid {join} WHERE '+ ' AND '.join(where)+f' ORDER BY {order} LIMIT ?'
     rows=[dict(r) for r in db.execute(sql,(*args,a.limit))]
     for r in rows:
         r['raw_fields']=json.loads(r['raw_fields']); r['dimes_links']=json.loads(r['dimes_links']); r['digital_objects']=[dict(x) for x in db.execute('SELECT digital_id,path,blob FROM digital_objects WHERE node_id=? ORDER BY path',(r['id'],))]
         r['effective_containers']=[dict(x) for x in db.execute('SELECT type,value,source_id FROM containers WHERE node_id=? ORDER BY type,value',(r['id'],))]
+        if clause: r['archival_dates']=read_node_dates(db,r['id'],r['raw_fields'])
         r['ancestor_context']=[]; parent=r['parent_id']
         while parent is not None:
             row=dict(db.execute('SELECT id,parent_id,title,level,component_id,aspace_uri,access_notes,use_notes,raw_fields FROM nodes WHERE id=?',(parent,)).fetchone())
@@ -54,7 +61,7 @@ def search(db,a):
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__); p.add_argument('--db',type=Path,required=True); p.add_argument('query',nargs='?'); p.add_argument('--phrase',action='store_true'); p.add_argument('--aid'); p.add_argument('--level'); p.add_argument('--aspace-uri'); p.add_argument('--year-from',type=int); p.add_argument('--year-to',type=int); p.add_argument('--include-unknown-dates',action='store_true'); p.add_argument('--box'); p.add_argument('--folder'); p.add_argument('--mets',choices=['any','linked','unlinked'],default='any'); p.add_argument('--include-resources',action='store_true'); p.add_argument('--limit',type=int,default=20); p.add_argument('--json',action='store_true'); a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__); p.add_argument('--db',type=Path,required=True); p.add_argument('query',nargs='?'); p.add_argument('--phrase',action='store_true'); p.add_argument('--aid'); p.add_argument('--level'); p.add_argument('--aspace-uri'); p.add_argument('--year-from',type=int); p.add_argument('--year-to',type=int); p.add_argument('--include-unknown-dates',action='store_true'); p.add_argument('--box'); p.add_argument('--folder'); p.add_argument('--mets',choices=['any','linked','unlinked'],default='any'); p.add_argument('--include-resources',action='store_true'); p.add_argument('--limit',type=int,default=20); p.add_argument('--json',action='store_true'); p.add_argument('--date'); p.add_argument('--date-from'); p.add_argument('--date-to'); p.add_argument('--date-match',choices=['overlap','contained','exact'],default='overlap'); p.add_argument('--count-only',action='store_true'); a=p.parse_args()
     if not 1<=a.limit<=1000: p.error('limit must be 1..1000')
     if any(v is not None and not 1<=v<=9999 for v in (a.year_from,a.year_to)) or a.year_from is not None and a.year_to is not None and a.year_from>a.year_to: p.error('invalid year range')
     try:
@@ -65,6 +72,9 @@ def main():
             from catalogue_schema import validate_readable
             validate_readable(db,meta['schema'])
             a.commit=meta['source_commit']; rows=search(db,a)
+        if a.count_only:
+            print(json.dumps({'source_commit':a.commit,'total_matches':rows}) if a.json else rows)
+            return 0
         if a.json: print(json.dumps({'source_commit':a.commit,'returned':len(rows),'limit':a.limit,'results':rows},ensure_ascii=False,indent=2))
         else:
             print(f'Source commit: {a.commit} | returned {len(rows)} (limit {a.limit})')

@@ -14,3 +14,11 @@ test('literal query with Unicode, range and ranking',()=>{const r=querySpec({que
 test('signature uses parameters',()=>{let r=querySpec({aid:'FA057',box:'13',folder:"197' OR 1=1",limit:10});assert.deepEqual(r.bind,['FA057.xml','box','13','folder',"197' OR 1=1",10]);assert.ok(!r.sql.includes('OR 1=1'));});
 test('invalid dates, limits and empty search rejected',()=>{for(const q of [{},{query:'!!!'},{query:'x',limit:1001},{year_from:1948,year_to:1947}])assert.throws(()=>querySpec(q));});
 process.on('exit',()=>rmSync(dir,{recursive:true,force:true}));
+
+ test('historical date query validates schema and calendar and preserves binds',()=>{
+  const r=querySpec({date:'1963-11-22',date_match:'exact',limit:1},'2');
+  assert.deepEqual(r.bind,['1963-11-22','1963-11-22',1]);assert.deepEqual(r.countBind,['1963-11-22','1963-11-22']);assert.match(r.sql,/d.lower_bound=d.upper_bound/);
+  assert.throws(()=>querySpec({date:'1963-11-22'}),/schema 2/);
+  for(const q of [{date:'1963-02-29'},{date:'0000-01-01'},{date:'1963-1-01'},{date:'1963-11-22',year_from:1963},{date_from:'1964-01-01',date_to:'1963-01-01'},{date:'1963-11-22',date_from:'1963-11-21'},{date_match:'exact',query:'x'}])assert.throws(()=>querySpec(q,'2'));
+  assert.doesNotThrow(()=>querySpec({date:'2000-02-29'},'2'));
+ });

@@ -43,12 +43,13 @@ def reveal(page, selector):
 
 def assert_research_first(page):
  assert page.locator('#query').is_visible() and page.locator('#query').input_value()==''
+ assert page.locator('#dateFrom').is_disabled() and page.locator('#dateTo').is_disabled()
  assert page.locator('#from').input_value()=='' and page.locator('#to').input_value()==''
  assert page.evaluate("document.querySelector('#research').compareDocumentPosition(document.querySelector('#catalogue-manager')) & Node.DOCUMENT_POSITION_FOLLOWING")
  for id in ('environment','localVersions','corsResult','events','installation'):
   assert not page.locator('#'+id).is_visible(),id
  assert not page.locator('#advancedFilters').evaluate('e=>e.open')
- assert page.locator('#appVersion').inner_text()=='0.3.1b.1'
+ assert page.locator('#appVersion').inner_text()=='0.3.2c'
  assert page.locator('#catalogueReady').get_attribute('data-state')!='ready'
  assert page.locator('#visualNav').is_visible() and page.locator('#visualNav').get_attribute('href')=='#archive-visual'
  # Playwright's is_disabled() does not recognize fieldset itself.
@@ -226,7 +227,7 @@ def offline_restart(browser_type,profile,site_url,ev,reference,full):
   with ev.watch(page):
    response=page.goto(site_url,timeout=60000);assert response and response.from_service_worker, 'Offline navigation was not served by service worker';ev.wait(page,'offline-catalogue-open',"document.querySelector('#status').textContent==='Katalog geöffnet' && !document.querySelector('#auto').disabled",since=0,timeout=300000)
    assert page.evaluate('!navigator.onLine && !!navigator.serviceWorker.controller')
-   check_ready(page);assert page.locator('#appVersion').inner_text()=='0.3.1b.1'
+   check_ready(page);assert page.locator('#appVersion').inner_text()=='0.3.2c'
    page.wait_for_function("document.querySelector('#appUpdateStatus').textContent.includes('Offline')")
    check_archive_root(page,ev,full)
    assert ev.reference(page,full)==reference

@@ -1,5 +1,6 @@
 // Same literal tokenization and ranked query as scripts/search_catalogue.py, limited preview fields.
-export function querySpec(q){
+export function querySpec(q,schema='1'){
+
   const where=q.include_resources?[]:["n.kind='component'"], bind=[];
   let join='',score='NULL',order='n.aid,n.id';
   const query=(q.query||'').trim();
@@ -9,9 +10,27 @@ export function querySpec(q){
   for(const [key,expr] of [['year_from','n.year_end>=?'],['year_to','n.year_start<=?']])if(q[key]!==undefined&&q[key]!==null&&q[key]!==''){let v=Number(q[key]);if(!Number.isInteger(v)||v<1||v>9999)throw Error('Invalid year');dates.push(expr);bind.push(v);}
   if(q.year_from&&q.year_to&&Number(q.year_from)>Number(q.year_to))throw Error('Invalid year range');
   if(dates.length)where.push('('+dates.join(' AND ')+(q.include_unknown_dates?' OR n.year_start IS NULL':'')+')');
+  const day=q.date||null;let low=q.date_from||null,high=q.date_to||null;
+  const mode=q.date_match||'overlap';
+  if(!['overlap','contained','exact'].includes(mode))throw Error('Invalid date match mode');
+  if(day||low||high){
+    if(day&&(low||high))throw Error('Use date or date bounds, not both');
+    if(dates.length)throw Error('Use date bounds or year bounds, not both');
+    if(String(schema)!=='2')throw Error('Historical date search requires catalogue schema 2');
+    if(day)low=high=day;
+    for(const v of [low,high])if(v!==null){
+      if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v)||v.startsWith('0000')||!Number.isFinite(Date.parse(v+'T00:00:00Z'))||new Date(v+'T00:00:00Z').toISOString().slice(0,10)!==v)throw Error('Invalid calendar date');
+    }
+    if(low&&high&&low>high)throw Error('Invalid date range');
+    const parts=['d.lower_bound IS NOT NULL'];
+    if(mode==='exact')parts.push("d.lower_bound=d.upper_bound AND d.start_precision='day' AND d.end_precision='day'");
+    if(low){parts.push((mode==='overlap'?'d.upper_bound':'d.lower_bound')+'>=?');bind.push(low);}
+    if(high){parts.push((mode==='overlap'?'d.lower_bound':'d.upper_bound')+'<=?');bind.push(high);}
+    where.push('(n.id IN (SELECT d.node_id FROM archival_date_fields d WHERE '+parts.join(' AND ')+')'+(q.include_unknown_dates?' OR NOT EXISTS (SELECT 1 FROM archival_date_fields d WHERE d.node_id=n.id AND d.lower_bound IS NOT NULL)':'')+')');
+  }else if(mode!=='overlap')throw Error('Date match requires date bounds');
   for(const typ of ['box','folder'])if(q[typ]){where.push('EXISTS (SELECT 1 FROM containers c WHERE c.node_id=n.id AND c.type=? AND c.value=?)');bind.push(typ,String(q[typ]));}
   if(['linked','unlinked'].includes(q.mets))where.push((q.mets==='unlinked'?'NOT ':'')+'EXISTS (SELECT 1 FROM digital_objects d WHERE d.node_id=n.id)');
   if(where.length===(q.include_resources?0:1))throw Error('At least one search/filter required');
-  const limit=Number(q.limit||30);if(!Number.isInteger(limit)||limit<1||limit>1000)throw Error('Limit 1..1000');bind.push(limit);
-  return {sql:`SELECT n.id,n.aid,n.title,n.level,n.date_text,n.signature,n.component_id,n.aspace_uri,${score} AS score FROM nodes n ${join} WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ?`,bind};
+  const limit=Number(q.limit||30);if(!Number.isInteger(limit)||limit<1||limit>1000)throw Error('Limit 1..1000');const countSql=`SELECT count(*) AS total FROM nodes n ${join} WHERE ${where.join(' AND ')}`,countBind=[...bind];bind.push(limit);
+  return {countSql,countBind,sql:`SELECT n.id,n.aid,n.title,n.level,n.date_text,n.signature,n.component_id,n.aspace_uri,${score} AS score FROM nodes n ${join} WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ?`,bind};
 }

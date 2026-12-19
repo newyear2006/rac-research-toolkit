@@ -1,6 +1,6 @@
 # Historical Date Explorer — v0.3.2
 
-Status: full inventory and experimental benchmark validated; schema-2 candidate and legacy client compatibility implemented, full candidate integration pending. The published catalogue remains schema 1.
+Status: full inventory, benchmark and schema-2 candidate validated; v0.3.2c implements historical date search for the unpublished candidate. Native PowerShell and full browser/OPFS validation of the new interfaces pending. The published catalogue remains schema 1.
 
 ## Date inventory
 
@@ -22,7 +22,7 @@ Run the manual [03 Data – Historical Date Inventory](https://github.com/newyea
 2. v0.3.2c: PowerShell `[datetime]` parameters `-Date`, `-DateFrom`, `-DateTo`, alongside existing year parameters; typed output where warranted. Equivalent date-only and combined text/date filters in Python and Browser/PWA. Distinguish overlap, containment, single-day dating and unresolved/coarse dates; verify three-client parity.
 3. v0.3.2d: event-centred interactive timeline with day/month/year zoom, date windows, precision-aware counts and navigation into the visual archive hierarchy, fully offline where catalogue data permits.
 
-Do not present the proposed parameters as existing functionality. Date inventory evidence must precede schema changes and precise search implementation.
+The candidate date-search interfaces below are implemented but not yet released. The timeline and public expanded global search remain planned.
 
 ## Full inventory evidence and v0.3.2b experiment
 
@@ -34,7 +34,7 @@ Run [03 Data – Historical Date Model and Search Benchmark](https://github.com/
 - Measure three sequential stages on one disposable copy: baseline, dates only, dates plus replacement FTS5. Each stage is VACUUM-compacted, integrity-checked and ZIP-compressed at deflate level 6. Compare like-for-like sizes, not necessarily the original published ZIP compression. Build durations exclude subsequent VACUUM/ZIP and include model count collection or FTS integrity checks, respectively. Three sequential query samples and medians are native SQLite results, with no controlled cold cache, browser or device comparison.
 - The current six fields already include retained descriptive EAD notes, title, hierarchy, terms, signature and date text. The candidate adds access/use notes, explicit ArchivesSpace URI and titles of exactly linked METS records via an external-content view. No duplicated stored text, raw JSON keys, speculative links, unlinked METS full-text coverage or OCR. Retained metadata is not the entirety of the original EAD/METS XML. Both indexes use identical tokenizer settings and include resource nodes. Measure word, phrase, prefix and AND queries, a negative control, full node/finding-aid counts and per-field counts. Multiple fields may match one node; an AND across fields need not match any single field. Verify original-field counts and non-decreasing total coverage on tested expressions. Combined date/text sample is also measured. No general substring index yet. Concatenating linked METS titles can create phrase matches across title boundaries; evaluate separate title-level evidence before using this candidate for precise phrase claims.
 
-The experimental replacement-index benchmark is complete; see the additive schema-2 candidate below. Release decisions still require three-client compatibility and browser/OPFS validation. See roadmap for optional separate resumable OCR research and explicit negative-search evidence; not implemented here.
+The experimental replacement-index benchmark is complete; see the additive schema-2 candidate below. Legacy three-client compatibility and browser/OPFS validation subsequently passed for the candidate; the new date-search interfaces still require separate validation. See roadmap for optional separate resumable OCR research and explicit negative-search evidence; not implemented here.
 
 ## Schema 2 candidate — v0.3.2b.1
 
@@ -44,4 +44,35 @@ The candidate is deliberately additive: preserve `catalogue_fts` and all six ind
 
 `build_catalogue.py --schema-version 2` opts into the shared date and search model for a fresh build; the default remains 1. For the next validation use [03 Data – Catalogue Schema 2 Candidate](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/catalogue-schema2-preview.yml) on main without parameters. The workflow instead derives an isolated candidate from the verified current schema-1 release without reacquiring XML. It hashes all four core tables in stable order, compares legacy counts and top-100 scores for seven queries, verifies all three FTS indexes, SQLite integrity, foreign keys, candidate ZIP and source SHA-256. It records source identity, model code hashes, search coverage, date/word probe counts and times. The three-client integration tests use a test-only manifest and the candidate bytes, with existing search, hierarchy, METS evidence, OPFS and selection exchange. A local fixture separately verifies the new model SQL in Python and WASM. Structural client probes reject missing schema-2 objects; the default catalogue registry and published version remain unchanged. Old selections stay bound to the exact original schema/hash; no implicit selection migration.
 
-Return the small `rac-schema2-evidence-<run-id>-<attempt>.zip` (JSON/Markdown and three-client diagnostics); the separate `rac-schema2-candidate-<run-id>-<attempt>.zip` includes the validated candidate package and test-only manifest, retained 30 days, not needed in chat. No release, live API calls or deployment. Final publication, immutable release metadata and independent data-repository release verification, installer and real version-switch testing, date/global parameters and timeline remain subsequent work.
+Return the small `rac-schema2-evidence-<run-id>-<attempt>.zip` (JSON/Markdown and three-client diagnostics); the separate `rac-schema2-candidate-<run-id>-<attempt>.zip` includes the validated candidate package and test-only manifest, retained 30 days, not needed in chat. No release, live API calls or deployment. Final publication, immutable release metadata and independent data-repository release verification, installer and real version-switch testing, date/global parameters and timeline were subsequent work at that checkpoint.
+
+
+## Schema 2 validation and v0.3.2c — Historical Date Search
+
+Candidate evidence run [50537130071](https://github.com/newyear2006/rac-research-toolkit/actions/runs/50537130071), toolkit commit `5d946e765c81e76dea458f03cc4b5fbf0aaf446b`: passed, including three-client legacy search, hierarchy, OPFS read-only and selection exchange. Candidate SHA-256 `05ecfb85c4c5bb33bd8a2022c4b1943851ec07c094b36b8898b7066c177db030`. Four core-table digests and seven legacy count/top-100 probes unchanged. 1,308,585,984 database bytes (+89,182,208 versus published schema 1), 207,079,640 ZIP bytes (−5,330,757, compression may differ). This validates the old interfaces on the candidate, not the new date UI/API.
+
+The new APIs require an open schema-2 database for precise dates. Existing year filters and schema-1 search remain unchanged. No public manifest or release changes. PowerShell 7.4+ module examples (with a connected schema-2 candidate):
+
+```powershell
+Search-RacCatalogue -Date ([datetime]'1963-11-22') -DateMatch Exact
+Search-RacCatalogue 'Kennedy' -DateFrom ([datetime]'1963-11-15') -DateTo ([datetime]'1963-11-29')
+Search-RacCatalogue -Date ([datetime]'1963-11-22') -IncludeResources -CountOnly
+Search-RacCatalogue -Date ([datetime]'1963-11-22') -DateMatch Exact | Get-RacCatalogueDate
+```
+
+Python CLI equivalents (ISO `YYYY-MM-DD`):
+
+```sh
+python scripts/search_catalogue.py --db catalogue.sqlite --date 1963-11-22 --date-match exact --json
+python scripts/search_catalogue.py --db catalogue.sqlite Kennedy --date-from 1963-11-15 --date-to 1963-11-29 --json
+python scripts/search_catalogue.py --db catalogue.sqlite --date 1963-11-22 --include-resources --count-only --json
+```
+
+Semantics shared across clients:
+
+- `Date` sets both inclusive calendar bounds. `DateFrom` / `DateTo` accept either or both; do not combine day/date bounds with legacy year bounds or mix `Date` with `DateFrom` / `DateTo`. Time of day and timezone conversion are not applied; PowerShell uses the supplied DateTime's calendar day and invariant formatting. Python/browser reject invalid ISO calendar days. Neither an omitted query nor a date-only search implies expanded global search; any text uses the legacy six-field FTS index.
+- `Overlap`: a valid own date field intersects the window. `Contained`: at least one valid own field lies wholly inside the window. `Exact`: at least one valid own field is a single explicit day in the window. This does not require the date to be certain or the only field on a node. `IncludeUnknownDates` additionally includes nodes with **no valid own** date, including invalid/unsupported fields; a node with a mix of valid and unresolved fields is not automatically included when its valid dates miss. No parent-date inference or gap filling. Resources are excluded unless requested. Distinct nodes are counted once. Counts ignore the display limit but respect other filters. A zero result is not proof of no event relevance.
+- Precise-date result objects include all of the node's own original date fields, not just the matching field. PowerShell `Get-RacCatalogueDate` also accepts explicit `-Id` or a verified pipeline node. `LowerBound`/`UpperBound` are native `[datetime]` inclusive possible search bounds or `$null`, and `ExactDate` is native `[datetime]` only for explicit single-day fields (otherwise `$null`). Independent precision, certainty, classification and original text/attributes remain visible. A January 1 boundary for a year does not assert that day. Python and browser carry ISO strings (or null) and the original attributes, without inventing timestamps.
+- The PWA shows a calendar range, a one-day shortcut and match mode; the fieldset is enabled only for the **active** schema-2 catalogue, not a selected but unopened version. A date query displays total distinct matching nodes and number loaded. Details show the original dates, uncertainty and labelled search bounds. The legacy schema-1 UI continues to work. All queries are local and read-only; no personal search terms are added to technical diagnostics.
+
+Validation: rerun [Catalogue Schema 2 Candidate](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/catalogue-schema2-preview.yml) on main. In addition to existing gates, it compares eight new precise-date contracts, count-only results and original field evidence in the native Python/PowerShell/browser worker, tests typed PowerShell bounds, and runs an actual Chromium PWA synthetic online/offline search including a gap, coarse-date overlap, unknown dates, original certainty and a display limit. Return the small `rac-schema2-evidence-...zip` (including `date-browser.json`); the retained large package is not a release. Do not deploy until the candidate is validated and publication is explicitly prepared. The historical timeline, expanded global search, OCR and negative-search evidence remain separate future increments.

@@ -1,0 +1,53 @@
+[
+  {
+    "name": "date-overlap",
+    "date": "1963-11-22",
+    "include_resources": true,
+    "limit": 30
+  },
+  {
+    "name": "date-exact",
+    "date": "1963-11-22",
+    "date_match": "exact",
+    "include_resources": true,
+    "limit": 30
+  },
+  {
+    "name": "date-contained",
+    "date_from": "1963-11-15",
+    "date_to": "1963-11-29",
+    "date_match": "contained",
+    "include_resources": true,
+    "limit": 30
+  },
+  {
+    "name": "date-text",
+    "query": "Kennedy",
+    "date_from": "1963-11-15",
+    "date_to": "1963-11-29",
+    "limit": 30
+  },
+  {
+    "name": "date-unknown",
+    "aid": "FA057",
+    "date": "1963-11-22",
+    "include_unknown_dates": true,
+    "limit": 30
+  },
+  {
+    "name": "date-open-from",
+    "date_from": "2000-01-01",
+    "limit": 30
+  },
+  {
+    "name": "date-open-to",
+    "date_to": "1850-12-31",
+    "limit": 30
+  },
+  {
+    "name": "date-zero",
+    "date": "0001-01-01",
+    "date_match": "exact",
+    "limit": 30
+  }
+]
