@@ -30,9 +30,11 @@ def catalogue(path):
         db.row_factory = sqlite3.Row
         db.execute('PRAGMA query_only=ON')
         meta = dict(db.execute('SELECT key,value FROM meta'))
-        if meta.get('schema') != '1' or meta.get('status') not in ('complete','complete_with_documented_repairs') or not re.fullmatch('[a-f0-9]{40}',meta.get('source_commit','')):
+        if meta.get('schema') not in ('1','2') or meta.get('status') not in ('complete','complete_with_documented_repairs') or not re.fullmatch('[a-f0-9]{40}',meta.get('source_commit','')):
             raise ValueError('Unsupported catalogue')
-        yield db, {'schema':'1','source_commit':meta['source_commit'],'database_sha256':sha}
+        from catalogue_schema import validate_readable
+        validate_readable(db,meta['schema'])
+        yield db, {'schema':meta['schema'],'source_commit':meta['source_commit'],'database_sha256':sha}
     finally:
         db.close()
 

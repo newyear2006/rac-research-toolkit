@@ -61,7 +61,9 @@ def main():
         with sqlite3.connect(a.db.resolve().as_uri()+'?mode=ro',uri=True) as db:
             db.row_factory=sqlite3.Row; db.execute('PRAGMA query_only=ON')
             meta=dict(db.execute('SELECT key,value FROM meta'))
-            if meta.get('schema')!='1' or meta.get('status') not in ('complete','complete_with_documented_repairs'): raise ValueError('Unsupported or incomplete index')
+            if meta.get('schema') not in ('1','2') or meta.get('status') not in ('complete','complete_with_documented_repairs'): raise ValueError('Unsupported or incomplete index')
+            from catalogue_schema import validate_readable
+            validate_readable(db,meta['schema'])
             a.commit=meta['source_commit']; rows=search(db,a)
         if a.json: print(json.dumps({'source_commit':a.commit,'returned':len(rows),'limit':a.limit,'results':rows},ensure_ascii=False,indent=2))
         else:

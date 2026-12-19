@@ -1,7 +1,7 @@
 // The deployment is the trust root: append reviewed manifests, never replace a tag.
 export function validateManifest(m){
  const entry=x=>x&&Number.isSafeInteger(x.bytes)&&x.bytes>0&&/^[a-f0-9]{64}$/.test(x.sha256);
- if(!m||!/^catalogue-[a-zA-Z0-9-]+$/.test(m.tag)||m.schema_version!=='1'||!entry(m.database)||!entry(m.assets?.['catalogue.sqlite.zip'])||!/^[a-f0-9]{40}$/.test(m.source_commit)||!Number.isSafeInteger(m.node_rows)||m.node_rows<1||typeof m.status!=='string')throw Error('Invalid pinned manifest');
+ if(!m||!/^catalogue-[a-zA-Z0-9-]+$/.test(m.tag)||!['1','2'].includes(m.schema_version)||!entry(m.database)||!entry(m.assets?.['catalogue.sqlite.zip'])||!/^[a-f0-9]{40}$/.test(m.source_commit)||!Number.isSafeInteger(m.node_rows)||m.node_rows<1||typeof m.status!=='string')throw Error('Invalid pinned manifest');
  return m;
 }
 export const pathFor=m=>`/catalogue-${m.tag}-${m.database.sha256}.sqlite`;

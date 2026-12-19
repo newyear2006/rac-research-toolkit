@@ -6,7 +6,7 @@ Independent research software for exploring the public metadata of the [Rockefel
 
 [**Open the Archive Explorer**](https://newyear2006.github.io/rac-research-toolkit/) · [Latest monitor report](reports/latest.md) · [Roadmap](ROADMAP.md) · [Documentation](docs/README.md) · [Data releases](https://github.com/newyear2006/rac-research-data/releases)
 
-**Development status (19 December 2026):** v0.3.1a.1 visual explorer UX accepted after production deployment; v0.3.1b standalone archive browsing deployed and usable; v0.3.1b.1 dense-chart refinement deployed, maintainer reports improved Sunburst; v0.3.2a full date inventory validated; v0.3.2b experimental date model and FTS benchmark implemented, full benchmark pending; v0.3.0f research-first interface and three-client compatibility validated; Pages deployment and the corrected public compatibility probe passed; monitor visual edition v4 published and all eight practical acceptance checks passed; the full public installation of the latest UX and controlled PWA update remain separate checks. [Evidence and remaining checks](docs/validation-2026-12-19.md).
+**Development status (19 December 2026):** v0.3.1a.1 visual explorer UX accepted after production deployment; v0.3.1b standalone archive browsing deployed and usable; v0.3.1b.1 dense-chart refinement deployed, maintainer reports improved Sunburst; v0.3.2a full date inventory validated; v0.3.2b full date model and FTS benchmark validated; schema-2 candidate implemented, full candidate and three-client checks pending; v0.3.0f research-first interface and three-client compatibility validated; Pages deployment and the corrected public compatibility probe passed; monitor visual edition v4 published and all eight practical acceptance checks passed; the full public installation of the latest UX and controlled PWA update remain separate checks. [Evidence and remaining checks](docs/validation-2026-12-19.md).
 
 ## What can I do today?
 
@@ -48,7 +48,7 @@ These are planned, not current features. The experience will follow the research
 
 | Layer | Technology |
 |---|---|
-| Shared catalogue | SQLite schema 1, FTS5, pinned RAC EAD/METS public exports, SHA-256 verification |
+| Shared catalogue | SQLite schema 1 (published), schema 2 (unpublished candidate), FTS5, pinned RAC EAD/METS public exports, SHA-256 verification |
 | Browser/PWA | HTML, CSS, JavaScript modules, SQLite WASM 3.54.1, hash-wasm, dedicated worker, OPFS SAH-pool, Service Worker / Cache Storage |
 | PowerShell | PowerShell 7.4+, Microsoft.Data.Sqlite, native pipeline objects, read-only catalogue; Windows/Linux x64 provider |
 | Python | Python 3, standard-library SQLite for search, bulk processing and research-list exchange |

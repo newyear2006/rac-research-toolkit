@@ -144,7 +144,9 @@ def compare_inventory(current,previous):
 def render(out,s):
     lines=['# RAC Catalogue Statistics','',f"Status: **{s['status']}**",f"Source commit: `{s['commit']}`",f"Started UTC: {s['started_utc']}",'','Public EAD/METS metadata only. No direct RAC service requests or PDF downloads.','', '| Metric | Count |','|---|---:|']
     lines += [f'| {k} | {v:,} |' for k,v in s.get('counts',{}).items()]
-    lines += ['', 'Resource descriptions are separate rows, not counted as EAD components. METS exact matches are export associations, not live online status. Missing links do not prove absence of digitization. Dates are normalized closed year intervals only; unknown dates are not inferred. Search indexes descriptions, not document contents.']
+    lines += ['', 'Resource descriptions are separate rows, not counted as EAD components. METS exact matches are export associations, not live online status. Missing links do not prove absence of digitization. Legacy year columns store normalized closed year intervals only; unknown dates are not inferred. Search indexes descriptions, not document contents.']
+    if s.get('schema_version')=='2':
+        lines += ['', 'Schema 2 additionally preserves own unitdate precision, possible bounds and unresolved values in archival_date_fields; separate metadata and METS title indexes do not include document text. The legacy year columns remain unchanged.']
     if 'error' in s: lines += ['', 'Error: '+s['error']]
     (out/'report.md').write_text('\n'.join(lines)+'\n',encoding='utf-8')
     if not s.get('levels'): return
@@ -166,7 +168,8 @@ def render(out,s):
         f.write('\n![EAD description levels]('+s['svg']['path']+')\n')
         f.write('\nSVG SHA-256: `'+s['svg']['sha256']+'`\n')
 
-def build(repo,out,db_path,entries,expected=BASELINE):
+def build(repo,out,db_path,entries,expected=BASELINE,schema_version=SCHEMA):
+    if schema_version not in ('1','2'): raise ValueError('Unsupported catalogue schema')
     db=sqlite3.connect(db_path); db.executescript(SCHEMA_SQL); db.execute('PRAGMA synchronous=NORMAL')
     levels=collections.Counter(); repairs=[]; verified_bytes=collections.Counter()
     try:
@@ -190,7 +193,11 @@ def build(repo,out,db_path,entries,expected=BASELINE):
         if db.execute('PRAGMA foreign_key_check').fetchone(): raise ValueError('Foreign key check failed')
         db.execute("INSERT INTO catalogue_fts(catalogue_fts) VALUES('rebuild')")
         db.execute("INSERT INTO catalogue_fts(catalogue_fts,rank) VALUES('integrity-check',1)")
-        db.executemany('INSERT INTO meta VALUES (?,?)',[('schema',SCHEMA),('source_commit',bulk.COMMIT),('status','complete_with_documented_repairs' if repairs else 'complete'),('parser_sha256',bulk.fingerprint()),('catalogue_builder_sha256',hashfile(Path(__file__)))])
+        if schema_version=='2':
+            import catalogue_schema as model
+            model.add_schema2(db)
+            db.executemany('INSERT INTO meta VALUES (?,?)',[('schema2_model_sha256',hashfile(Path(model.__file__))), ('schema2_dates_sha256',hashfile(Path(model.__file__).with_name('catalogue_dates.py'))), ('schema2_normalizer_sha256',hashfile(Path(model.__file__).with_name('date_inventory.py')))])
+        db.executemany('INSERT INTO meta VALUES (?,?)',[('schema',schema_version),('source_commit',bulk.COMMIT),('status','complete_with_documented_repairs' if repairs else 'complete'),('parser_sha256',bulk.fingerprint()),('catalogue_builder_sha256',hashfile(Path(__file__)))])
         db.commit()
         if db.execute('PRAGMA integrity_check').fetchone()!=('ok',): raise ValueError('SQLite integrity check failed')
         dump(out/'ead-repairs.json',repairs)
@@ -199,11 +206,11 @@ def build(repo,out,db_path,entries,expected=BASELINE):
     finally: db.close()
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__); p.add_argument('--checkout',type=Path,required=True); p.add_argument('--out',type=Path,default=Path('catalogue-report')); p.add_argument('--db-dir',type=Path,default=Path('catalogue-index')); p.add_argument('--previous-inventory',type=Path); a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__); p.add_argument('--checkout',type=Path,required=True); p.add_argument('--out',type=Path,default=Path('catalogue-report')); p.add_argument('--db-dir',type=Path,default=Path('catalogue-index')); p.add_argument('--previous-inventory',type=Path); p.add_argument('--schema-version',choices=['1','2'],default=SCHEMA); a=p.parse_args()
     a.out.mkdir(parents=True,exist_ok=False); started=bulk.utc(); stamp=started.replace(':','').replace('+','_'); s={'started_utc':started,'stamp':stamp,'commit':bulk.COMMIT,'status':'failed','direct_rac_requests':0}
     try:
         a.db_dir.mkdir(parents=True,exist_ok=False); db_path=a.db_dir/'catalogue.sqlite'; temp=a.db_dir/'catalogue-building.sqlite'
-        entries=bulk.acquire(a.checkout,a.out,['mets','ead']); s.update(build(a.checkout,a.out,temp,entries))
+        entries=bulk.acquire(a.checkout,a.out,['mets','ead']); s.update(build(a.checkout,a.out,temp,entries,schema_version=a.schema_version)); s['schema_version']=a.schema_version
         if s['verified_xml_bytes']!={k:v[2] for k,v in bulk.EXPECTED.items()}: raise ValueError('XML byte count mismatch')
         if a.previous_inventory:
             previous=json.loads(a.previous_inventory.read_text(encoding='utf-8'))
@@ -211,7 +218,7 @@ def main():
             diff=compare_inventory(entries,previous['entries']); diff['previous_commit']=previous.get('commit'); dump(a.out/'inventory-diff.json',diff)
         temp.rename(db_path); s['database']={'file':db_path.name,'bytes':db_path.stat().st_size,'sha256':hashfile(db_path)}
         s['status']='complete_with_documented_repairs' if s['counts']['repaired_resources'] else 'complete'
-        dump(a.db_dir/'database-manifest.json',{'source_commit':bulk.COMMIT,**s['database']})
+        dump(a.db_dir/'database-manifest.json',{'source_commit':bulk.COMMIT,'schema_version':a.schema_version,**s['database']})
     except Exception as e:
         s['error']=f'{type(e).__name__}: {e}'; print(s['error'],file=sys.stderr)
         if 'temp' in locals() and temp.exists(): temp.unlink()

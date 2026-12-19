@@ -36,7 +36,7 @@ function Get-RacCatalogueManifest {
     $p=Join-Path $Stage 'catalogue-manifest.json'
     Save-RacAsset $a $p
     $m=Get-Content -LiteralPath $p -Raw | ConvertFrom-Json -AsHashtable
-    if ($m.tag -cne $Release.tag_name -or [string]$m.schema_version -ne '1' -or $m.source_commit -cnotmatch '^[0-9a-f]{40}$' -or $m.status -notin @('complete','complete_with_documented_repairs') -or $m.database.file -cne 'catalogue.sqlite' -or $m.node_rows -le 0 -or $m.database.bytes -le 0 -or $m.database.sha256 -cnotmatch '^[0-9a-f]{64}$') { throw 'Unsupported or incomplete catalogue manifest' }
+    if ($m.tag -cne $Release.tag_name -or [string]$m.schema_version -cnotin @('1','2') -or $m.source_commit -cnotmatch '^[0-9a-f]{40}$' -or $m.status -notin @('complete','complete_with_documented_repairs') -or $m.database.file -cne 'catalogue.sqlite' -or $m.node_rows -le 0 -or $m.database.bytes -le 0 -or $m.database.sha256 -cnotmatch '^[0-9a-f]{64}$') { throw 'Unsupported or incomplete catalogue manifest' }
     $zip=Get-RacAsset $Release 'catalogue.sqlite.zip' 'rac-research-data'
     if ($zip.Sha256 -cne $m.assets['catalogue.sqlite.zip'].sha256 -or $zip.Bytes -ne $m.assets['catalogue.sqlite.zip'].bytes) { throw 'ZIP metadata disagrees with catalogue manifest' }
     $m
@@ -86,6 +86,13 @@ function Invoke-RacCatalogueValidation {
             if ($meta.schema -ne [string]$Manifest.schema_version -or $meta.source_commit -cne $Manifest.source_commit -or $meta.status -cne $Manifest.status) { throw 'Catalogue metadata mismatch' }
             $cmd.CommandText='SELECT count(*) FROM nodes'; if ([long]$cmd.ExecuteScalar() -ne [long]$Manifest.node_rows) { throw 'Node count mismatch' }
             $cmd.CommandText="SELECT rowid FROM catalogue_fts WHERE catalogue_fts MATCH 'catalogue' LIMIT 1"; $null=$cmd.ExecuteScalar()
+            if ($meta.schema -ceq '2') {
+                $cmd.CommandText='SELECT node_id,ordinal,lower_bound,upper_bound,start_precision,end_precision,certainty,date_type,classification FROM archival_date_fields LIMIT 0'; $null=$cmd.ExecuteScalar()
+                $cmd.CommandText='SELECT t.id,d.title,d.status,d.node_id FROM catalogue_mets_titles t JOIN digital_objects d ON d.path=t.path LIMIT 0'; $null=$cmd.ExecuteScalar()
+                foreach ($table in @('catalogue_extra_fts','catalogue_mets_fts')) {
+                    $cmd.CommandText="SELECT rowid FROM $table WHERE $table MATCH 'zzracnonexistenttokenzz' LIMIT 1"; $null=$cmd.ExecuteScalar()
+                }
+            }
             $cmd.CommandText=if($Full){'PRAGMA integrity_check'}else{'PRAGMA quick_check'}
             $rd=$cmd.ExecuteReader(); try { if (-not $rd.Read() -or $rd.GetString(0) -cne 'ok' -or $rd.Read()) { throw 'SQLite integrity check failed' } } finally { $rd.Dispose() }
             $cmd.CommandText='PRAGMA foreign_key_check'; $rd=$cmd.ExecuteReader(); try { if ($rd.Read()) { throw 'Foreign key check failed' } } finally { $rd.Dispose() }

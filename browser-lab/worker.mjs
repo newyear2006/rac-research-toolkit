@@ -43,6 +43,11 @@ function validateDb(candidate,full){
   const integrity=one(candidate,full?'PRAGMA integrity_check':'PRAGMA quick_check');check(integrity==='ok','SQLite integrity check failed');
   check(rows(candidate,'PRAGMA foreign_key_check').length===0,'Foreign key check failed');
   const fts=rows(candidate,"SELECT rowid FROM catalogue_fts WHERE catalogue_fts MATCH ? LIMIT 1",['Nelson']);check(fts.length>0,'FTS5 catalogue probe found no match');
+  if(meta.schema==='2'){
+    rows(candidate,'SELECT node_id,ordinal,lower_bound,upper_bound,start_precision,end_precision,certainty,date_type,classification FROM archival_date_fields LIMIT 0');
+    rows(candidate,'SELECT t.id,d.title,d.status,d.node_id FROM catalogue_mets_titles t JOIN digital_objects d ON d.path=t.path LIMIT 0');
+    for(const table of ['catalogue_extra_fts','catalogue_mets_fts'])rows(candidate,`SELECT rowid FROM ${table} WHERE ${table} MATCH ? LIMIT 1`,['zzracnonexistenttokenzz']);
+  }
   check(one(candidate,'PRAGMA query_only')===1,'query_only not enabled');
   const nativeReadOnly=sqlite.capi.sqlite3_db_readonly(candidate.pointer,'main');check(nativeReadOnly===1,'SQLite did not open read-only');
   return {count,integrity,nativeReadOnly,foreignKeys:'ok',fts5:true,meta,validationMs:Math.round(now()-t),readOnly:true};

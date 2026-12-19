@@ -1,7 +1,7 @@
 function Connect-RacCatalogue {
     <#
     .SYNOPSIS
-    Opens a verified schema-1 local catalogue read-only. Does not download or modify files.
+    Opens a verified schema-1 or schema-2 local catalogue read-only. Does not download or modify files.
     .PARAMETER Path
     Path to catalogue.sqlite.
     .PARAMETER ProviderPath
@@ -26,8 +26,15 @@ function Connect-RacCatalogue {
         try { $cmd.CommandText = 'PRAGMA query_only=ON'; $null = $cmd.ExecuteNonQuery() } finally { $cmd.Dispose() }
         $meta = @{}
         foreach ($r in Invoke-RacSql 'SELECT key,value FROM meta') { $meta[$r.key] = $r.value }
-        if ($meta.schema -ne '1' -or $meta.status -notin @('complete','complete_with_documented_repairs') -or $meta.source_commit -cnotmatch '^[0-9a-f]{40}$') { throw 'Unsupported or incomplete catalogue' }
+        if ($meta.schema -cnotin @('1','2') -or $meta.status -notin @('complete','complete_with_documented_repairs') -or $meta.source_commit -cnotmatch '^[0-9a-f]{40}$') { throw 'Unsupported or incomplete catalogue' }
         $null = Invoke-RacSql "SELECT rowid FROM catalogue_fts WHERE catalogue_fts MATCH 'catalogue' LIMIT 1"
+        if ($meta.schema -ceq '2') {
+            $null = Invoke-RacSql 'SELECT node_id,ordinal,lower_bound,upper_bound,start_precision,end_precision,certainty,date_type,classification FROM archival_date_fields LIMIT 0'
+            $null = Invoke-RacSql 'SELECT t.id,d.title,d.status,d.node_id FROM catalogue_mets_titles t JOIN digital_objects d ON d.path=t.path LIMIT 0'
+            foreach ($table in @('catalogue_extra_fts','catalogue_mets_fts')) {
+                $null = Invoke-RacSql "SELECT rowid FROM $table WHERE $table MATCH 'zzracnonexistenttokenzz' LIMIT 1"
+            }
+        }
         $script:RacMeta = $meta
         $script:RacPath = $file.FullName
         Get-RacCatalogueInfo

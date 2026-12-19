@@ -19,5 +19,5 @@ try{
  const result={};for(const q of data.queries){const s=querySpec(q);result[q.name]=rows(db,s.sql,s.bind).map(r=>({...r,source_url:`https://github.com/RockefellerArchiveCenter/data/blob/${m.source_commit}/ead/${r.aid}`,online_status:'not_verified'}));}
  const imported=readSelection(db,m,data.selection);assert.deepEqual(imported.map(r=>r.id),data.ids);
  const bad=structuredClone(data.selection);bad.entries[0].blob='bad';assert.throws(()=>readSelection(db,m,bad),/identity mismatch/);
- fs.writeFileSync(output,JSON.stringify({results:result,selection:makeSelection(db,m,data.ids,'Public CI reference selection'),sqlite:sqlite.version.libVersion}));
+ fs.writeFileSync(output,JSON.stringify({results:result,probes:(data.probes||[]).map(p=>rows(db,p.sql,p.bind)),selection:makeSelection(db,m,data.ids,'Public CI reference selection'),sqlite:sqlite.version.libVersion}));
 }finally{db.close();}
