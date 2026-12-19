@@ -6,7 +6,7 @@ import {corsTests,directURL} from './cors.mjs';
 import {registry,downloadRoutes} from './versions.mjs';
 const $=id=>document.getElementById(id),pretty=o=>JSON.stringify(o,null,2);
 let manifest,worker,ready=false,opened=false,busy=false,assetURL=null,seq=0,mirror=null,versions=[],activeTag=null,currentAction=null;
-const APP_VERSION='0.3.1b';
+const APP_VERSION='0.3.1b.1';
 const pending=new Map(), report={lab:APP_VERSION,startedAt:new Date().toISOString(),origin:location.origin,browser:navigator.userAgent,secureContext:isSecureContext,crossOriginIsolated,events:[]};
 function event(name,data){report.events.push({time:new Date().toISOString(),name,...data});$('events').textContent=pretty(report.events);}
 const pagesURL=()=>manifest?downloadRoutes(manifest,new URL('./',location.href),null,mirror).find(r=>r.kind==='pages')?.url:null;

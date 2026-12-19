@@ -14,3 +14,8 @@ body{background:Canvas;color:CanvasText}header,main,footer{max-width:1180px}head
 
 /* Independent archive browsing. Search-result charts remain separate. */
 #archiveChart{width:100%;height:auto;display:block}#archiveChart[hidden]{display:none}#archiveChart [data-archive-id]{stroke:Canvas;stroke-width:1;cursor:pointer}#archiveChart [data-archive-id]:hover,#archiveChart [data-archive-id]:focus,#archiveChart .is-selected{stroke:#ffcf56;stroke-width:4;outline:none}#archiveChart text{fill:white;stroke:#182b3a;stroke-width:3;paint-order:stroke;font-size:14px;pointer-events:none}#archiveControls button[aria-pressed=true]{outline:2px solid CanvasText;outline-offset:2px}#archiveControls:disabled #archiveChart{pointer-events:none}#archivePath{display:flex;flex-wrap:wrap;align-items:center}#archiveNode{max-width:100%;width:100%}#archiveDetail{min-height:2em;overflow-wrap:anywhere}#archivePath button{max-width:100%;overflow-wrap:anywhere}
+
+/* Dense rings retain their fill; a fixed white border erases narrow sectors. */
+#archiveChart path[data-archive-id],#visualChart path[data-node-key],#archiveChart path[data-archive-id]:is(:hover,:focus,.is-selected),#visualChart path[data-node-key]:is(:hover,:focus,.is-selected){stroke-width:var(--sector-stroke,1px);pointer-events:visibleFill}
+#archiveChart .visual-selection-outline,#visualChart .visual-selection-outline{fill:none;stroke:#ffcf56;stroke-width:2.5;pointer-events:none}
+#archivePath button[aria-current=location]{opacity:1;background:transparent;color:CanvasText;border:1px solid var(--border);cursor:default}

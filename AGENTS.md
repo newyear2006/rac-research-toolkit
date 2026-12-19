@@ -1,6 +1,6 @@
 # Development handoff
 
-Read `README.md`, `ROADMAP.md`, `docs/README.md`, the latest dated validation record and `WORKFLOWS.md` before implementing. The repository is the durable project context; historical notes are not current instructions. Use the actual source tree and tests as well as documentation. Current status: v4 monitor reporting accepted on 2026-12-19; v0.3.1a is next. Update the roadmap and evidence when this changes.
+Read `README.md`, `ROADMAP.md`, `docs/README.md`, the latest dated validation record and `WORKFLOWS.md` before implementing. The repository is the durable project context; historical notes are not current instructions. Use the actual source tree and tests as well as documentation. Use the current roadmap and dated evidence for release status; do not infer acceptance from implementation. Update both when this changes.
 
 ## Repository boundaries and principles
 

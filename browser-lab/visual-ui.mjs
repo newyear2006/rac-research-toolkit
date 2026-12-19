@@ -1,4 +1,4 @@
-import {visualModel,treemap,sunburst,annulus} from './visual-layout.mjs';
+import {visualModel,treemap,sunburst,annulus,sectorStyle} from './visual-layout.mjs';
 const $=id=>document.getElementById(id);
 const colors=['#267568','#426f9d','#9a602b','#82568c','#587a40','#a04f57','#517987','#77663d'];
 const svg=(tag,attrs={})=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));return e;};
@@ -8,7 +8,7 @@ export function createVisual(){
  let model=visualModel([]),nodes=new Map(),shapes=new Map(),selected='',mode='treemap',previous=[];
  const disabled=()=>$('explorerControls').disabled;
  function describe(key){const n=nodes.get(key);detail.textContent=n?`${n.name} · ${n.id!==undefined?`Findbuch ${n.aid} · Ebene ${n.level||'unbekannt'} · `:''}${count(n.value)} von ${count(model.value)} sichtbaren Archivbeschreibungen (${(100*n.value/model.value).toLocaleString('de-DE',{maximumFractionDigits:2})} %).`:'Keine Auswahl.';}
- function select(key){if(!nodes.has(key))key='';selected=key;picker.value=key;for(const [k,shape] of shapes){shape.setAttribute('aria-pressed',String(k===key));shape.classList.toggle('is-selected',k===key);}describe(key);}
+ function select(key){if(!nodes.has(key))key='';selected=key;picker.value=key;chart.querySelector('.visual-selection-outline')?.remove();for(const [k,shape] of shapes){shape.setAttribute('aria-pressed',String(k===key));shape.classList.toggle('is-selected',k===key);if(k===key&&shape.localName==='path')chart.append(svg('path',{d:shape.getAttribute('d'),class:'visual-selection-outline','aria-hidden':'true'}));}describe(key);}
  function shape(node,tag,attrs,color){
   const e=svg(tag,{...attrs,fill:color,'data-node-key':node.key,role:'button','aria-label':`${node.name}: ${count(node.value)} Archivbeschreibungen`,tabindex:-1});
   // Retain native titles alongside the readable panel and native keyboard selector.
@@ -31,8 +31,8 @@ export function createVisual(){
    if(g.w>=85&&g.h>=26){const label=svg('text',{x:g.x+6,y:g.y+18,'pointer-events':'none',class:'visual-label'});label.textContent=g.node.aid;chart.append(label);}
   });
   else sunburst(model).forEach((g,i)=>{
-   const color=colors[i%colors.length];shape(g.node,'path',{d:annulus(g.start,g.end,45,104)},color);
-   for(const c of g.children)shape(c.node,'path',{d:annulus(c.start,c.end,106,196)},color);
+   const color=colors[i%colors.length];shape(g.node,'path',{d:annulus(g.start,g.end,45,104),style:sectorStyle(g.start,g.end,45)},color);
+   for(const c of g.children)shape(c.node,'path',{d:annulus(c.start,c.end,106,196),style:sectorStyle(c.start,c.end,106)},color);
   });
   select(selected);
  }

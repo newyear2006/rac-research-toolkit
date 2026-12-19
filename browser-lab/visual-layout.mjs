@@ -41,3 +41,23 @@ export function annulus(start,end,inner,outer,cx=400,cy=210){
  const mid=(start+end)/2;
  return `M ${p(start,outer)} A ${outer} ${outer} 0 0 1 ${p(mid,outer)} A ${outer} ${outer} 0 0 1 ${p(end,outer)} L ${p(end,inner)} A ${inner} ${inner} 0 0 0 ${p(mid,inner)} A ${inner} ${inner} 0 0 0 ${p(start,inner)} Z`;
 }
+// A one-unit outline on both radial edges can erase a narrow filled sector.
+// Bound separators by the shortest arc (inner radius), and omit sub-unit ones.
+export function sectorStroke(start,end,inner){
+ const arc=Math.max(0,end-start)*inner;
+ return arc<3?0:Math.min(1,arc/8);
+}
+// For subpixel sectors, rasterize without antialias gaps between adjacent fills.
+// This does not enlarge sectors or guarantee each has its own screen pixel.
+export function sectorStyle(start,end,inner){
+ const stroke=sectorStroke(start,end,inner);
+ return `--sector-stroke:${stroke}px;shape-rendering:${stroke===0?'crispEdges':'auto'}`;
+}
+// Do not invent initials for small rectangles: full titles remain available via
+// the native tooltip and selector. Allow a short readable prefix where it fits.
+export function treemapLabel(title,w,h){
+ if(w<70||h<32)return '';
+ const capacity=Math.floor((w-10)/9);
+ const chars=Array.from(title);
+ return chars.length<=capacity?title:chars.slice(0,capacity-1).join('')+'…';
+}

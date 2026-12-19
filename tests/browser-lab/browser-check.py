@@ -48,7 +48,7 @@ def assert_research_first(page):
  for id in ('environment','localVersions','corsResult','events','installation'):
   assert not page.locator('#'+id).is_visible(),id
  assert not page.locator('#advancedFilters').evaluate('e=>e.open')
- assert page.locator('#appVersion').inner_text()=='0.3.1b'
+ assert page.locator('#appVersion').inner_text()=='0.3.1b.1'
  assert page.locator('#catalogueReady').get_attribute('data-state')!='ready'
  assert page.locator('#visualNav').is_visible() and page.locator('#visualNav').get_attribute('href')=='#archive-visual'
  # Playwright's is_disabled() does not recognize fieldset itself.
@@ -152,6 +152,18 @@ def check_archive_root(page,ev,full):
  page.locator('#archiveRoot').click();page.wait_for_function("!document.querySelector('#archiveControls').disabled && document.querySelector('#archivePath').children.length===1",timeout=120000)
  assert page.locator('#archiveChart [data-archive-id]').count()==expected
  assert page.locator('#results tr').count()==0
+ assert page.locator('#archivePath button[aria-current=location]').count()==1
+ assert page.locator('#archivePath button[aria-current=location]').inner_text()=='Archiv-Root'
+ sectors=page.locator('#archiveChart path[data-archive-id]')
+ assert sectors.count()==expected
+ if full:
+  assert sectors.evaluate_all("es=>es.some(e=>parseFloat(getComputedStyle(e).strokeWidth)===0 && getComputedStyle(e).shapeRendering.toLowerCase()==='crispedges')")
+ key=sectors.first.get_attribute('data-archive-id')
+ page.locator('#archiveNode').select_option(key)
+ assert page.locator('#archiveChart path[data-archive-id="'+key+'"]').get_attribute('aria-pressed')=='true'
+ assert page.locator('#archiveChart .visual-selection-outline').count()==1
+ assert page.locator('#archiveChart .visual-selection-outline').evaluate("e=>getComputedStyle(e).pointerEvents==='none'")
+ page.locator('#archiveNode').select_option('')
  ev.log('archive-root-passed',rootCount=expected,withoutSearch=True,drillDown=True,chartSwitch=True)
 
 def check_visual(page,ev,expected):
@@ -166,6 +178,7 @@ def check_visual(page,ev,expected):
  assert leaves.first.get_attribute('aria-pressed')=='true'
  page.locator('#visualSunburst').click();assert page.locator('#visualNode').input_value()==key
  assert page.locator('#visualChart [data-node-key="'+key+'"]').get_attribute('aria-pressed')=='true'
+ assert page.locator('#visualChart .visual-selection-outline').count()==1
  group=page.locator('#visualChart [data-node-key^="aid:"]').first.get_attribute('data-node-key')
  page.locator('#visualNode').select_option(group);assert page.locator('#visualChart [data-node-key="'+group+'"]').get_attribute('aria-pressed')=='true'
  page.locator('#visualTreemap').click();assert page.locator('#visualNode').input_value()==group
@@ -213,7 +226,7 @@ def offline_restart(browser_type,profile,site_url,ev,reference,full):
   with ev.watch(page):
    response=page.goto(site_url,timeout=60000);assert response and response.from_service_worker, 'Offline navigation was not served by service worker';ev.wait(page,'offline-catalogue-open',"document.querySelector('#status').textContent==='Katalog geöffnet' && !document.querySelector('#auto').disabled",since=0,timeout=300000)
    assert page.evaluate('!navigator.onLine && !!navigator.serviceWorker.controller')
-   check_ready(page);assert page.locator('#appVersion').inner_text()=='0.3.1b'
+   check_ready(page);assert page.locator('#appVersion').inner_text()=='0.3.1b.1'
    page.wait_for_function("document.querySelector('#appUpdateStatus').textContent.includes('Offline')")
    check_archive_root(page,ev,full)
    assert ev.reference(page,full)==reference

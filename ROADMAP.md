@@ -12,8 +12,9 @@
 | v0.3.0a–e | ✅ Research clients validated | Native PowerShell, browser explorer, local catalogue and offline PWA |
 | v0.3.0f | 🟢 Published; live probe passed | Three-client parity, research-first interface, full Chromium offline; corrected public probe completed |
 | Monitor visual edition v4 | ✅ Published and practically validated | Native SVG drill-down, paired views and live DIMES links; 8/8 maintainer acceptance checks passed |
-| v0.3.1a–c | 🟡 a accepted; b preview implemented, CI pending | Visual Archive Explorer: browse instead of requiring a search term |
-| v0.4.0 | ⬜ Planned after visual explorer | Resolve historical archive citations |
+| v0.3.1a–c | 🟡 a accepted; b deployed and usable, display refinement pending | Visual Archive Explorer: browse instead of requiring a search term |
+| v0.3.2 | ⬜ Planned | Historical Date Explorer: precise date filters, event-centred research and interactive timeline |
+| v0.4.0 | ⬜ Planned after date explorer | Resolve historical archive citations |
 | v0.4.1 | ⬜ Planned | Prepare digitization requests |
 | v0.5.0 | ⬜ Planned | Historical source discovery |
 | v0.6.0 | ⬜ Long term | Research knowledge graph |
@@ -38,7 +39,8 @@
 - ✅ Corrected public CORS probe completed ([50463200220](https://github.com/newyear2006/rac-research-toolkit/actions/runs/50463200220)): metadata HTTP 200, Pages mirror HTTP 206, ZIP signature and 64-byte range correct. Direct release and REST asset paths remain CORS-blocked.
 - ✅ v0.3.1a browser integration and full catalogue CI passed (50512331862, 50513792816); tested commit `3c218c93c7fbbb54fab20afae8c29c9d24d5eb42`.
 - ✅ v0.3.1a.1 UX correction deployed (50520583443, `de54e46`); maintainer accepted version/status visibility, visual navigation and copy controls. Controlled two-version PWA update, native Safari, full Firefox/macOS and mobile offline remain separate checks.
-- 🟡 v0.3.1b standalone archive-root browsing and on-demand drill-down implemented for the description-count measure; METS and search-match measures remain pending. Required browser/full-catalogue CI and practical acceptance pending.
+- ✅ v0.3.1b standalone archive-root browsing and description-count drill-down: browser CI (50524013885), full catalogue (50525431872) and production (50526120833, `5fc0dd2`) passed in their documented scopes. Maintainer found it usable; dense Sunburst rendering needs refinement.
+- 🟡 v0.3.1b.1 removes fill-erasing outlines and antialias gaps in dense rings; improves readable Treemap labels and current breadcrumbs. Local tests passed; browser CI and practical acceptance pending. METS and search-match measures remain pending.
 
 ## Foundation and engineering milestones
 
@@ -78,10 +80,24 @@ Historical experiments, failures, methodology and evidence are retained in [docu
 |---|---|---|
 | Reporting v4 | ✅ | Native linked RF views, chart switching, visible return, live DIMES actions and workflow summary accepted in practice. |
 | v0.3.1a | ✅ deployed; UX correction accepted | Inline SVG treemap/sunburst of visible loaded rows, grouped by finding aid; synchronized selection, full names and counts, native selector and titles retained. 27 Node tests and local simulated Chromium desktop/touch smoke passed; WASM/OPFS and offline CI passed in Chromium and Firefox fixtures, plus full Chromium (50513792816); full-catalogue chart check used one visible row. [Preview guide](docs/visual-archive-explorer.md). |
-| v0.3.1b | 🟡 first implementation; CI pending | Independent archive-root entry on a ready catalogue, without prior search, table loading or extra load button; query the local read-only SQLite hierarchy on demand; stable node identities, breadcrumbs, root return and chart switching at the same hierarchy position, no network requirement. Explicit measures for all descriptions, linked METS and search matches; never equate missing METS with offline. |
+| v0.3.1b | ✅ deployed; core function accepted | Independent archive-root entry on a ready catalogue, without prior search, table loading or extra load button; query the local read-only SQLite hierarchy on demand; stable node identities, breadcrumbs, root return and chart switching at the same hierarchy position, no network requirement. Explicit measures for all descriptions, linked METS and search matches; never equate missing METS with offline. |
+| v0.3.1b.1 | 🟡 display refinement | Preserve all direct nodes even at 2,937 equal weights; adaptive SVG separators, pixel-aligned dense fills, visible selection, sparse labels and current breadcrumb. |
 | v0.3.1c | ⬜ | Keyboard and touch navigation, visible actions plus optional context menu, open records, add to research list, copy archival paths and verified links. |
 
-Keep the dated monitor SVGs script-free and immutable. Live monitor scopes and EAD/SQLite catalogue identities and denominators must remain distinct until an explicit, verified crosswalk is available. No unsupported subdivisions or inferred digitization rates. Citation Resolver v0.4.0 follows this milestone.
+Keep the dated monitor SVGs script-free and immutable. Live monitor scopes and EAD/SQLite catalogue identities and denominators must remain distinct until an explicit, verified crosswalk is available. No unsupported subdivisions or inferred digitization rates. Historical Date Explorer v0.3.2 follows the visual explorer milestones, before Citation Resolver v0.4.0.
+
+## Historical Date Explorer — v0.3.2 (planned)
+
+**Research from an event date, without needing a search term.** The maintainer confirmed the goal and proposed PowerShell parameters on 2026-12-19.
+
+| Increment | Acceptance criteria |
+|---|---|
+| Date inventory | Read-only full catalogue analysis of original EAD date text and normalized attributes, precision, ranges, multiple dates, invalid/unknown and uncertain values. Report counts and representative examples before defining a migration. |
+| Indexed date model | Preserve source text/attributes and multiple non-contiguous dates; represent precision and uncertainty independently of interval bounds. Evaluate a separate indexed `node_dates` table; release a new immutable catalogue if needed, retaining the current release and backward compatibility. |
+| Three-client date filtering | Retain `-YearFrom` and `-YearTo`; add PowerShell `[datetime]` `-Date`, `-DateFrom`, `-DateTo`, and typed output when precision permits. Provide equivalent Python CLI and browser filters, including date-only research, overlap/containment, precision and unknown-date handling. Distinguish day-level evidence from broad possible matches; do not fabricate exact dates from year/month bounds. Verify parity across clients. |
+| Interactive historical timeline | Start at a user-selected event date or interval, zoom/pan between years, months and days, and open relevant archive branches and descriptions with visible precision and provenance. Local read-only indexed queries; support offline use and optional text filters. Distinguish archival description dates from dates of events mentioned in documents. |
+
+All increments are planned, not implemented. No schema change or full catalogue rebuild is included in the visual refinement.
 
 ## Ongoing work across every phase
 
