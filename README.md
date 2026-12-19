@@ -4,9 +4,9 @@
 
 Independent research software for exploring the public metadata of the [Rockefeller Archive Center (RAC)](https://rockarch.org/). Not affiliated with or endorsed by RAC.
 
-[**Open the Archive Explorer**](https://newyear2006.github.io/rac-research-toolkit/) · [Roadmap](ROADMAP.md) · [Documentation](docs/README.md) · [Data releases](https://github.com/newyear2006/rac-research-data/releases)
+[**Open the Archive Explorer**](https://newyear2006.github.io/rac-research-toolkit/) · [Latest monitor report](reports/latest.md) · [Roadmap](ROADMAP.md) · [Documentation](docs/README.md) · [Data releases](https://github.com/newyear2006/rac-research-data/releases)
 
-**Development status (19 December 2026):** v0.3.0f research-first interface and three-client compatibility validated; Pages deployment reached the public site, but the final live probe needs a corrected rerun. [Evidence and remaining checks](docs/validation-2026-12-19.md).
+**Development status (19 December 2026):** v0.3.0f research-first interface and three-client compatibility validated; Pages deployment and the corrected public compatibility probe passed; the full public installation of the latest UX and controlled PWA update remain separate checks. [Evidence and remaining checks](docs/validation-2026-12-19.md).
 
 ## What can I do today?
 
@@ -74,4 +74,4 @@ These entry points require no manual parameters. [Complete workflow index and fa
 - [Upstream metadata](https://github.com/RockefellerArchiveCenter/data) is CC0; rights to underlying documents are separate. Missing METS associations do not prove lack of digitization or online access.
 - Use documented sources, bounded requests and verified local caches. Stop on access denial; no bypass, scraping of restricted content or automatic archival ordering.
 - Private books, extracts, queries, research lists and individually supplied scans must stay outside public repositories. Local browser storage is not encrypted by this app and is not a backup.
-- [Dated reports](reports/) and [monitor methodology](docs/methodology.md) preserve earlier evidence. Historical instructions are retained in Git history, including the [original monitor README](https://github.com/newyear2006/rac-research-toolkit/blob/1c2857883f4361edffa5694037284203e15243c8/README.md).
+- [Dated reports](reports/) · [Latest visual report](reports/latest.md) · [Example: 18 December 2026](reports/2026/2026-12-18_090215328_UTC_RAC_Monitor.md) and [monitor methodology](docs/methodology.md) preserve earlier evidence. Historical instructions are retained in Git history, including the [original monitor README](https://github.com/newyear2006/rac-research-toolkit/blob/1c2857883f4361edffa5694037284203e15243c8/README.md).

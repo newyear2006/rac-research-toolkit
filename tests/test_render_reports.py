@@ -1,15 +1,36 @@
-import sys,unittest,tempfile,json,xml.etree.ElementTree as ET
+import sys,unittest,tempfile,json,math,xml.etree.ElementTree as ET
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-from render_reports import charts,publish
+from render_reports import charts,publish,latest_page,visual_block
+from report_hierarchy import hierarchy,partition,RF,sector
+
+def row(uri,title,n,total,online=False):return dict(uri=uri,title=title,online_descendants=n,total_descendants=total,self_online=online)
+
 class ChartTests(unittest.TestCase):
     def fixture(self):
         return {'run_id':'2026-12-18_000000000_UTC','facets':{'format':{'documents':10,'photos':2},'creator':[{'key':'A & B <test>','doc_count':1}]},'extended':{'dates':[{'name':'start-1910-1919','count':10000,'status':'potentially_capped'}]}}
+    def tree_fixture(self):
+        s=self.fixture();s['global_inventory']=dict(assessment='numerically_reconciled',reconciliation=dict(count_match=True,multi_scope_uris=0,unique_records=12),scopes=[row(RF,'Rockefeller Foundation records',10,20),row('/collections/x','Other & scope',2,3)],rf_breakdown=dict(matched=True,descendant_totals_match=True,children=[row('/collections/a','A',7,11),row('/collections/b','B',3,6),row('/collections/c','C',0,0)]));return s
     def test_svg(self):
         s=self.fixture();a=charts(s,[s]);self.assertIn('historical-dates.svg',a);self.assertIn('≥'.encode(),a['historical-dates.svg']);self.assertNotIn('catalogue-history.svg',a)
-        for b in a.values():ET.fromstring(b)
-    def test_frozen(self):
+        for b in a.values():self.assertEqual(ET.fromstring(b).attrib['width'],'1080')
+    def test_hierarchy(self):
+        s=self.tree_fixture();a=hierarchy(s);self.assertEqual(a.value,12);self.assertEqual(sum(n.value for n in a.children),12);self.assertEqual([x.value for x in a.children[0].children],[7,3]);self.assertEqual([x.value for x in hierarchy(s,True).children],[12,7,1]);c=charts(s,[s]);self.assertEqual(c,charts(s,[s]));self.assertTrue({'online-treemap.svg','online-sunburst.svg','rf-total-treemap.svg'}<=c.keys());[ET.fromstring(b) for b in c.values()]
+    def test_refuse_overlap(self):
+        s=self.tree_fixture();s['global_inventory']['reconciliation']['multi_scope_uris']=1;self.assertIsNone(hierarchy(s));self.assertNotIn('online-treemap.svg',charts(s,[s]))
+    def test_refuse_mismatched_children(self):
+        s=self.tree_fixture();s['global_inventory']['rf_breakdown']['children'][0]['online_descendants']=8;self.assertIsNone(hierarchy(s))
+    def test_total_independent(self):
+        s=self.tree_fixture();s['global_inventory']['rf_breakdown']['children'][0]['total_descendants']=12;self.assertIsNotNone(hierarchy(s));self.assertIsNone(hierarchy(s,True))
+    def test_parent_online(self):
+        s=self.tree_fixture();s['global_inventory']['scopes'][0]['self_online']=True;s['global_inventory']['reconciliation']['unique_records']=13;self.assertEqual(hierarchy(s).children[0].children[-1].value,1)
+    def test_partition(self):
+        root=hierarchy(self.tree_fixture());p=list(partition(root.children,0,0,100,50));self.assertAlmostEqual(sum(w*h for _,_,_,w,h in p),5000);[self.assertAlmostEqual(w*h/5000,n.value/root.value) for n,_,_,w,h in p]
+    def test_full_circle(self):self.assertEqual(sector(0,0,2,4,0,2*math.pi).count('M '),2)
+    def test_visual_layout(self):
+        b=visual_block(self.fixture()['run_id'],['media-formats.svg','online-sunburst.svg']);self.assertIn('width="90%"',b);self.assertEqual(b.count('\n---\n'),2);self.assertLess(b.index('online-sunburst.svg'),b.index('media-formats.svg'))
+    def test_frozen_and_latest(self):
         with tempfile.TemporaryDirectory() as d:
-            root=Path(d);s=self.fixture();rid=s['run_id'];p=root/'data/snapshots'/rid;p.mkdir(parents=True);(p/'summary.json').write_text(json.dumps(s));r=root/'reports/2026';r.mkdir(parents=True);report=r/(rid+'_RAC_Monitor.md');report.write_text('# Report\n\nTable\n');publish(root,s,[s]);before=report.read_bytes();folder=r/'assets'/rid/'v1';files={p.name:p.read_bytes() for p in folder.iterdir()};publish(root,s,[s]);self.assertEqual(before,report.read_bytes());self.assertEqual(files,{p.name:p.read_bytes() for p in folder.iterdir()});(folder/'media-formats.svg').write_text('changed')
+            root=Path(d);s=self.fixture();rid=s['run_id'];p=root/'data/snapshots'/rid;p.mkdir(parents=True);(p/'summary.json').write_text(json.dumps(s));r=root/'reports/2026';r.mkdir(parents=True);report=r/(rid+'_RAC_Monitor.md');report.write_text('# Report\n\n<!-- RAC_VISUAL_REPORT_V1 -->\nold\n<!-- /RAC_VISUAL_REPORT_V1 -->\n\nTable\n');original=report.read_bytes();v2,names=publish(root,s,[s]);before=v2.read_bytes();folder=r/'assets'/rid/'v2';files={p.name:p.read_bytes() for p in folder.iterdir()};publish(root,s,[s]);self.assertEqual(before,v2.read_bytes());self.assertEqual(original,report.read_bytes());self.assertNotIn(b'RAC_VISUAL_REPORT_V1',before);self.assertIn(b'Table',before);self.assertEqual(files,{p.name:p.read_bytes() for p in folder.iterdir()});latest_page(root,rid,v2,names);latest=(root/'reports/latest.md').read_text();self.assertIn(f'2026/{v2.name}',latest);self.assertIn(f'2026/assets/{rid}/v2/media-formats.svg',latest);(folder/'media-formats.svg').write_text('changed')
             with self.assertRaises(ValueError):publish(root,s,[s])
 if __name__=='__main__':unittest.main()

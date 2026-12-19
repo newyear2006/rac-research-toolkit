@@ -10,7 +10,7 @@
 |---|---|---|
 | v0.1–0.2 | ✅ Foundation validated | Monitor, metadata, reproducible catalogue and distribution |
 | v0.3.0a–e | ✅ Research clients validated | Native PowerShell, browser explorer, local catalogue and offline PWA |
-| v0.3.0f | 🟡 Final live check open | Three-client parity and research-first interface passed; deployment occurred, final probe failed |
+| v0.3.0f | 🟢 Published; live probe passed | Three-client parity, research-first interface, full Chromium offline; corrected public probe completed |
 | v0.4.0 | 🎯 Next | Resolve historical archive citations |
 | v0.4.1 | ⬜ Planned | Prepare digitization requests |
 | v0.5.0 | ⬜ Planned | Historical source discovery |
@@ -33,7 +33,7 @@
 - ✅ Full Chromium and synthetic Chromium/Firefox tests, including offline restart and selection restoration (50459818596).
 - ✅ Three-client test: 11 search cases, six exchanges, three tamper rejections (50459039057).
 - 🟢 Pages deployment job and published commit preflight completed for 1c2857883f4361edffa5694037284203e15243c8.
-- 🔴 Post-deployment live CORS test failed before probe results were produced. Closed diagnostics explain a reproducible UI incompatibility; exact runner exception was not retained. Test correction prepared; live rerun pending.
+- ✅ Corrected public CORS probe completed ([50463200220](https://github.com/newyear2006/rac-research-toolkit/actions/runs/50463200220)): metadata HTTP 200, Pages mirror HTTP 206, ZIP signature and 64-byte range correct. Direct release and REST asset paths remain CORS-blocked.
 - 🟡 Public installation/controlled update check for latest UX/PWA; native Safari, full Firefox/macOS and mobile offline remain separate checks.
 
 ## Foundation and engineering milestones
@@ -45,6 +45,7 @@
 | v0.2.1 | 🟢 | Global monitor: manual productive run; 23,902 online descriptions reconciled (23,899 objects, 3 collections). First scheduled run and production comparison not confirmed here. |
 | v0.2.2 | ✅ | Serial and two-worker small probe; actual concurrent HTTP overlap not demonstrated, no higher-rate permission inferred. |
 | v0.2.2a | ✅ | Dated SVG reporting, 20 SVGs across three reports. |
+| Monitor visual edition v2 | 🟡 | Compact charts, latest-report page, online hierarchy treemap/sunburst and RF size treemap; local tests pass, publication from saved snapshots pending. |
 | v0.2.2b | ✅ | Seven-request batch preview; child online filter not reliable in RG12. |
 | v0.2.2c | ⏸ | Direct digital asset HEAD stopped after HTTP 403; no circumvention or untested manifest retrieval. |
 | v0.2.2d | ✅ | 23,106 METS parsed; 2,837 with PREMIS size metadata. |
@@ -57,7 +58,7 @@
 | v0.3.0b | ✅ | SQLite WASM + OPFS: full Chromium, Firefox/macOS WebKit fixtures; Linux WebKit lacks required OPFS API. |
 | v0.3.0c | 🟢 | Catalogue manager: SHA-256 recheck, synthetic version switching, automatic Pages fallback and existing OPFS migration; real second release pending. |
 | v0.3.0d | 🟢 | Browser hierarchy, table, details, JSON/CSV; full public installation validated for earlier build (50380209085). |
-| CI/CD | ✅ | Parameter-free browser entry points, separated deployment and tests; runtime baseline validated. Live verification regression tracked above. |
+| CI/CD | ✅ | Parameter-free browser entry points, separated deployment and tests; runtime baseline validated. Live verification regression resolved in the separate compatibility run above. |
 | v0.3.0e | ✅ | PWA shell, OPFS reuse, local selection, desktop install; full offline Chromium and fixture Firefox validated. |
 | v0.3.0f | ✅ | Three-client compatibility (50459039057); research-first UI tests pass. Public live verification tracked separately. |
 
