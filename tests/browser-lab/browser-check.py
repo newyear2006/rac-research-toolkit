@@ -48,9 +48,10 @@ def assert_research_first(page):
  for id in ('environment','localVersions','corsResult','events','installation'):
   assert not page.locator('#'+id).is_visible(),id
  assert not page.locator('#advancedFilters').evaluate('e=>e.open')
- assert page.locator('#appVersion').inner_text()=='0.3.1a.1'
+ assert page.locator('#appVersion').inner_text()=='0.3.1b'
  assert page.locator('#catalogueReady').get_attribute('data-state')!='ready'
- assert page.locator('#visualNav').is_visible() and page.locator('#visualExplorer').evaluate('e=>e.open')
+ assert page.locator('#visualNav').is_visible() and page.locator('#visualNav').get_attribute('href')=='#archive-visual'
+ assert page.locator('#archiveControls').is_disabled()
  assert page.locator('#pwaUpdate').is_visible()
 
 def check_ready(page):
@@ -116,6 +117,39 @@ class Evidence:
  def save(self):
   (self.out/'browser-diagnostics.json').write_text(json.dumps({'lastStage':self.stage,'lastPageState':self.last,'messages':self.messages},indent=2,ensure_ascii=False))
 
+def check_archive_root(page,ev,full):
+ ev.stage='archive-root'
+ page.locator('#visualNav').click()
+ page.wait_for_function("!document.querySelector('#archiveControls').disabled && document.querySelector('#archiveStatus').textContent.includes('Katalogbeschreibungen')",timeout=120000)
+ assert page.locator('#query').input_value()=='' and page.locator('#results tr').count()==0
+ expected=1250 if full else 1
+ assert page.locator('#archiveChart [data-archive-id]').count()==expected
+ assert ('683.644' if full else '4 Katalogbeschreibungen') in page.locator('#archiveStatus').inner_text()
+ # Use the known fixture resource or the largest complete-catalogue resource.
+ first=page.locator('#archiveChart [data-archive-id]').first
+ key=first.get_attribute('data-archive-id')
+ first.hover();assert 'Beschreibungen' in page.locator('#archiveDetail').inner_text()
+ if full:
+  page.locator('#archiveNode').select_option(key);page.locator('#archiveOpen').click()
+ else:first.click()
+ page.wait_for_function("!document.querySelector('#archiveControls').disabled && document.querySelector('#archivePath').children.length===2",timeout=120000)
+ assert page.locator('#archiveChart [data-archive-id]').count()>0
+ path=page.locator('#archivePath').inner_text();page.locator('#archiveSunburst').click();assert page.locator('#archivePath').inner_text()==path
+ if not full:
+  assert '3 Beschreibungen' in page.locator('#archiveStatus').inner_text()
+  page.locator('#archiveNode').select_option('2');page.locator('#archiveOpen').click()
+  page.wait_for_function("!document.querySelector('#archiveControls').disabled && document.querySelector('#archivePath').children.length===3")
+  assert page.locator('#archiveChart [data-archive-id]').count()==2
+  page.locator('#archiveNode').select_option('1');page.locator('#archiveOpen').click()
+  page.wait_for_function("!document.querySelector('#archiveControls').disabled && document.querySelector('#archivePath').children.length===4")
+  assert 'Keine weiteren' in page.locator('#archiveStatus').inner_text()
+  page.locator('#archivePath button').nth(1).click()
+  page.wait_for_function("!document.querySelector('#archiveControls').disabled && document.querySelector('#archivePath').children.length===2")
+ page.locator('#archiveRoot').click();page.wait_for_function("!document.querySelector('#archiveControls').disabled && document.querySelector('#archivePath').children.length===1",timeout=120000)
+ assert page.locator('#archiveChart [data-archive-id]').count()==expected
+ assert page.locator('#results tr').count()==0
+ ev.log('archive-root-passed',rootCount=expected,withoutSearch=True,drillDown=True,chartSwitch=True)
+
 def check_visual(page,ev,expected):
  ev.stage='visual-explorer'
  if not page.locator('#visualExplorer').evaluate('(e)=>e.open'):page.locator('#visualExplorer summary').click()
@@ -155,7 +189,7 @@ def check_explorer(page,ev,tmp):
  assert 'Fixture neighbour' in Path(dl.value.path()).read_text(encoding='utf-8-sig')
  doc['entries'][0]['blob']='0'*40;bad=tmp/'bad-selection.json';bad.write_text(json.dumps(doc));page.locator('#selectionFile').set_input_files(str(bad));page.locator('#selectionImport').click();page.wait_for_function("document.querySelector('#explorerStatus').textContent.includes('identity mismatch') && !document.querySelector('#explorerControls').disabled")
  assert 'Fixture neighbour' in page.locator('#results').inner_text()
- page.locator('#clearSelection').click();page.locator('#visualExplorer summary').click();page.locator('#visualNav').click();assert page.locator('#visualExplorer').evaluate('e=>e.open');page.locator('#visualFindAids').click();page.wait_for_function("document.querySelector('#results').textContent.includes('Fixture finding aid') && !document.querySelector('#explorerControls').disabled")
+ page.locator('#clearSelection').click();page.locator('#visualExplorer summary').click();page.locator('#visualExplorer summary').click();assert page.locator('#visualExplorer').evaluate('e=>e.open');page.locator('#visualFindAids').click();page.wait_for_function("document.querySelector('#results').textContent.includes('Fixture finding aid') && !document.querySelector('#explorerControls').disabled")
  ev.log('explorer-passed',tests=['details','ancestors','digital','siblings','filter','sort','selection-export','selection-import','csv','bad-identity','finding-aids'])
 
 def check_full_explorer(page,ev):
@@ -175,19 +209,20 @@ def offline_restart(browser_type,profile,site_url,ev,reference,full):
   with ev.watch(page):
    response=page.goto(site_url,timeout=60000);assert response and response.from_service_worker, 'Offline navigation was not served by service worker';ev.wait(page,'offline-catalogue-open',"document.querySelector('#status').textContent==='Katalog geöffnet' && !document.querySelector('#auto').disabled",since=0,timeout=300000)
    assert page.evaluate('!navigator.onLine && !!navigator.serviceWorker.controller')
-   check_ready(page);assert page.locator('#appVersion').inner_text()=='0.3.1a.1'
+   check_ready(page);assert page.locator('#appVersion').inner_text()=='0.3.1b'
    page.wait_for_function("document.querySelector('#appUpdateStatus').textContent.includes('Offline')")
+   check_archive_root(page,ev,full)
    assert ev.reference(page,full)==reference
    page.locator('#selectionLoadLocal').click();page.wait_for_function("document.querySelector('#explorerStatus').textContent.includes('Archividentitäten geprüft und lokal geladen') && !document.querySelector('#explorerControls').disabled",timeout=300000)
    assert page.locator('#selectionLabel').input_value()=='Offline fixture test'
    assert page.locator('#results tr').count()==1
    check_visual(page,ev,1)
    keys=page.evaluate("async()=>{const p='rac-shell-v1:'+new URL('./',location.href).href+':';const a=(await caches.keys()).filter(k=>k.startsWith(p));return (await Promise.all(a.map(async k=>(await (await caches.open(k)).keys()).map(r=>r.url)))).flat()}")
-   assert any(k.endswith('/visual-layout.mjs') for k in keys) and any(k.endswith('/visual-ui.mjs') for k in keys)
+   assert any(k.endswith('/visual-layout.mjs') for k in keys) and any(k.endswith('/visual-ui.mjs') for k in keys) and any(k.endswith('/archive-visual.mjs') for k in keys)
    assert keys and not any('catalogues/' in k or k.endswith('.zip') or k.endswith('.sqlite') for k in keys)
    assert not any('catalogue.sqlite.zip' in r or '/releases/assets/' in r for r in requests)
    assert json.loads(page.locator('#installation').text_content())['downloadedBytes']==0
-   return {'status':'passed','offline':True,'cachedShellAssets':len(keys),'catalogueDownloadRequests':0,'reference':reference,'localSelectionRestored':True,'visualExplorerOffline':True}
+   return {'status':'passed','offline':True,'cachedShellAssets':len(keys),'catalogueDownloadRequests':0,'reference':reference,'localSelectionRestored':True,'visualExplorerOffline':True,'archiveRootOffline':True}
 
 def save_offline_selection(page):
  wait_shell(page)
@@ -205,6 +240,7 @@ def check(browser_type,site_url,file,bad,profile,full,ev):
    since=ev.event_count(page);reveal(page,'#file').set_input_files(str(file));reveal(page,'#install').click();ev.wait(page,'import-catalogue',"document.querySelector('#status').textContent==='Katalog geöffnet'",timeout=600000,since=since)
    check_ready(page);ev.stage='published-build-status'
    page.wait_for_function("document.querySelector('#appUpdateStatus').textContent.includes('entspricht dem veröffentlichten Build')")
+   check_archive_root(page,ev,full)
    ev.stage='copy-installation';check_copy(page,'#installation')
    page.locator('#query').fill('Nelson Rockefeller');page.locator('#search').click();page.wait_for_function("document.querySelector('#searchStatus').textContent.includes('Treffer') && !document.querySelector('#search').disabled");assert page.locator('#results tr').count()>0;page.locator('#query').fill('');first=json.loads(page.locator('#installation').text_content());assert first['nativeReadOnly']==1 and first['fts5'] and not first['reused'];reference=ev.reference(page,full)
    if not full:check_explorer(page,ev,profile.parent)
