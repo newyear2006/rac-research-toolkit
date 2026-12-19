@@ -1,0 +1,50 @@
+{
+  "run_id": "2026-12-18_090215328_UTC",
+  "renderer": "v4",
+  "summary_sha256": "09dd06685d4ffe729aa4aa6fea3dfd2df5042f3ca44643d4436253d788a3c6a2",
+  "history_run_ids": [
+    "2026-12-17_manual_baseline",
+    "2026-12-18_065628000_UTC",
+    "2026-12-18_073458030_UTC",
+    "2026-12-18_090215328_UTC"
+  ],
+  "history_inputs": [
+    {
+      "run_id": "2026-12-17_manual_baseline",
+      "path": "data/baseline/2026-12-17.json",
+      "sha256": "cdac8cff9269222ce47d5c83d0bf65139f5a330c0e88f434511553c85c575e33"
+    },
+    {
+      "run_id": "2026-12-18_065628000_UTC",
+      "path": "data/snapshots/2026-12-18_065628000_UTC/summary.json",
+      "sha256": "5b17ab6b48aca9c2ca3c084859f443cd3d2eac538b7da3fda9d7825ba2b02485"
+    },
+    {
+      "run_id": "2026-12-18_073458030_UTC",
+      "path": "data/snapshots/2026-12-18_073458030_UTC/summary.json",
+      "sha256": "4debaaf94030961aa0acdbcb6854ae392e26e037a38c991b2dc4fdb5d54c7067"
+    },
+    {
+      "run_id": "2026-12-18_090215328_UTC",
+      "path": "data/snapshots/2026-12-18_090215328_UTC/summary.json",
+      "sha256": "09dd06685d4ffe729aa4aa6fea3dfd2df5042f3ca44643d4436253d788a3c6a2"
+    }
+  ],
+  "files": {
+    "media-formats.svg": "53a1ec43c196b4cf11a03ef65e80041fda0ddffe9c3ea4b75a62dde6c246b125",
+    "top-creators.svg": "4ab3334b8c6ded26d84cae52bc75926d96de5ee4dfde7e28d59668741fd2a6bf",
+    "top-subjects.svg": "1184e88ca7b4fc6f108052fefaaa538e296259e370a6e6ad6fad113c010ba2c7",
+    "online-distribution.svg": "213c239b466a3e40dfd0fc1b9543c8134698387c28e89a98ce8d9a040a7fa255",
+    "online-scopes.svg": "a365039ad70e6cf520b3d11d5808208d249b846681a11c039b9840bc1dfeac0c",
+    "collection-coverage.svg": "5c7ba4fb8c61f7f4e9ef75780fcb14f488becb0b5a15f140b0d008d088bdf416",
+    "rf-record-groups.svg": "aeb66d474823d145035feff93e5922a2c979486b23134c0d11ffebf7a4118b69",
+    "online-treemap.svg": "65f35c2423a983f57ea47d82822ef234c10b8323cc91eea5addaeca3d0531a20",
+    "online-treemap-rf.svg": "a0de59a6b79ea5f6b5859a8556bb370a2c0b5712bd16b1ae32d1016ad3443f8a",
+    "online-sunburst.svg": "6d2615bc7745c036fefa00429aa7a95173f7c98a150cb12fcbbea22b1d33d525",
+    "online-sunburst-rf.svg": "2137f2f58740c0c3190a1490683d5178bf12c106239c015fb35c57eda7f610ba",
+    "rf-total-treemap.svg": "2d703fc6f0475d4e4aa94d2aa49f0a3d814fed6c76b7855dd34909fcf1e95113",
+    "monitored-objects.svg": "325fd70465819852434bf54bfb2bfb9e83a078c73fe65937c03e7df24df7cd2d",
+    "historical-dates.svg": "dae571af020a4c411d3685df6b25f28913fffc0de3a13310945aab9fb2490a43",
+    "catalogue-history.svg": "676c82e642b18645247d5ef83b1a53c61e8b2a16e900a9d8f68f999735b3bff4"
+  }
+}

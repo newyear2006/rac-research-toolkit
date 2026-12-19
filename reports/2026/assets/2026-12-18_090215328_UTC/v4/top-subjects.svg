@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="726.3" viewBox="0 0 1200 807" role="img" data-observation="2026-12-18_090215328_UTC" font-family="Arial, Helvetica, sans-serif">
+<title>Top subject facet buckets</title>
+<desc>Up to 10 returned buckets. Facet assignments can overlap. Returned buckets are not exhaustive or restricted to online objects.</desc>
+<rect x="2" y="2" width="1196" height="803" rx="12" fill="#ffffff" stroke="#aab7c4" stroke-width="3"/>
+<rect x="0" y="0" width="1200.000" height="8" rx="3" fill="#207c68"/>
+<text x="48" y="58" font-size="34" fill="#24354a" text-anchor="start" font-weight="700">Top subject facet buckets</text>
+<text x="48" y="94" font-size="19" fill="#24354a" text-anchor="start" font-weight="400">Up to 10 returned buckets</text>
+<text x="48" y="125" font-size="19" fill="#24354a" text-anchor="start" font-weight="700">United States</text>
+<text x="1152" y="125" font-size="19" fill="#24354a" text-anchor="end" font-weight="400">9,986</text>
+<rect x="48" y="137" width="1104.000" height="19" rx="3" fill="#356aa0"/>
+<text x="48" y="182" font-size="19" fill="#24354a" text-anchor="start" font-weight="700">Global</text>
+<text x="1152" y="182" font-size="19" fill="#24354a" text-anchor="end" font-weight="400">3,001</text>
+<rect x="48" y="194" width="331.775" height="19" rx="3" fill="#356aa0"/>
+<text x="48" y="239" font-size="19" fill="#24354a" text-anchor="start" font-weight="700">India</text>
+<text x="1152" y="239" font-size="19" fill="#24354a" text-anchor="end" font-weight="400">2,262</text>
+<rect x="48" y="251" width="250.075" height="19" rx="3" fill="#356aa0"/>
+<text x="48" y="296" font-size="19" fill="#24354a" text-anchor="start" font-weight="700">China</text>
+<text x="1152" y="296" font-size="19" fill="#24354a" text-anchor="end" font-weight="400">1,657</text>
+<rect x="48" y="308" width="183.189" height="19" rx="3" fill="#356aa0"/>
+<text x="48" y="353" font-size="19" fill="#24354a" text-anchor="start" font-weight="700">Mexico</text>
+<text x="1152" y="353" font-size="19" fill="#24354a" text-anchor="end" font-weight="400">1,339</text>
+<rect x="48" y="365" width="148.033" height="19" rx="3" fill="#356aa0"/>
+<text x="48" y="410" font-size="19" fill="#24354a" text-anchor="start" font-weight="700">Brazil</text>
+<text x="1152" y="410" font-size="19" fill="#24354a" text-anchor="end" font-weight="400">1,289</text>
+<rect x="48" y="422" width="142.505" height="19" rx="3" fill="#356aa0"/>
+<text x="48" y="467" font-size="19" fill="#24354a" text-anchor="start" font-weight="700">Agriculture</text>
+<text x="1152" y="467" font-size="19" fill="#24354a" text-anchor="end" font-weight="400">1,112</text>
+<rect x="48" y="479" width="122.937" height="19" rx="3" fill="#356aa0"/>
+<text x="48" y="524" font-size="19" fill="#24354a" text-anchor="start" font-weight="700">Indonesia</text>
+<text x="1152" y="524" font-size="19" fill="#24354a" text-anchor="end" font-weight="400">1,005</text>
+<rect x="48" y="536" width="111.108" height="19" rx="3" fill="#356aa0"/>
+<text x="48" y="581" font-size="19" fill="#24354a" text-anchor="start" font-weight="700">Science</text>
+<text x="1152" y="581" font-size="19" fill="#24354a" text-anchor="end" font-weight="400">923</text>
+<rect x="48" y="593" width="102.042" height="19" rx="3" fill="#356aa0"/>
+<text x="48" y="638" font-size="19" fill="#24354a" text-anchor="start" font-weight="700">South Africa</text>
+<text x="1152" y="638" font-size="19" fill="#24354a" text-anchor="end" font-weight="400">906</text>
+<rect x="48" y="650" width="100.163" height="19" rx="3" fill="#356aa0"/>
+<line x1="48" x2="1152" y1="707" y2="707" stroke="#d5dce3"/>
+<text x="48" y="731" font-size="15" fill="#46566a" text-anchor="start" font-weight="400">Facet assignments can overlap. Returned buckets are not exhaustive or restricted to online objects.</text>
+<text x="48" y="790" font-size="15" fill="#46566a" text-anchor="start" font-weight="400">Source: Rockefeller Archive Center / DIMES API · 2026-12-18_090215328_UTC</text>
+<text x="1152" y="790" font-size="15" fill="#46566a" text-anchor="end" font-weight="400">RAC Research Toolkit · SVG v4</text>
+</svg>
