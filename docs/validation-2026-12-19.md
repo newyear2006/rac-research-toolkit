@@ -31,3 +31,29 @@ Previously, public full installation passed in run [50380209085](https://github.
 ## Follow-up public compatibility probe
 
 [Run 50463200220](https://github.com/newyear2006/rac-research-toolkit/actions/runs/50463200220), `pages-cors.json`, tested 2026-12-19T08:05:42.290Z: `status: completed`, `stage: complete`. ZIP CRC passed. REST release metadata HTTP 200, immutable true, reported asset digest `sha256:1a129f7a0dcb130221cfb16ce6eed19d1faf67e35ea22e7fafed015d452b13e9`. Direct manifest, ZIP and REST asset browser requests remain blocked by CORS (console evidence). Same-origin Pages range GET HTTP 206, `bytes 0-63/212410397`, 64 bytes read, ZIP signature valid, 4,162 ms; no full download. Signed redirect query parameters redacted. This is a successful live rerun, not a new full public installation or two-version update test.
+
+
+## Monitor visual edition v4
+
+Implementation `e182083ec6d40580acbe5738e62f416e40e95980`, publication `a91aaa62d1e5fa66b6647c85b16002502aa5d0af`, workflow summary links `2e4a1ea5da61c248353d1a81567fbf075f0c6a3b`. The supplied local project context was exported from that last commit on 2026-12-19; no uncommitted changes were reported at export time.
+
+[Run 50491922651](https://github.com/newyear2006/rac-research-toolkit/actions/runs/50491922651), attempt 1, supplied artifact `rac-visual-reporting-50491922651-1.zip`: ZIP CRC passed; 117 files, 12 manifests, 91/91 SVG hashes and 11/11 relative SVG navigation targets verified. Historical v1–v3 graphics retained. This is artifact evidence, not an independent retrieval of the complete Actions run status.
+
+Maintainer practical acceptance on 2026-12-19 (browser/platform not specified):
+
+| Check | Result |
+|---|---|
+| Standalone SVG rendering | Passed |
+| Native hover tooltips | Passed |
+| Explore RF opens detail | Passed |
+| Back to overview | Passed |
+| Switch chart (treemap/sunburst) | Passed |
+| Return from RF total treemap | Passed |
+| DIMES links open archive descriptions | Passed |
+| Workflow summary report links | Passed |
+
+All eight reported checks passed. This does not establish universal browser, touch or assistive-technology compatibility or present-day digitization/access status. The next development milestone is v0.3.1a.
+
+### Historical byte integrity on Windows
+
+The supplied local context had CRLF drift in `data/snapshots/2026-12-18_065628000_UTC/summary.json` and `data/snapshots/2026-12-18_073458030_UTC/summary.json`. The exact published hashes are `5b17ab6b48aca9c2ca3c084859f443cd3d2eac538b7da3fda9d7825ba2b02485` and `4debaaf94030961aa0acdbcb6854ae392e26e037a38c991b2dc4fdb5d54c7067`, respectively. In a separate Linux test copy, replacing CRLF with LF restored both hashes, all four historical inputs passed verification, all 16 renderer tests and six new verifier tests passed, and the complete offline render succeeded. Historical SVG and manifest bytes were unchanged. The new verifier is read-only unless explicitly invoked with `--repair-line-endings`; the renderer's strict integrity rules are unchanged. Existing Windows checkout repair and the updated preview workflow remain to be verified by the maintainer.

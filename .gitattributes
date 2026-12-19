@@ -2,7 +2,8 @@
 *.ps1 text eol=lf
 *.psm1 text eol=lf
 *.yml text eol=lf
-# Preserve the exact bytes of API response bodies, even on Windows.
+# Preserve the exact bytes of historical baseline and API response bodies, even on Windows.
+data/baseline/*.json -text
 data/snapshots/**/*.json -text
 data/snapshots/**/*.jsonl -text
 # Published graphics are byte-frozen and SHA-256 verified.

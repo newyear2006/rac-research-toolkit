@@ -6,7 +6,7 @@ Independent research software for exploring the public metadata of the [Rockefel
 
 [**Open the Archive Explorer**](https://newyear2006.github.io/rac-research-toolkit/) · [Latest monitor report](reports/latest.md) · [Roadmap](ROADMAP.md) · [Documentation](docs/README.md) · [Data releases](https://github.com/newyear2006/rac-research-data/releases)
 
-**Development status (19 December 2026):** v0.3.0f research-first interface and three-client compatibility validated; Pages deployment and the corrected public compatibility probe passed; the full public installation of the latest UX and controlled PWA update remain separate checks. [Evidence and remaining checks](docs/validation-2026-12-19.md).
+**Development status (19 December 2026):** v0.3.0f research-first interface and three-client compatibility validated; Pages deployment and the corrected public compatibility probe passed; monitor visual edition v4 published and all eight practical acceptance checks passed; the full public installation of the latest UX and controlled PWA update remain separate checks. [Evidence and remaining checks](docs/validation-2026-12-19.md).
 
 ## What can I do today?
 
@@ -16,7 +16,7 @@ Independent research software for exploring the public metadata of the [Rockefel
 | 📚 | Understand | Explore parent collections, related records, archival signatures, descriptive notes and METS associations. |
 | 🔖 | Collect | Select records, save a local research list, export CSV or portable JSON and exchange selections across the three clients. |
 | 📴 | Work offline | Install the browser app where supported; after initial catalogue and application setup, search without a network connection. |
-| 📊 | Monitor | Consult dated measurements of public catalogue availability and reproducible reports. |
+| 📊 | Monitor | Consult dated measurements and reproducible SVG reports with native RF drill-down and links to live DIMES. |
 | 🔗 | Trace sources | Retain exact archival identifiers, historical metadata versions and source references. |
 
 The catalogue contains **metadata, not a full-text corpus of archival documents**. It represents a fixed historical export, not live access or digitization status. The first download is about 212 MB; allow more than 1.22 GB of local storage plus temporary space. Browser storage varies by device. Personal lists stay local; export them for backup, and do not clear site data casually.

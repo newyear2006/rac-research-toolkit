@@ -6,6 +6,7 @@ Current guide as of 2026-12-19. [Project overview](../README.md) · [Roadmap](..
 
 | Guide | Purpose / current status |
 |---|---|
+| [Development handoff](../AGENTS.md) | Repository context, update delivery and verification conventions |
 | [Research-first UX](research-ux.md) | Current design principles for new features |
 | [Browser PWA](browser-pwa-preview.md) | Current offline storage, install, update and selection behavior |
 | [Three-client integration](three-client-integration.md) | Current search/list interoperability and Python selection commands |

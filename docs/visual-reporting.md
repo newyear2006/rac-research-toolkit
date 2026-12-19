@@ -10,6 +10,8 @@ Local usage (Python 3.9+):
 
 ```
 python -m unittest discover -s tests -p test_render_reports.py
+python -m unittest discover -s tests -p test_verify_report_inputs.py
+python scripts/verify_report_inputs.py
 python scripts/render_reports.py --all
 ```
 
@@ -17,7 +19,11 @@ Without `--all`, only the snapshot referenced by data/latest.json is rendered. E
 
 ## Publication and citation
 
-New files live in `reports/<year>/assets/<run_id>/v4/`; earlier v1–v3 files remain frozen. Each manifest lists exact SHA-256 hashes of the images and saved source summary/history inputs. An existing image directory is verified, not regenerated. A changed image or source summary triggers an error; a correction should use a new version/path, never silently overwrite the published one. Commit the entire directory. Git attributes preserve image bytes on Windows as well.
+New files live in `reports/<year>/assets/<run_id>/v4/`; earlier v1–v3 files remain frozen. Each manifest lists exact SHA-256 hashes of the images and saved source summary/history inputs. An existing image directory is verified, not regenerated. A changed image or source summary triggers an error; a correction should use a new version/path, never silently overwrite the published one. Commit the entire directory. Git attributes preserve image bytes, manifests, snapshot JSON/JSONL and historical baseline JSON on Windows as well.
+
+### Existing Windows checkouts
+
+An older working tree may still contain CRLF bytes from before the relevant Git attributes were introduced. The verifier checks the exact hashes of all historical summary and baseline inputs referenced by the published manifests (all editions). It does not normalize or write files by default. If it reports recoverable CRLF drift, run `python scripts/verify_report_inputs.py --repair-line-endings` from the toolkit root. This explicit repair validates all inputs first and writes only CRLF-to-LF candidates whose bytes match the existing published SHA-256 exactly. Any other difference or conflicting published hashes causes a failure. Re-run the verifier and renderer, and inspect `git diff -- data/ reports/` before committing. A checkout-only repair should not require committing historical data; stop if a tracked data or report diff remains. Never regenerate hashes to conceal a mismatch. The renderer retains its original strict byte checks.
 
 Use a commit-pinned raw image URL for blogs, e.g. `https://raw.githubusercontent.com/newyear2006/rac-research-toolkit/<commit>/reports/<year>/assets/<run_id>/v2/online-distribution.svg` (replace placeholders with actual values). Link back to the report at the same commit, and cite the observation date, RAC/DIMES and this independent toolkit. External platforms may require PNG rather than SVG; export locally if needed. No automatic PNG conversion is included in this release.
 
@@ -115,8 +121,9 @@ RF treemap remains a distinct metric and does not imply online availability.
 Only the reconciled saved RF direct-child breakdown is expanded. No deeper
 scope memberships are invented, no requests are made and no subdivision is
 created for scopes without observed children. Both new SVGs are recorded in the
-same SHA-256 manifest. The older editions are retained. The standalone relative
-links are intended to work in Raw and in a local directory; actual GitHub Raw
-navigation requires a deployment check. Markdown image embedding is still
-static. The future Visual Archive Explorer (v0.3.1) will add dynamic local SQLite
+same SHA-256 manifest. The older editions are retained. The maintainer confirmed
+standalone GitHub Raw navigation, tooltips, live DIMES links and workflow summary
+links on 2026-12-19 (8/8 practical checks; browser not specified). See the
+[validation checkpoint](validation-2026-12-19.md#monitor-visual-edition-v4).
+Markdown image embedding is still static. The future Visual Archive Explorer (v0.3.1) will add dynamic local SQLite
 navigation and accessible HTML interaction; it is not implemented by this edition.
