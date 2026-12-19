@@ -51,7 +51,11 @@ def assert_research_first(page):
  assert page.locator('#appVersion').inner_text()=='0.3.1b'
  assert page.locator('#catalogueReady').get_attribute('data-state')!='ready'
  assert page.locator('#visualNav').is_visible() and page.locator('#visualNav').get_attribute('href')=='#archive-visual'
- assert page.locator('#archiveControls').is_disabled()
+ # Playwright's is_disabled() does not recognize fieldset itself.
+ # Check its native state and the effective state of its child controls.
+ assert page.locator('#archiveControls').evaluate('e=>e.disabled')
+ for id in ('archiveTreemap','archiveSunburst','archiveRoot','archiveNode','archiveOpen'):
+  assert page.locator('#'+id).is_disabled(),id
  assert page.locator('#pwaUpdate').is_visible()
 
 def check_ready(page):
