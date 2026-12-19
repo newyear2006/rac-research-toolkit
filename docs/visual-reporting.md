@@ -6,7 +6,7 @@ Python 3 standard library only. No API requests, external services, scripts insi
 
 For an offline test: Actions → 03 📦 Data – Generate SVG Reports, leave `publish` false. It renders all automated snapshots from the checked-out branch and uploads the reports directory as an artifact. If satisfied, run again with `publish` true to commit charts and links. The manual baseline report itself is not modified; its transcribed documents count is used as a clearly marked history point where present. No new RAC requests. Do not start multiple RAC workflows together.
 
-Local usage (Python 3.9+):
+Optional local usage in an environment with Python 3.9+ (not required for the maintainer's Windows PowerShell 5.1 repository-update process):
 
 ```
 python -m unittest discover -s tests -p test_render_reports.py
@@ -23,7 +23,11 @@ New files live in `reports/<year>/assets/<run_id>/v4/`; earlier v1–v3 files re
 
 ### Existing Windows checkouts
 
-An older working tree may still contain CRLF bytes from before the relevant Git attributes were introduced. The verifier checks the exact hashes of all historical summary and baseline inputs referenced by the published manifests (all editions). It does not normalize or write files by default. If it reports recoverable CRLF drift, run `python scripts/verify_report_inputs.py --repair-line-endings` from the toolkit root. This explicit repair validates all inputs first and writes only CRLF-to-LF candidates whose bytes match the existing published SHA-256 exactly. Any other difference or conflicting published hashes causes a failure. Re-run the verifier and renderer, and inspect `git diff -- data/ reports/` before committing. A checkout-only repair should not require committing historical data; stop if a tracked data or report diff remains. Never regenerate hashes to conceal a mismatch. The renderer retains its original strict byte checks.
+An older working tree may still contain CRLF bytes from before the relevant Git attributes were introduced. The Python verifier checks the exact hashes of all historical summary and baseline inputs referenced by the published manifests (all editions). It does not normalize or write files by default. Its optional `--repair-line-endings` mode remains available in environments with Python. It validates all inputs first and writes only CRLF-to-LF candidates whose bytes match the existing published SHA-256 exactly. Any other difference or conflicting published hashes causes a failure.
+
+For the maintainer's Windows PowerShell 5.1 update process, no local Python installation is required. The two known checkout-only discrepancies and their expected hashes are recorded in [the dated validation record](validation-2026-12-19.md#historical-byte-integrity-on-windows). Use a byte-preserving PowerShell repair: verify the original hash; if different, replace only CRLF with LF in a candidate byte array and compare its SHA-256 with the published hash before writing. Validate all candidates before writing any file; stop if any candidate differs from the published hash. Use a byte-preserving encoding (ISO-8859-1 for the temporary conversion) or direct byte operations, not `Get-Content`/`Set-Content`, which can change encoding or final newlines. Verify the resulting files with `Get-FileHash -Algorithm SHA256` and stop if `git diff --exit-code -- data/ reports/` or the corresponding staged diff reports changes. Do not stage historical files as part of this checkout repair.
+
+Run the existing Visual Reporting workflow on `main` with `publish: false` for the Python verifier, its regression tests, renderer tests and complete offline render. Never regenerate hashes to conceal a mismatch. The renderer and CI retain their original strict byte checks.
 
 Use a commit-pinned raw image URL for blogs, e.g. `https://raw.githubusercontent.com/newyear2006/rac-research-toolkit/<commit>/reports/<year>/assets/<run_id>/v2/online-distribution.svg` (replace placeholders with actual values). Link back to the report at the same commit, and cite the observation date, RAC/DIMES and this independent toolkit. External platforms may require PNG rather than SVG; export locally if needed. No automatic PNG conversion is included in this release.
 
