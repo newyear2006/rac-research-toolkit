@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="418.5" viewBox="0 0 1200 465" role="img" data-observation="2026-12-18_065628000_UTC" font-family="Arial, Helvetica, sans-serif">
+<title>Selected collections: online object coverage</title>
+<desc>Green: online objects · grey: remaining objects. Only archival objects in fully inventoried selected scopes; hierarchy levels excluded.</desc>
+<rect x="2" y="2" width="1196" height="461" rx="12" fill="#ffffff" stroke="#aab7c4" stroke-width="3"/>
+<rect x="0" y="0" width="1200.000" height="8" rx="3" fill="#207c68"/>
+<text x="48" y="58" font-size="34" fill="#24354a" text-anchor="start" font-weight="700">Selected collections: online object coverage</text>
+<text x="48" y="94" font-size="19" fill="#24354a" text-anchor="start" font-weight="400">Green: online objects · grey: remaining objects</text>
+<text x="48" y="125" font-size="19" fill="#24354a" text-anchor="start" font-weight="700">RG 12 - Officers' Diaries</text>
+<text x="1152" y="125" font-size="19" fill="#24354a" text-anchor="end" font-weight="400">1,980 / 2,773  (71.4028%)</text>
+<rect x="48" y="137" width="976.209" height="19" rx="3" fill="#c4cbd3"/>
+<rect x="48" y="137" width="697.041" height="19" rx="3" fill="#207c68"/>
+<text x="48" y="182" font-size="19" fill="#24354a" text-anchor="start" font-weight="700">Cox and Reece Investigations, 1952-1954</text>
+<text x="1152" y="182" font-size="19" fill="#24354a" text-anchor="end" font-weight="400">2 / 1,283  (0.1559%)</text>
+<rect x="48" y="194" width="451.668" height="19" rx="3" fill="#c4cbd3"/>
+<rect x="48" y="194" width="0.704" height="19" rx="3" fill="#207c68"/>
+<text x="48" y="239" font-size="19" fill="#24354a" text-anchor="start" font-weight="700">RG 16 - Minutes, Officers' Actions and Annual Reports</text>
+<text x="1152" y="239" font-size="19" fill="#24354a" text-anchor="end" font-weight="400">0 / 365  (0.0000%)</text>
+<rect x="48" y="251" width="128.495" height="19" rx="3" fill="#c4cbd3"/>
+<rect x="48" y="251" width="0.000" height="19" rx="3" fill="#207c68"/>
+<text x="48" y="296" font-size="19" fill="#24354a" text-anchor="start" font-weight="700">RG 3 - Administration, Program and Policy</text>
+<text x="1152" y="296" font-size="19" fill="#24354a" text-anchor="end" font-weight="400">74 / 3,136  (2.3597%)</text>
+<rect x="48" y="308" width="1104.000" height="19" rx="3" fill="#c4cbd3"/>
+<rect x="48" y="308" width="26.051" height="19" rx="3" fill="#207c68"/>
+<line x1="48" x2="1152" y1="365" y2="365" stroke="#d5dce3"/>
+<text x="48" y="389" font-size="15" fill="#46566a" text-anchor="start" font-weight="400">Only archival objects in fully inventoried selected scopes; hierarchy levels excluded.</text>
+<text x="48" y="448" font-size="15" fill="#46566a" text-anchor="start" font-weight="400">Source: Rockefeller Archive Center / DIMES API · 2026-12-18_065628000_UTC</text>
+<text x="1152" y="448" font-size="15" fill="#46566a" text-anchor="end" font-weight="400">RAC Research Toolkit · SVG v3</text>
+</svg>

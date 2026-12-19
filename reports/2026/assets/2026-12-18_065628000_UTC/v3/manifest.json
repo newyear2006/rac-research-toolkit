@@ -1,0 +1,28 @@
+{
+  "run_id": "2026-12-18_065628000_UTC",
+  "renderer": "v3",
+  "summary_sha256": "5b17ab6b48aca9c2ca3c084859f443cd3d2eac538b7da3fda9d7825ba2b02485",
+  "history_run_ids": [
+    "2026-12-17_manual_baseline",
+    "2026-12-18_065628000_UTC"
+  ],
+  "history_inputs": [
+    {
+      "run_id": "2026-12-17_manual_baseline",
+      "path": "data/baseline/2026-12-17.json",
+      "sha256": "cdac8cff9269222ce47d5c83d0bf65139f5a330c0e88f434511553c85c575e33"
+    },
+    {
+      "run_id": "2026-12-18_065628000_UTC",
+      "path": "data/snapshots/2026-12-18_065628000_UTC/summary.json",
+      "sha256": "5b17ab6b48aca9c2ca3c084859f443cd3d2eac538b7da3fda9d7825ba2b02485"
+    }
+  ],
+  "files": {
+    "media-formats.svg": "9796c7f67560280b0da787e84a5d50114d55040edf27ddbb92506b592cb85f88",
+    "top-creators.svg": "caff386e5ef5e3db1ff4aef0684b5026143841204886c21d024f77416f12d213",
+    "top-subjects.svg": "07167d9c41261ed7711ad93703e35b677a2624af0740882bb51d8ab171834ad6",
+    "monitored-objects.svg": "413558c0bb0d1c95c87112a26f3ac339c518a57de358a6258c26b32d1c613f15",
+    "catalogue-history.svg": "76784866f0d121bcc21daea663214c14053bf1e0b78bdfa38ac7296766433052"
+  }
+}
