@@ -1,0 +1,1 @@
+{"count":84,"next":"https://api.rockarch.org/objects?limit=1&offset=1&online=true&start_date__gte=1900&start_date__lt=1910","previous":null,"facets":{},"results":[{"uri":"/objects/8Smo2CFNSYZHEmrpaA2cLX","type":"object","title":"General Education Board","dates":[{"expression":"1903-1926","begin":"1903","end":"1926","label":"creation","type":"inclusive"}]}]}

@@ -1,0 +1,1 @@
+{"count":702,"next":"https://api.rockarch.org/objects?limit=1&offset=1&online=true&start_date__gte=1950&start_date__lt=1960","previous":null,"facets":{},"results":[{"uri":"/objects/98GcXVvyn9ujssqd24RwB3","type":"object","title":"1950 - 1952","dates":[{"expression":"1950-1952","begin":"1950","end":"1952","label":"creation","type":"inclusive"}]}]}

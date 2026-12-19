@@ -1,0 +1,1 @@
+{"count":1847,"next":"https://api.rockarch.org/objects?limit=1&offset=1&online=true&start_date__gte=1920&start_date__lt=1930","previous":null,"facets":{},"results":[{"uri":"/objects/Xh7ZCUECouedsRYw54eW5y","type":"object","title":"Committee of 14","dates":[{"expression":"1928-1933","begin":"1928","end":"1933","label":"creation","type":"inclusive"}]}]}

@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="727.2" viewBox="0 0 1200 808" role="group" data-observation="2026-12-19_180248494_UTC" font-family="Arial, Helvetica, sans-serif">
+<title>RF online archive – sunburst</title>
+<desc>Online archive / Rockefeller Foundation · 19,479 observed records. Local denominator: RF online records. Global share is also in each tooltip. Child scopes only as saved; not a new observation. Live DIMES may differ.</desc>
+<rect x="2" y="2" width="1196" height="804" rx="12" fill="#ffffff" stroke="#aab7c4" stroke-width="3"/>
+<rect x="0" y="0" width="1200.000" height="8" rx="3" fill="#207c68"/>
+<text x="48" y="58" font-size="34" fill="#24354a" text-anchor="start" font-weight="700">RF online archive – sunburst</text>
+<text x="48" y="94" font-size="19" fill="#24354a" text-anchor="start" font-weight="400">Online archive / Rockefeller Foundation · 19,479 observed records</text>
+<style>a { cursor: pointer; } a:hover > rect, a:focus > rect, a:hover > path, a:focus > path { stroke: #111827; stroke-width: 3; }</style>
+<a class="chart-navigation" href="online-sunburst.svg" aria-label="Back to overview"><title>Back to overview</title><rect x="48" y="110" width="348" height="42" rx="6" fill="#eef4f7" stroke="#56758d"/><text x="222" y="137" text-anchor="middle" font-size="19" fill="#24354a" pointer-events="none">Back to overview</text></a>
+<a class="chart-navigation" href="online-treemap-rf.svg" aria-label="Switch chart"><title>Switch chart</title><rect x="416" y="110" width="348" height="42" rx="6" fill="#eef4f7" stroke="#56758d"/><text x="590" y="137" text-anchor="middle" font-size="19" fill="#24354a" pointer-events="none">Switch chart</text></a>
+<a class="chart-navigation" href="https://dimes.rockarch.org/collections/WY7fpswEV3oLhyjiArpHES" aria-label="Open RF in DIMES"><title>Open RF in DIMES</title><rect x="784" y="110" width="348" height="42" rx="6" fill="#eef4f7" stroke="#56758d"/><text x="958" y="137" text-anchor="middle" font-size="19" fill="#24354a" pointer-events="none">Open RF in DIMES</text></a>
+<g transform="translate(0 56)">
+<a class="archive-node" data-full-name="Rockefeller Foundation records, Fellowships, RG 10" data-path='["Rockefeller Foundation records", "Rockefeller Foundation records, Fellowships, RG 10"]' data-count="15950" data-unit="observed online records" data-total="19479" data-population="Rockefeller Foundation online records" data-uri="/collections/fxrAkQ7DgzQLPCXfVkxiBq" data-url="https://dimes.rockarch.org/collections/fxrAkQ7DgzQLPCXfVkxiBq" data-kind="scope" data-drill-href="" data-action="external" data-global-total="23902" data-parent-count="19479" data-parent-name="Rockefeller Foundation records" href="https://dimes.rockarch.org/collections/fxrAkQ7DgzQLPCXfVkxiBq" aria-label="Rockefeller Foundation records, Fellowships, RG 10: 15,950 observed online records. Open live DIMES collection."><title>Rockefeller Foundation records, Fellowships, RG 10
+Path: Rockefeller Foundation records → Rockefeller Foundation records, Fellowships, RG 10
+15,950 observed online records
+81.88% of Rockefeller Foundation online records (19,479)
+81.88% of Rockefeller Foundation records (19,479)
+66.73% of observed online records (23,902)
+Open live DIMES collection: https://dimes.rockarch.org/collections/fxrAkQ7DgzQLPCXfVkxiBq</title><desc>Saved observation; the link opens a live DIMES description.</desc><path d="M 335.000000 147.000000 A 218 218 0 1 1 137.070997 273.632010 L 248.746535 325.183674 A 95 95 0 1 0 335.000000 270.000000 Z" fill="#328474" stroke="white" stroke-width="0.6"/></a>
+<a class="archive-node" data-full-name="Rockefeller Foundation records, Officers' Diaries, RG 12" data-path="[&quot;Rockefeller Foundation records&quot;, &quot;Rockefeller Foundation records, Officers' Diaries, RG 12&quot;]" data-count="1980" data-unit="observed online records" data-total="19479" data-population="Rockefeller Foundation online records" data-uri="/collections/iqYdKDR7vDiPyXDWrD9R9C" data-url="https://dimes.rockarch.org/collections/iqYdKDR7vDiPyXDWrD9R9C" data-kind="scope" data-drill-href="" data-action="external" data-global-total="23902" data-parent-count="19479" data-parent-name="Rockefeller Foundation records" href="https://dimes.rockarch.org/collections/iqYdKDR7vDiPyXDWrD9R9C" aria-label="Rockefeller Foundation records, Officers' Diaries, RG 12: 1,980 observed online records. Open live DIMES collection."><title>Rockefeller Foundation records, Officers' Diaries, RG 12
+Path: Rockefeller Foundation records → Rockefeller Foundation records, Officers' Diaries, RG 12
+1,980 observed online records
+10.16% of Rockefeller Foundation online records (19,479)
+10.16% of Rockefeller Foundation records (19,479)
+8.28% of observed online records (23,902)
+Open live DIMES collection: https://dimes.rockarch.org/collections/iqYdKDR7vDiPyXDWrD9R9C</title><desc>Saved observation; the link opens a live DIMES description.</desc><path d="M 137.070997 273.632010 A 218 218 0 0 1 230.552477 173.650281 L 289.483877 281.613655 A 95 95 0 0 0 248.746535 325.183674 Z" fill="#479989" stroke="white" stroke-width="0.6"/></a>
+<a class="archive-node" data-full-name="Rockefeller Foundation records, Projects (Grants), RG 1" data-path='["Rockefeller Foundation records", "Rockefeller Foundation records, Projects (Grants), RG 1"]' data-count="1224" data-unit="observed online records" data-total="19479" data-population="Rockefeller Foundation online records" data-uri="/collections/H7ZDcPjFivwzjBG7s7eiiB" data-url="https://dimes.rockarch.org/collections/H7ZDcPjFivwzjBG7s7eiiB" data-kind="scope" data-drill-href="" data-action="external" data-global-total="23902" data-parent-count="19479" data-parent-name="Rockefeller Foundation records" href="https://dimes.rockarch.org/collections/H7ZDcPjFivwzjBG7s7eiiB" aria-label="Rockefeller Foundation records, Projects (Grants), RG 1: 1,224 observed online records. Open live DIMES collection."><title>Rockefeller Foundation records, Projects (Grants), RG 1
+Path: Rockefeller Foundation records → Rockefeller Foundation records, Projects (Grants), RG 1
+1,224 observed online records
+6.28% of Rockefeller Foundation online records (19,479)
+6.28% of Rockefeller Foundation records (19,479)
+5.12% of observed online records (23,902)
+Open live DIMES collection: https://dimes.rockarch.org/collections/H7ZDcPjFivwzjBG7s7eiiB</title><desc>Saved observation; the link opens a live DIMES description.</desc><path d="M 230.552477 173.650281 A 218 218 0 0 1 312.188318 148.196801 L 325.059130 270.521542 A 95 95 0 0 0 289.483877 281.613655 Z" fill="#69ab9b" stroke="white" stroke-width="0.6"/></a>
+<a class="archive-node" data-full-name="Rockefeller Foundation records, Photographs, Series 100-1000" data-path='["Rockefeller Foundation records", "Rockefeller Foundation records, Photographs, Series 100-1000"]' data-count="144" data-unit="observed online records" data-total="19479" data-population="Rockefeller Foundation online records" data-uri="/collections/ntnzqFH9UU4BDwiYxgjaUN" data-url="https://dimes.rockarch.org/collections/ntnzqFH9UU4BDwiYxgjaUN" data-kind="scope" data-drill-href="" data-action="external" data-global-total="23902" data-parent-count="19479" data-parent-name="Rockefeller Foundation records" href="https://dimes.rockarch.org/collections/ntnzqFH9UU4BDwiYxgjaUN" aria-label="Rockefeller Foundation records, Photographs, Series 100-1000: 144 observed online records. Open live DIMES collection."><title>Rockefeller Foundation records, Photographs, Series 100-1000
+Path: Rockefeller Foundation records → Rockefeller Foundation records, Photographs, Series 100-1000
+144 observed online records
+0.74% of Rockefeller Foundation online records (19,479)
+0.74% of Rockefeller Foundation records (19,479)
+0.60% of observed online records (23,902)
+Open live DIMES collection: https://dimes.rockarch.org/collections/ntnzqFH9UU4BDwiYxgjaUN</title><desc>Saved observation; the link opens a live DIMES description.</desc><path d="M 312.188318 148.196801 A 218 218 0 0 1 322.279578 147.371438 L 329.456697 270.161865 A 95 95 0 0 0 325.059130 270.521542 Z" fill="#176958" stroke="white" stroke-width="0.6"/></a>
+<a class="archive-node" data-full-name="Rockefeller Foundation records, Administration, Program and Policy, RG 3" data-path='["Rockefeller Foundation records", "Rockefeller Foundation records, Administration, Program and Policy, RG 3"]' data-count="74" data-unit="observed online records" data-total="19479" data-population="Rockefeller Foundation online records" data-uri="/collections/evWGvn4x3pcncmFBPmGxnS" data-url="https://dimes.rockarch.org/collections/evWGvn4x3pcncmFBPmGxnS" data-kind="scope" data-drill-href="" data-action="external" data-global-total="23902" data-parent-count="19479" data-parent-name="Rockefeller Foundation records" href="https://dimes.rockarch.org/collections/evWGvn4x3pcncmFBPmGxnS" aria-label="Rockefeller Foundation records, Administration, Program and Policy, RG 3: 74 observed online records. Open live DIMES collection."><title>Rockefeller Foundation records, Administration, Program and Policy, RG 3
+Path: Rockefeller Foundation records → Rockefeller Foundation records, Administration, Program and Policy, RG 3
+74 observed online records
+0.38% of Rockefeller Foundation online records (19,479)
+0.38% of Rockefeller Foundation records (19,479)
+0.31% of observed online records (23,902)
+Open live DIMES collection: https://dimes.rockarch.org/collections/evWGvn4x3pcncmFBPmGxnS</title><desc>Saved observation; the link opens a live DIMES description.</desc><path d="M 322.279578 147.371438 A 218 218 0 0 1 327.477412 147.129831 L 331.721808 270.056578 A 95 95 0 0 0 329.456697 270.161865 Z" fill="#8bbdb0" stroke="white" stroke-width="0.6"/></a>
+<a class="archive-node" data-full-name="Rockefeller Foundation records, China Medical Board records, RG 4" data-path='["Rockefeller Foundation records", "Rockefeller Foundation records, China Medical Board records, RG 4"]' data-count="54" data-unit="observed online records" data-total="19479" data-population="Rockefeller Foundation online records" data-uri="/collections/QQNt9DQFsYRoXjP8C7SSc9" data-url="https://dimes.rockarch.org/collections/QQNt9DQFsYRoXjP8C7SSc9" data-kind="scope" data-drill-href="" data-action="external" data-global-total="23902" data-parent-count="19479" data-parent-name="Rockefeller Foundation records" href="https://dimes.rockarch.org/collections/QQNt9DQFsYRoXjP8C7SSc9" aria-label="Rockefeller Foundation records, China Medical Board records, RG 4: 54 observed online records. Open live DIMES collection."><title>Rockefeller Foundation records, China Medical Board records, RG 4
+Path: Rockefeller Foundation records → Rockefeller Foundation records, China Medical Board records, RG 4
+54 observed online records
+0.28% of Rockefeller Foundation online records (19,479)
+0.28% of Rockefeller Foundation records (19,479)
+0.23% of observed online records (23,902)
+Open live DIMES collection: https://dimes.rockarch.org/collections/QQNt9DQFsYRoXjP8C7SSc9</title><desc>Saved observation; the link opens a live DIMES description.</desc><path d="M 327.477412 147.129831 A 218 218 0 0 1 331.273300 147.031856 L 333.375979 270.013882 A 95 95 0 0 0 331.721808 270.056578 Z" fill="#549589" stroke="white" stroke-width="0.6"/></a>
+<a class="archive-node" data-full-name="Rockefeller Foundation records, International Health Board/Division records, RG 5" data-path='["Rockefeller Foundation records", "Rockefeller Foundation records, International Health Board/Division records, RG 5"]' data-count="37" data-unit="observed online records" data-total="19479" data-population="Rockefeller Foundation online records" data-uri="/collections/NwvWHzt9SY3uaresw4LpnJ" data-url="https://dimes.rockarch.org/collections/NwvWHzt9SY3uaresw4LpnJ" data-kind="scope" data-drill-href="" data-action="external" data-global-total="23902" data-parent-count="19479" data-parent-name="Rockefeller Foundation records" href="https://dimes.rockarch.org/collections/NwvWHzt9SY3uaresw4LpnJ" aria-label="Rockefeller Foundation records, International Health Board/Division records, RG 5: 37 observed online records. Open live DIMES collection."><title>Rockefeller Foundation records, International Health Board/Division records, RG 5
+Path: Rockefeller Foundation records → Rockefeller Foundation records, International Health Board/Division records, RG 5
+37 observed online records
+0.19% of Rockefeller Foundation online records (19,479)
+0.19% of Rockefeller Foundation records (19,479)
+0.15% of observed online records (23,902)
+Open live DIMES collection: https://dimes.rockarch.org/collections/NwvWHzt9SY3uaresw4LpnJ</title><desc>Saved observation; the link opens a live DIMES description.</desc><path d="M 331.273300 147.031856 A 218 218 0 0 1 333.874909 147.002903 L 334.509708 270.001265 A 95 95 0 0 0 333.375979 270.013882 Z" fill="#328474" stroke="white" stroke-width="0.6"/></a>
+<a class="archive-node" data-full-name="Rockefeller Foundation records, Field Offices, RG 6" data-path='["Rockefeller Foundation records", "Rockefeller Foundation records, Field Offices, RG 6"]' data-count="10" data-unit="observed online records" data-total="19479" data-population="Rockefeller Foundation online records" data-uri="/collections/dZgSQAdqqHL8RrNwrzc9bJ" data-url="https://dimes.rockarch.org/collections/dZgSQAdqqHL8RrNwrzc9bJ" data-kind="scope" data-drill-href="" data-action="external" data-global-total="23902" data-parent-count="19479" data-parent-name="Rockefeller Foundation records" href="https://dimes.rockarch.org/collections/dZgSQAdqqHL8RrNwrzc9bJ" aria-label="Rockefeller Foundation records, Field Offices, RG 6: 10 observed online records. Open live DIMES collection."><title>Rockefeller Foundation records, Field Offices, RG 6
+Path: Rockefeller Foundation records → Rockefeller Foundation records, Field Offices, RG 6
+10 observed online records
+0.05% of Rockefeller Foundation online records (19,479)
+0.05% of Rockefeller Foundation records (19,479)
+0.04% of observed online records (23,902)
+Open live DIMES collection: https://dimes.rockarch.org/collections/dZgSQAdqqHL8RrNwrzc9bJ</title><desc>Saved observation; the link opens a live DIMES description.</desc><path d="M 333.874909 147.002903 A 218 218 0 0 1 334.578089 147.000408 L 334.816140 270.000178 A 95 95 0 0 0 334.509708 270.001265 Z" fill="#479989" stroke="white" stroke-width="0.6"/></a>
+<a class="archive-node" data-full-name="Rockefeller Foundation records, General Correspondence, RG 2" data-path='["Rockefeller Foundation records", "Rockefeller Foundation records, General Correspondence, RG 2"]' data-count="2" data-unit="observed online records" data-total="19479" data-population="Rockefeller Foundation online records" data-uri="/collections/9uHv2eRkaUdURyy8tgbbqU" data-url="https://dimes.rockarch.org/collections/9uHv2eRkaUdURyy8tgbbqU" data-kind="scope" data-drill-href="" data-action="external" data-global-total="23902" data-parent-count="19479" data-parent-name="Rockefeller Foundation records" href="https://dimes.rockarch.org/collections/9uHv2eRkaUdURyy8tgbbqU" aria-label="Rockefeller Foundation records, General Correspondence, RG 2: 2 observed online records. Open live DIMES collection."><title>Rockefeller Foundation records, General Correspondence, RG 2
+Path: Rockefeller Foundation records → Rockefeller Foundation records, General Correspondence, RG 2
+2 observed online records
+0.01% of Rockefeller Foundation online records (19,479)
+0.01% of Rockefeller Foundation records (19,479)
+0.01% of observed online records (23,902)
+Open live DIMES collection: https://dimes.rockarch.org/collections/9uHv2eRkaUdURyy8tgbbqU</title><desc>Saved observation; the link opens a live DIMES description.</desc><path d="M 334.578089 147.000408 A 218 218 0 0 1 334.718726 147.000181 L 334.877426 270.000079 A 95 95 0 0 0 334.816140 270.000178 Z" fill="#69ab9b" stroke="white" stroke-width="0.6"/></a>
+<a class="archive-node" data-full-name="Rockefeller Foundation records, Cox and Reece Investigations, 1952-1954" data-path='["Rockefeller Foundation records", "Rockefeller Foundation records, Cox and Reece Investigations, 1952-1954"]' data-count="2" data-unit="observed online records" data-total="19479" data-population="Rockefeller Foundation online records" data-uri="/collections/PLKRUEwmSxoyJhnPuDtj28" data-url="https://dimes.rockarch.org/collections/PLKRUEwmSxoyJhnPuDtj28" data-kind="scope" data-drill-href="" data-action="external" data-global-total="23902" data-parent-count="19479" data-parent-name="Rockefeller Foundation records" href="https://dimes.rockarch.org/collections/PLKRUEwmSxoyJhnPuDtj28" aria-label="Rockefeller Foundation records, Cox and Reece Investigations, 1952-1954: 2 observed online records. Open live DIMES collection."><title>Rockefeller Foundation records, Cox and Reece Investigations, 1952-1954
+Path: Rockefeller Foundation records → Rockefeller Foundation records, Cox and Reece Investigations, 1952-1954
+2 observed online records
+0.01% of Rockefeller Foundation online records (19,479)
+0.01% of Rockefeller Foundation records (19,479)
+0.01% of observed online records (23,902)
+Open live DIMES collection: https://dimes.rockarch.org/collections/PLKRUEwmSxoyJhnPuDtj28</title><desc>Saved observation; the link opens a live DIMES description.</desc><path d="M 334.718726 147.000181 A 218 218 0 0 1 334.859363 147.000045 L 334.938713 270.000020 A 95 95 0 0 0 334.877426 270.000079 Z" fill="#176958" stroke="white" stroke-width="0.6"/></a>
+<a class="archive-node" data-full-name="Rockefeller Foundation records, Communications Office, RG 20" data-path='["Rockefeller Foundation records", "Rockefeller Foundation records, Communications Office, RG 20"]' data-count="2" data-unit="observed online records" data-total="19479" data-population="Rockefeller Foundation online records" data-uri="/collections/TVGx7ZqcPCveGnKm3buKX9" data-url="https://dimes.rockarch.org/collections/TVGx7ZqcPCveGnKm3buKX9" data-kind="scope" data-drill-href="" data-action="external" data-global-total="23902" data-parent-count="19479" data-parent-name="Rockefeller Foundation records" href="https://dimes.rockarch.org/collections/TVGx7ZqcPCveGnKm3buKX9" aria-label="Rockefeller Foundation records, Communications Office, RG 20: 2 observed online records. Open live DIMES collection."><title>Rockefeller Foundation records, Communications Office, RG 20
+Path: Rockefeller Foundation records → Rockefeller Foundation records, Communications Office, RG 20
+2 observed online records
+0.01% of Rockefeller Foundation online records (19,479)
+0.01% of Rockefeller Foundation records (19,479)
+0.01% of observed online records (23,902)
+Open live DIMES collection: https://dimes.rockarch.org/collections/TVGx7ZqcPCveGnKm3buKX9</title><desc>Saved observation; the link opens a live DIMES description.</desc><path d="M 334.859363 147.000045 A 218 218 0 0 1 335.000000 147.000000 L 335.000000 270.000000 A 95 95 0 0 0 334.938713 270.000020 Z" fill="#8bbdb0" stroke="white" stroke-width="0.6"/></a>
+<text x="335.000" y="360.000" font-size="35" fill="#24354a" text-anchor="middle" pointer-events="none">19,479</text>
+<text x="335.000" y="386.000" font-size="17" fill="#24354a" text-anchor="middle" pointer-events="none">online records</text>
+<rect x="600" y="146" width="19" height="19" fill="#328474"/>
+<text x="630.000" y="160.000" font-size="19" fill="#24354a" text-anchor="start" pointer-events="none">Fellowships, RG 10</text>
+<text x="630.000" y="182.000" font-size="17" fill="#24354a" text-anchor="start" pointer-events="none">15,950 · 81.88%</text>
+<rect x="600" y="200" width="19" height="19" fill="#479989"/>
+<text x="630.000" y="214.000" font-size="19" fill="#24354a" text-anchor="start" pointer-events="none">Officers' Diaries, RG 12</text>
+<text x="630.000" y="236.000" font-size="17" fill="#24354a" text-anchor="start" pointer-events="none">1,980 · 10.16%</text>
+<rect x="600" y="254" width="19" height="19" fill="#69ab9b"/>
+<text x="630.000" y="268.000" font-size="19" fill="#24354a" text-anchor="start" pointer-events="none">Projects (Grants), RG 1</text>
+<text x="630.000" y="290.000" font-size="17" fill="#24354a" text-anchor="start" pointer-events="none">1,224 · 6.28%</text>
+<rect x="600" y="308" width="19" height="19" fill="#176958"/>
+<text x="630.000" y="322.000" font-size="19" fill="#24354a" text-anchor="start" pointer-events="none">Photographs, Series 100-1000</text>
+<text x="630.000" y="344.000" font-size="17" fill="#24354a" text-anchor="start" pointer-events="none">144 · 0.74%</text>
+<text x="600.000" y="377.000" font-size="17" fill="#24354a" text-anchor="start" pointer-events="none">Plus 7 smaller scopes; see report tables.</text>
+<text x="600.000" y="560.000" font-size="18" fill="#24354a" text-anchor="start" pointer-events="none">Ring: observed RF child scopes.</text>
+<text x="600.000" y="585.000" font-size="18" fill="#24354a" text-anchor="start" pointer-events="none">Angle = share of this RF view.</text>
+<text x="600.000" y="610.000" font-size="17" fill="#24354a" text-anchor="start" pointer-events="none">Select a scope to open live DIMES.</text>
+</g>
+<line x1="48" x2="1152" y1="708" y2="708" stroke="#d5dce3"/>
+<text x="48" y="732" font-size="15" fill="#46566a" text-anchor="start" font-weight="400">Local denominator: RF online records. Global share is also in each tooltip. Child scopes only as saved; not a new</text>
+<text x="48" y="751" font-size="15" fill="#46566a" text-anchor="start" font-weight="400">observation. Live DIMES may differ.</text>
+<text x="48" y="791" font-size="15" fill="#46566a" text-anchor="start" font-weight="400">Source: Rockefeller Archive Center / DIMES API · 2026-12-19_180248494_UTC</text>
+<text x="1152" y="791" font-size="15" fill="#46566a" text-anchor="end" font-weight="400">RAC Research Toolkit · SVG v4</text>
+</svg>

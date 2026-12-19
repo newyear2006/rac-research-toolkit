@@ -1,0 +1,602 @@
+{
+  "schema_version": 1,
+  "kind": "global-online-inventory-production",
+  "started_utc": "2026-12-19T18:05:11.8100764+00:00",
+  "finished_utc": "2026-12-19T18:12:16.7613193+00:00",
+  "complete": true,
+  "error": null,
+  "request_count": 81,
+  "reused_responses": [
+    {
+      "file": "facets-before.json",
+      "source": "../facets.json",
+      "url": "https://api.rockarch.org/facets",
+      "sha256": "3fdc0315095ddae59cb175a9c46e7e22eefd6d14ead6e62df248cad25b72b405",
+      "mode": "exact_response_copy"
+    },
+    {
+      "file": "group-collections-WY7fpswEV3oLhyjiArpHES-online.json",
+      "source": "../online_minimap_WY7fpswEV3oLhyjiArpHES.json",
+      "url": "https://api.rockarch.org/collections/WY7fpswEV3oLhyjiArpHES/minimap?online=true",
+      "sha256": "434d18b599faa1ae0e1c2fadfec02a57cae6f84c0c3f1d69c57764c50d71e9cb",
+      "mode": "exact_response_copy"
+    },
+    {
+      "file": null,
+      "source": "../minimap_evWGvn4x3pcncmFBPmGxnS.json",
+      "url": "https://api.rockarch.org/collections/evWGvn4x3pcncmFBPmGxnS/minimap",
+      "sha256": "83a1675040642688242a7b63d806971724809fd29fbe549d0d3350683c614cf3",
+      "mode": "derive_online_from_full_minimap",
+      "scope": "/collections/evWGvn4x3pcncmFBPmGxnS"
+    },
+    {
+      "file": null,
+      "source": "../minimap_iqYdKDR7vDiPyXDWrD9R9C.json",
+      "url": "https://api.rockarch.org/collections/iqYdKDR7vDiPyXDWrD9R9C/minimap",
+      "sha256": "c3f315010d385d103cdb3429ca55ac3d38b4dd4b28afcbbe303dd7b646c4d35b",
+      "mode": "derive_online_from_full_minimap",
+      "scope": "/collections/iqYdKDR7vDiPyXDWrD9R9C"
+    },
+    {
+      "file": null,
+      "source": "../minimap_JFbFudGLtoTnc2YhTiTPtt.json",
+      "url": "https://api.rockarch.org/collections/JFbFudGLtoTnc2YhTiTPtt/minimap",
+      "sha256": "418d9653778b612e2ed5d1b43eff3e1395d41c4560cbe344b150cecd8cdb1bc4",
+      "mode": "derive_online_from_full_minimap",
+      "scope": "/collections/JFbFudGLtoTnc2YhTiTPtt"
+    },
+    {
+      "file": null,
+      "source": "../minimap_PLKRUEwmSxoyJhnPuDtj28.json",
+      "url": "https://api.rockarch.org/collections/PLKRUEwmSxoyJhnPuDtj28/minimap",
+      "sha256": "9b0bafd7189f9a5f8f8f80ca9fcd8977b8dba488ce4ff7bb538836660f4fbaf3",
+      "mode": "derive_online_from_full_minimap",
+      "scope": "/collections/PLKRUEwmSxoyJhnPuDtj28"
+    }
+  ],
+  "global_online_before": 23902,
+  "global_online_after": 23902,
+  "search_pages": [
+    {
+      "page": 1,
+      "reported_count": 27,
+      "rows": 27,
+      "new_groups": 27,
+      "has_next": true
+    },
+    {
+      "page": 2,
+      "reported_count": 27,
+      "rows": 0,
+      "new_groups": 0,
+      "has_next": true
+    }
+  ],
+  "search_stop_reason": "empty_page_with_next",
+  "duplicate_group_rows": 0,
+  "unsupported_groups": [],
+  "candidate_groups": 27,
+  "inventoried_groups": 27,
+  "scopes": [
+    {
+      "uri": "/collections/3Zrd5sg5qHDRqeZgAD9bVV",
+      "title": "Bureau of Social Hygiene records",
+      "self_online": false,
+      "total_descendants": 856,
+      "online_descendants": 688,
+      "online_objects": 688,
+      "online_collections": 0
+    },
+    {
+      "uri": "/collections/4gxg3ZKVyaPvRTdMKAvEMA",
+      "title": "China Medical Board records",
+      "self_online": false,
+      "total_descendants": 4893,
+      "online_descendants": 72,
+      "online_objects": 72,
+      "online_collections": 0
+    },
+    {
+      "uri": "/collections/5na4Ad2vyKme6wtmSnrzgD",
+      "title": "Rockefeller Sanitary Commission for the Eradication of Hookworm Disease records",
+      "self_online": false,
+      "total_descendants": 250,
+      "online_descendants": 208,
+      "online_objects": 208,
+      "online_collections": 0
+    },
+    {
+      "uri": "/collections/76ZBLLaofB53A2qRdw4n4s",
+      "title": "John H. Knowles papers",
+      "self_online": false,
+      "total_descendants": 1142,
+      "online_descendants": 5,
+      "online_objects": 5,
+      "online_collections": 0
+    },
+    {
+      "uri": "/collections/8q5JNgEAxDWnytzM25r234",
+      "title": "General Education Board records",
+      "self_online": false,
+      "total_descendants": 7022,
+      "online_descendants": 140,
+      "online_objects": 139,
+      "online_collections": 1
+    },
+    {
+      "uri": "/collections/Bz5LRwAZ4iLQ7HmzsxSFHf",
+      "title": "Joseph H. Willits papers",
+      "self_online": false,
+      "total_descendants": 297,
+      "online_descendants": 1,
+      "online_objects": 1,
+      "online_collections": 0
+    },
+    {
+      "uri": "/collections/CMZemS4KBqixWJUsfeWzGd",
+      "title": "John D. Rockefeller 3rd papers",
+      "self_online": false,
+      "total_descendants": 3307,
+      "online_descendants": 8,
+      "online_objects": 8,
+      "online_collections": 0
+    },
+    {
+      "uri": "/collections/FTKmx3n7LA6ipv2cSsfoJj",
+      "title": "J. George Harrar papers",
+      "self_online": false,
+      "total_descendants": 372,
+      "online_descendants": 4,
+      "online_objects": 4,
+      "online_collections": 0
+    },
+    {
+      "uri": "/collections/GpbGkzMdKpdzQYUonVXG9Q",
+      "title": "John D. Rockefeller, Jr. papers",
+      "self_online": false,
+      "total_descendants": 1952,
+      "online_descendants": 38,
+      "online_objects": 38,
+      "online_collections": 0
+    },
+    {
+      "uri": "/collections/H45i6yf7MUHuaRwQVupvg5",
+      "title": "Nelson A. Rockefeller papers",
+      "self_online": false,
+      "total_descendants": 50163,
+      "online_descendants": 57,
+      "online_objects": 56,
+      "online_collections": 1
+    },
+    {
+      "uri": "/collections/KVrrJQLHfFStV53Ws2Vnxd",
+      "title": "Rockefeller Family Public Relations Department papers",
+      "self_online": false,
+      "total_descendants": 1020,
+      "online_descendants": 3,
+      "online_objects": 3,
+      "online_collections": 0
+    },
+    {
+      "uri": "/collections/MndVoqzXAzDLF669Su3KbZ",
+      "title": "L. Sterling Wortman papers",
+      "self_online": false,
+      "total_descendants": 135,
+      "online_descendants": 2,
+      "online_objects": 2,
+      "online_collections": 0
+    },
+    {
+      "uri": "/collections/SFRdoaE5i8W4kksvS8TzuB",
+      "title": "Foundation for Child Development records",
+      "self_online": false,
+      "total_descendants": 1938,
+      "online_descendants": 1021,
+      "online_objects": 1020,
+      "online_collections": 1
+    },
+    {
+      "uri": "/collections/T86vXyBGLtW2s626VCHhLA",
+      "title": "International Education Board records",
+      "self_online": false,
+      "total_descendants": 1654,
+      "online_descendants": 24,
+      "online_objects": 24,
+      "online_collections": 0
+    },
+    {
+      "uri": "/collections/TUqFpQmzqDUDXgRnrWFtRi",
+      "title": "Institute of International Education records",
+      "self_online": false,
+      "total_descendants": 4164,
+      "online_descendants": 21,
+      "online_objects": 21,
+      "online_collections": 0
+    },
+    {
+      "uri": "/collections/VkXQjhLUMyTYo8wSZdEsxC",
+      "title": "Near East Foundation records",
+      "self_online": false,
+      "total_descendants": 5201,
+      "online_descendants": 160,
+      "online_objects": 160,
+      "online_collections": 0
+    },
+    {
+      "uri": "/collections/WY7fpswEV3oLhyjiArpHES",
+      "title": "Rockefeller Foundation records",
+      "self_online": false,
+      "total_descendants": 149778,
+      "online_descendants": 19479,
+      "online_objects": 19479,
+      "online_collections": 0
+    },
+    {
+      "uri": "/collections/bU42d6kbDYyRLU7j8oSvgM",
+      "title": "American Society of International Law records, Howard M. Holtzmann papers",
+      "self_online": false,
+      "total_descendants": 1207,
+      "online_descendants": 1,
+      "online_objects": 1,
+      "online_collections": 0
+    },
+    {
+      "uri": "/collections/cx7fgnqXH4jcHccqFTgh8m",
+      "title": "Frederick T. Gates papers",
+      "self_online": false,
+      "total_descendants": 81,
+      "online_descendants": 2,
+      "online_objects": 2,
+      "online_collections": 0
+    },
+    {
+      "uri": "/collections/dpeGABqjx3PiDREar9o5VH",
+      "title": "David Rockefeller papers",
+      "self_online": false,
+      "total_descendants": 24907,
+      "online_descendants": 1,
+      "online_objects": 1,
+      "online_collections": 0
+    },
+    {
+      "uri": "/collections/eJrgZZSh2nve6G4iDm8BEt",
+      "title": "John D. Rockefeller, Sr. papers",
+      "self_online": false,
+      "total_descendants": 4133,
+      "online_descendants": 632,
+      "online_objects": 632,
+      "online_collections": 0
+    },
+    {
+      "uri": "/collections/fN8cbspebu3D6SCZj8A9j3",
+      "title": "Lewis W. Hackett papers",
+      "self_online": false,
+      "total_descendants": 338,
+      "online_descendants": 3,
+      "online_objects": 3,
+      "online_collections": 0
+    },
+    {
+      "uri": "/collections/kZoH3V6GsP7pAoLj3HujmJ",
+      "title": "Office of the Messrs. Rockefeller records",
+      "self_online": false,
+      "total_descendants": 15375,
+      "online_descendants": 159,
+      "online_objects": 159,
+      "online_collections": 0
+    },
+    {
+      "uri": "/collections/kpoaALEcdxhvPyFBRby8nS",
+      "title": "Laura Spelman Rockefeller Memorial records",
+      "self_online": false,
+      "total_descendants": 1337,
+      "online_descendants": 1159,
+      "online_objects": 1159,
+      "online_collections": 0
+    },
+    {
+      "uri": "/collections/mYPPZqAuEayNz6MRjjrD22",
+      "title": "Abby Aldrich Rockefeller papers",
+      "self_online": false,
+      "total_descendants": 415,
+      "online_descendants": 9,
+      "online_objects": 9,
+      "online_collections": 0
+    },
+    {
+      "uri": "/collections/mrprxzHZ9D2tSYTHVzDZQP",
+      "title": "John Marshall papers",
+      "self_online": false,
+      "total_descendants": 86,
+      "online_descendants": 1,
+      "online_objects": 1,
+      "online_collections": 0
+    },
+    {
+      "uri": "/collections/nMA8G7cw9HSqWQ45d7C8eR",
+      "title": "William Rockefeller Family papers and Avery Family Photographs",
+      "self_online": false,
+      "total_descendants": 239,
+      "online_descendants": 4,
+      "online_objects": 4,
+      "online_collections": 0
+    }
+  ],
+  "rf_breakdown_requested": true,
+  "rf_breakdown": {
+    "children_count": 28,
+    "children": [
+      {
+        "uri": "/collections/H7ZDcPjFivwzjBG7s7eiiB",
+        "title": "Rockefeller Foundation records, Projects (Grants), RG 1",
+        "self_online": false,
+        "total_descendants": 57287,
+        "online_descendants": 1224,
+        "online_objects": 1224,
+        "online_collections": 0
+      },
+      {
+        "uri": "/collections/jnRUVuZXAqwXyAVcHHt8n4",
+        "title": "Rockefeller Foundation records, Biographical File",
+        "self_online": false,
+        "total_descendants": 349,
+        "online_descendants": 0,
+        "online_objects": 0,
+        "online_collections": 0
+      },
+      {
+        "uri": "/collections/LZbpyZCuXtdYzsiFUUeVpJ",
+        "title": "Rockefeller Foundation records, Card Catalog",
+        "self_online": false,
+        "total_descendants": 255,
+        "online_descendants": 0,
+        "online_objects": 0,
+        "online_collections": 0
+      },
+      {
+        "uri": "/collections/fhXiFnMLRCN9wbXKoffn6L",
+        "title": "Rockefeller Foundation records, Field Staff",
+        "self_online": false,
+        "total_descendants": 350,
+        "online_descendants": 0,
+        "online_objects": 0,
+        "online_collections": 0
+      },
+      {
+        "uri": "/collections/FFvzZbUKjmMQtTqkTmpbrc",
+        "title": "Rockefeller Foundation records, Newsletters",
+        "self_online": false,
+        "total_descendants": 18,
+        "online_descendants": 0,
+        "online_objects": 0,
+        "online_collections": 0
+      },
+      {
+        "uri": "/collections/ZB9voKi7sTRseCq5bTaAxq",
+        "title": "Rockefeller Foundation records, Pamphlet File",
+        "self_online": false,
+        "total_descendants": 609,
+        "online_descendants": 0,
+        "online_objects": 0,
+        "online_collections": 0
+      },
+      {
+        "uri": "/collections/9uHv2eRkaUdURyy8tgbbqU",
+        "title": "Rockefeller Foundation records, General Correspondence, RG 2",
+        "self_online": false,
+        "total_descendants": 30688,
+        "online_descendants": 2,
+        "online_objects": 2,
+        "online_collections": 0
+      },
+      {
+        "uri": "/collections/evWGvn4x3pcncmFBPmGxnS",
+        "title": "Rockefeller Foundation records, Administration, Program and Policy, RG 3",
+        "self_online": false,
+        "total_descendants": 3234,
+        "online_descendants": 74,
+        "online_objects": 74,
+        "online_collections": 0
+      },
+      {
+        "uri": "/collections/QQNt9DQFsYRoXjP8C7SSc9",
+        "title": "Rockefeller Foundation records, China Medical Board records, RG 4",
+        "self_online": false,
+        "total_descendants": 2227,
+        "online_descendants": 54,
+        "online_objects": 54,
+        "online_collections": 0
+      },
+      {
+        "uri": "/collections/NwvWHzt9SY3uaresw4LpnJ",
+        "title": "Rockefeller Foundation records, International Health Board/Division records, RG 5",
+        "self_online": false,
+        "total_descendants": 11459,
+        "online_descendants": 37,
+        "online_objects": 37,
+        "online_collections": 0
+      },
+      {
+        "uri": "/collections/dZgSQAdqqHL8RrNwrzc9bJ",
+        "title": "Rockefeller Foundation records, Field Offices, RG 6",
+        "self_online": false,
+        "total_descendants": 3495,
+        "online_descendants": 10,
+        "online_objects": 10,
+        "online_collections": 0
+      },
+      {
+        "uri": "/collections/7TsHKUMM7m5H5SfumcyARk",
+        "title": "Rockefeller Foundation records, Treasurer, RG 7",
+        "self_online": false,
+        "total_descendants": 180,
+        "online_descendants": 0,
+        "online_objects": 0,
+        "online_collections": 0
+      },
+      {
+        "uri": "/collections/fxrAkQ7DgzQLPCXfVkxiBq",
+        "title": "Rockefeller Foundation records, Fellowships, RG 10",
+        "self_online": false,
+        "total_descendants": 24111,
+        "online_descendants": 15950,
+        "online_objects": 15950,
+        "online_collections": 0
+      },
+      {
+        "uri": "/collections/n6EagKLpw4r9uRXQH89Pv6",
+        "title": "Rockefeller Foundation records, Information Services, RG 11",
+        "self_online": false,
+        "total_descendants": 27,
+        "online_descendants": 0,
+        "online_objects": 0,
+        "online_collections": 0
+      },
+      {
+        "uri": "/collections/iqYdKDR7vDiPyXDWrD9R9C",
+        "title": "Rockefeller Foundation records, Officers' Diaries, RG 12",
+        "self_online": false,
+        "total_descendants": 3092,
+        "online_descendants": 1980,
+        "online_objects": 1980,
+        "online_collections": 0
+      },
+      {
+        "uri": "/collections/DRdu5ZLCc7N8HbfgTbeTes",
+        "title": "Rockefeller Foundation records, Oral Histories, RG 13",
+        "self_online": false,
+        "total_descendants": 110,
+        "online_descendants": 0,
+        "online_objects": 0,
+        "online_collections": 0
+      },
+      {
+        "uri": "/collections/JCVwLYJEjHPxUGPDRRsFgP",
+        "title": "Rockefeller Foundation records, Secretary's Office, RG 15",
+        "self_online": false,
+        "total_descendants": 2927,
+        "online_descendants": 0,
+        "online_objects": 0,
+        "online_collections": 0
+      },
+      {
+        "uri": "/collections/JFbFudGLtoTnc2YhTiTPtt",
+        "title": "Rockefeller Foundation records, Minutes, Officers' Actions and Annual Reports, RG 16",
+        "self_online": false,
+        "total_descendants": 380,
+        "online_descendants": 0,
+        "online_objects": 0,
+        "online_collections": 0
+      },
+      {
+        "uri": "/collections/AKkdWpAoKpAUUYTdMHSDcm",
+        "title": "Rockefeller Foundation records, Declinations, RG 18",
+        "self_online": false,
+        "total_descendants": 45,
+        "online_descendants": 0,
+        "online_objects": 0,
+        "online_collections": 0
+      },
+      {
+        "uri": "/collections/Em9Z4RzoFPHvitUJungoF4",
+        "title": "Rockefeller Foundation records, Non-Textual Materials, RG 19",
+        "self_online": false,
+        "total_descendants": 928,
+        "online_descendants": 0,
+        "online_objects": 0,
+        "online_collections": 0
+      },
+      {
+        "uri": "/collections/TVGx7ZqcPCveGnKm3buKX9",
+        "title": "Rockefeller Foundation records, Communications Office, RG 20",
+        "self_online": false,
+        "total_descendants": 483,
+        "online_descendants": 2,
+        "online_objects": 2,
+        "online_collections": 0
+      },
+      {
+        "uri": "/collections/fFMU6kagqgSF6poGzJKX8d",
+        "title": "Rockefeller Foundation records, Executive Officers, RG 21",
+        "self_online": false,
+        "total_descendants": 1435,
+        "online_descendants": 0,
+        "online_objects": 0,
+        "online_collections": 0
+      },
+      {
+        "uri": "/collections/PxW6PMpzJbgFupKEnmXX6F",
+        "title": "Rockefeller Foundation records, Audiovisual materials",
+        "self_online": false,
+        "total_descendants": 182,
+        "online_descendants": 0,
+        "online_objects": 0,
+        "online_collections": 0
+      },
+      {
+        "uri": "/collections/PLKRUEwmSxoyJhnPuDtj28",
+        "title": "Rockefeller Foundation records, Cox and Reece Investigations, 1952-1954",
+        "self_online": false,
+        "total_descendants": 1289,
+        "online_descendants": 2,
+        "online_objects": 2,
+        "online_collections": 0
+      },
+      {
+        "uri": "/collections/NECHLNJ6AFpoWojNLmXp6i",
+        "title": "Rockefeller Foundation records, International Centers and Institutes",
+        "self_online": false,
+        "total_descendants": 232,
+        "online_descendants": 0,
+        "online_objects": 0,
+        "online_collections": 0
+      },
+      {
+        "uri": "/collections/ntnzqFH9UU4BDwiYxgjaUN",
+        "title": "Rockefeller Foundation records, Photographs, Series 100-1000",
+        "self_online": false,
+        "total_descendants": 4339,
+        "online_descendants": 144,
+        "online_objects": 144,
+        "online_collections": 0
+      },
+      {
+        "uri": "/collections/DMmd6Kfi56xz3kVNtyVYjo",
+        "title": "Rockefeller Foundation records, Quarterly Reports/Bulletins",
+        "self_online": false,
+        "total_descendants": 8,
+        "online_descendants": 0,
+        "online_objects": 0,
+        "online_collections": 0
+      },
+      {
+        "uri": "/collections/ADDJXGe76ubEd9vYDQ8JHu",
+        "title": "Rockefeller Foundation records, Trustees Bulletins",
+        "self_online": false,
+        "total_descendants": 11,
+        "online_descendants": 0,
+        "online_objects": 0,
+        "online_collections": 0
+      }
+    ],
+    "missing": [],
+    "extra": [],
+    "overlap": [],
+    "matched": true,
+    "child_totals_including_self": 149778,
+    "parent_total": 149778,
+    "descendant_totals_match": true
+  },
+  "reconciliation": {
+    "unique_records": 23902,
+    "unique_objects": 23899,
+    "unique_collections": 3,
+    "multi_scope_uris": 0,
+    "title_conflicts": 0,
+    "facet_minus_inventory_before": 0,
+    "facet_minus_inventory_after": 0,
+    "facet_stable": true,
+    "count_match": true
+  },
+  "assessment": "numerically_reconciled"
+}

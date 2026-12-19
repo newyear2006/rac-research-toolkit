@@ -1,0 +1,1 @@
+{"count":404,"next":"https://api.rockarch.org/objects?limit=1&offset=1&online=true&start_date__gte=1980&start_date__lt=1990","previous":null,"facets":{},"results":[{"uri":"/objects/L8fGVtpXohR9VEy4wMNrT7","type":"object","title":"Vanderbilt University","dates":[{"expression":"1980-1983","begin":"1980","end":"1983","label":"creation","type":"inclusive"}]}]}

@@ -2,20 +2,20 @@
   "schema_version": 1,
   "toolkit_version": "0.2.1",
   "source": "automated_api",
-  "run_id": "2026-12-18_090215328_UTC",
-  "started_utc": "2026-12-18T09:02:15.3283049+00:00",
-  "finished_utc": "2026-12-18T09:11:52.4111097+00:00",
-  "code_commit": "6b2e482c7ce28dcbbbc01e2be08a5460a0560b09",
-  "previous_run_id": "2026-12-18_073458030_UTC",
+  "run_id": "2026-12-19_180248494_UTC",
+  "started_utc": "2026-12-19T18:02:48.4948597+00:00",
+  "finished_utc": "2026-12-19T18:12:22.6408136+00:00",
+  "code_commit": "de54e464971aa9d044112643d8349bd579a9dee2",
+  "previous_run_id": "2026-12-18_090215328_UTC",
   "facets": {
     "online_records": 23902,
     "format": {
-      "documents": 676887,
-      "photographs": 33360,
+      "documents": 677067,
+      "photographs": 33361,
       "moving image": 5230,
       "audio": 4257
     },
-    "format_assignments": 719734,
+    "format_assignments": 719915,
     "min_date": 1004,
     "max_date": 2974,
     "creator": [
@@ -41,7 +41,7 @@
       },
       {
         "key": "Ford Foundation",
-        "doc_count": 2017
+        "doc_count": 2021
       },
       {
         "key": "New York (State). Governor (1959-1973 : Rockefeller)",
@@ -443,7 +443,7 @@
       },
       {
         "key": "Brazil",
-        "doc_count": 1289
+        "doc_count": 1290
       },
       {
         "key": "Agriculture",
@@ -451,7 +451,7 @@
       },
       {
         "key": "Indonesia",
-        "doc_count": 1005
+        "doc_count": 1006
       },
       {
         "key": "Science",
@@ -471,7 +471,7 @@
       },
       {
         "key": "Philippines",
-        "doc_count": 808
+        "doc_count": 809
       },
       {
         "key": "Public health",
@@ -479,7 +479,7 @@
       },
       {
         "key": "Africa",
-        "doc_count": 754
+        "doc_count": 755
       },
       {
         "key": "New York (State)",
@@ -503,11 +503,11 @@
       },
       {
         "key": "Kenya",
-        "doc_count": 549
+        "doc_count": 550
       },
       {
         "key": "Thailand",
-        "doc_count": 537
+        "doc_count": 538
       },
       {
         "key": "Social sciences",
@@ -539,7 +539,7 @@
       },
       {
         "key": "Asia",
-        "doc_count": 448
+        "doc_count": 449
       },
       {
         "key": "Russia",
@@ -554,16 +554,16 @@
         "doc_count": 413
       },
       {
+        "key": "Africa, East",
+        "doc_count": 403
+      },
+      {
         "key": "California",
         "doc_count": 403
       },
       {
-        "key": "Africa, East",
-        "doc_count": 402
-      },
-      {
         "key": "Vietnam",
-        "doc_count": 398
+        "doc_count": 399
       },
       {
         "key": "Education",
@@ -579,7 +579,7 @@
       },
       {
         "key": "Africa, Southern",
-        "doc_count": 374
+        "doc_count": 375
       },
       {
         "key": "Agriculture and state -- India",
@@ -591,11 +591,11 @@
       },
       {
         "key": "Southeast Asia",
-        "doc_count": 342
+        "doc_count": 343
       },
       {
         "key": "Population",
-        "doc_count": 325
+        "doc_count": 326
       },
       {
         "key": "Canada",
@@ -654,16 +654,16 @@
         "doc_count": 239
       },
       {
+        "key": "Japan",
+        "doc_count": 238
+      },
+      {
         "key": "Soviet Union",
         "doc_count": 238
       },
       {
-        "key": "Japan",
-        "doc_count": 237
-      },
-      {
         "key": "Zimbabwe",
-        "doc_count": 229
+        "doc_count": 230
       },
       {
         "key": "Public administration -- Saudi Arabia",
@@ -675,7 +675,7 @@
       },
       {
         "key": "Human rights",
-        "doc_count": 222
+        "doc_count": 223
       },
       {
         "key": "Birth control -- India",
@@ -747,7 +747,7 @@
       },
       {
         "key": "Ford Foundation",
-        "doc_count": 175
+        "doc_count": 177
       },
       {
         "key": "Puerto Rico",
@@ -790,11 +790,11 @@
         "doc_count": 146
       },
       {
-        "key": "Economic development",
-        "doc_count": 145
+        "key": "Mozambique",
+        "doc_count": 146
       },
       {
-        "key": "Mozambique",
+        "key": "Economic development",
         "doc_count": 145
       },
       {
@@ -806,12 +806,12 @@
         "doc_count": 143
       },
       {
-        "key": "Philanthropy",
+        "key": "Education, Higher",
         "doc_count": 141
       },
       {
-        "key": "Education, Higher",
-        "doc_count": 139
+        "key": "Philanthropy",
+        "doc_count": 141
       },
       {
         "key": "Lebanon",
@@ -837,7 +837,7 @@
       "online_descendants": 1980,
       "online_quote_percent": 71.4028128380815,
       "consistency_passed": true,
-      "observed_utc": "2026-12-18T09:02:26.5646510+00:00"
+      "observed_utc": "2026-12-19T18:02:59.7960949+00:00"
     },
     {
       "id": "PLKRUEwmSxoyJhnPuDtj28",
@@ -852,7 +852,7 @@
       "online_descendants": 2,
       "online_quote_percent": 0.1558846453624318,
       "consistency_passed": true,
-      "observed_utc": "2026-12-18T09:02:32.1207434+00:00"
+      "observed_utc": "2026-12-19T18:03:05.2486009+00:00"
     },
     {
       "id": "JFbFudGLtoTnc2YhTiTPtt",
@@ -867,7 +867,7 @@
       "online_descendants": 0,
       "online_quote_percent": 0.0,
       "consistency_passed": true,
-      "observed_utc": "2026-12-18T09:02:37.4530529+00:00"
+      "observed_utc": "2026-12-19T18:03:10.5211211+00:00"
     },
     {
       "id": "evWGvn4x3pcncmFBPmGxnS",
@@ -882,7 +882,7 @@
       "online_descendants": 74,
       "online_quote_percent": 2.3596938775510203,
       "consistency_passed": true,
-      "observed_utc": "2026-12-18T09:02:43.2023573+00:00"
+      "observed_utc": "2026-12-19T18:03:16.0990442+00:00"
     }
   ],
   "compared_collection_ids": [
@@ -1015,18 +1015,18 @@
         "online_collections": 0,
         "descendant_online_percent": 13.005247766694708,
         "consistency_passed": true,
-        "observed_utc": "2026-12-18T09:04:29.7036015+00:00"
+        "observed_utc": "2026-12-19T18:05:01.1977995+00:00"
       },
       {
         "id": "2HnhFZfibK6SVVu86skz3k",
         "name": "Ford Foundation records",
-        "total_descendants": 138741,
+        "total_descendants": 138911,
         "online_descendants": 0,
         "online_objects": 0,
         "online_collections": 0,
         "descendant_online_percent": 0.0,
         "consistency_passed": true,
-        "observed_utc": "2026-12-18T09:04:35.1085273+00:00"
+        "observed_utc": "2026-12-19T18:05:06.6199947+00:00"
       },
       {
         "id": "iNo7dbyWw2GwSwKsC3nDj3",
@@ -1037,7 +1037,7 @@
         "online_collections": 0,
         "descendant_online_percent": 0.0,
         "consistency_passed": true,
-        "observed_utc": "2026-12-18T09:04:40.3102461+00:00"
+        "observed_utc": "2026-12-19T18:05:11.7741376+00:00"
       }
     ],
     "compared_scope_ids": [
@@ -1245,7 +1245,7 @@
         "uri": "/collections/dpeGABqjx3PiDREar9o5VH",
         "title": "David Rockefeller papers",
         "self_online": false,
-        "total_descendants": 24905,
+        "total_descendants": 24907,
         "online_descendants": 1,
         "online_objects": 1,
         "online_collections": 0
@@ -1580,8 +1580,8 @@
     },
     "request_count": 81,
     "reused_response_count": 6,
-    "compared": false,
-    "previous_global_run_id": null,
+    "compared": true,
+    "previous_global_run_id": "2026-12-18_090215328_UTC",
     "event_counts": {
       "ENTERED_GLOBAL_ONLINE_SET": 0,
       "LEFT_GLOBAL_ONLINE_SET": 0,
@@ -1589,7 +1589,7 @@
       "GLOBAL_SCOPE_MEMBERSHIP_CHANGED": 0,
       "RF_SUBCOLLECTION_CHANGED": 0
     },
-    "index_path": "snapshots/2026-12-18_090215328_UTC/global/online-inventory.json",
-    "compact_index_path": "snapshots/2026-12-18_090215328_UTC/global/online-index.min.json"
+    "index_path": "snapshots/2026-12-19_180248494_UTC/global/online-inventory.json",
+    "compact_index_path": "snapshots/2026-12-19_180248494_UTC/global/online-index.min.json"
   }
 }

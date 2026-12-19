@@ -1,0 +1,1 @@
+{"count":1016,"next":"https://api.rockarch.org/objects?limit=1&offset=1&online=true&start_date__gte=1930&start_date__lt=1940","previous":null,"facets":{},"results":[{"uri":"/objects/RA4vkwLLd9U7qFJjMMezCx","type":"object","title":"1939 - 1945","dates":[{"expression":"1939-1945","begin":"1939","end":"1945","label":"creation","type":"inclusive"}]}]}
