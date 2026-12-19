@@ -24,6 +24,7 @@ jobs:
       - name: Backfill saved observations only
         run: python3 scripts/render_reports.py --all
       - uses: actions/upload-artifact@v6
+        id: report_artifact
         with:
           name: rac-visual-reporting-${{ github.run_id }}-${{ github.run_attempt }}
           path: reports/
@@ -36,3 +37,46 @@ jobs:
           if git diff --cached --quiet; then exit 0; fi
           git commit -m 'RAC: publish immutable SVG charts'
           git push origin HEAD
+      - name: Report summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          PUBLISH: ${{ inputs.publish }}
+          ARTIFACT_URL: ${{ steps.report_artifact.outputs.artifact-url }}
+        run: |
+          python3 - <<'PYTHON'
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+          from urllib.parse import quote
+
+          base = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}"
+          status = os.environ['JOB_STATUS']
+          lines = ['## RAC visual reporting', '']
+          if status != 'success':
+              lines += [f'Workflow status: **{status}**. Publication is not confirmed.', '']
+          elif os.environ['PUBLISH'] != 'true':
+              lines += ['**Preview only** — generated reports were not published.', '']
+          else:
+              commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+              latest = subprocess.run(['git', 'show', 'HEAD:reports/latest.md'],
+                                      capture_output=True, text=True, encoding='utf-8')
+              if latest.returncode == 0:
+                  match = re.search(r'\[Read the complete dated report\]\((\d{4}/[A-Za-z0-9_.-]+_RAC_Monitor(?:_v\d+)?\.md)\)', latest.stdout)
+                  lines += ['**Published (or already up to date).**', '']
+                  if match:
+                      path = 'reports/' + match.group(1)
+                      if subprocess.run(['git', 'cat-file', '-e', f'HEAD:{path}']).returncode == 0:
+                          lines += [f'**[Open the dated report]({base}/blob/{commit}/{quote(path, safe="/")})**', '']
+                  lines += [f'- [Report overview for this run]({base}/blob/{commit}/reports/latest.md)',
+                            f'- [Latest monitor report]({base}/blob/{quote(os.environ["GITHUB_REF_NAME"], safe="")}/reports/latest.md)',
+                            f'- Commit: `{commit}`', '']
+              else:
+                  lines += ['Publication step completed, but no committed reports/latest.md was found.', '']
+          if os.environ.get('ARTIFACT_URL'):
+              lines += [f'- [Download report artifact]({os.environ["ARTIFACT_URL"]})']
+          lines += ['', 'Rendered from saved observations; no new RAC API requests.']
+          with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a', encoding='utf-8') as out:
+              out.write('\n'.join(lines) + '\n')
+          PYTHON
