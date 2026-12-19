@@ -2,11 +2,11 @@
 """Deterministic, network-free SVG publication from saved RAC observations."""
 import argparse, hashlib, json, math, re, textwrap
 from pathlib import Path
-from xml.sax.saxutils import escape
+from xml.sax.saxutils import escape, quoteattr
 
 from report_hierarchy import hierarchy, treemap, sunburst
 
-VERSION = 'v2'
+VERSION = 'v3'
 RUN = re.compile(r'\d{4}-\d{2}-\d{2}_\d{9}_UTC')
 BLUE, GREEN, GOLD, GRAY = '#356aa0', '#207c68', '#aa6718', '#c4cbd3'
 
@@ -18,9 +18,12 @@ def txt(x,y,s,size=20,color='#24354a',anchor='start',bold=False):
     return f'<text x="{x}" y="{y}" font-size="{size}" fill="{color}" text-anchor="{anchor}" font-weight="{700 if bold else 400}">{xml(s)}</text>'
 def rect(x,y,w,h,c): return f'<rect x="{x}" y="{y}" width="{w:.3f}" height="{h}" rx="3" fill="{c}"/>'
 def wrap(s,n=72): return textwrap.wrap(str(s),width=n,break_long_words=True,break_on_hyphens=False) or ['']
-def canvas(title,subtitle,foot,stamp,body,h):
+def canvas(title,subtitle,foot,stamp,body,h,interactive=False):
     height=h+112
-    parts=[f'<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="{height*0.9:.1f}" viewBox="0 0 1200 {height}" role="img" font-family="Arial, Helvetica, sans-serif">',f'<title>{xml(title)}</title>',f'<desc>{xml(subtitle+". "+foot)}</desc>',f'<rect x="2" y="2" width="1196" height="{height-4}" rx="12" fill="#ffffff" stroke="#aab7c4" stroke-width="3"/>',rect(0,0,1200,8,GREEN),txt(48,58,title,34,bold=True),txt(48,94,subtitle,19)]
+    role='group' if interactive else 'img'
+    parts=[f'<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="{height*0.9:.1f}" viewBox="0 0 1200 {height}" role="{role}" data-observation={quoteattr(stamp)} font-family="Arial, Helvetica, sans-serif">',f'<title>{xml(title)}</title>',f'<desc>{xml(subtitle+". "+foot)}</desc>',f'<rect x="2" y="2" width="1196" height="{height-4}" rx="12" fill="#ffffff" stroke="#aab7c4" stroke-width="3"/>',rect(0,0,1200,8,GREEN),txt(48,58,title,34,bold=True),txt(48,94,subtitle,19)]
+    if interactive:
+        parts.append('<style>a.archive-node { cursor: pointer; } a.archive-node:hover > rect, a.archive-node:focus > rect, a.archive-node:hover > path, a.archive-node:focus > path { stroke: #111827; stroke-width: 3; }</style>')
     parts+=body+[f'<line x1="48" x2="1152" y1="{h+12}" y2="{h+12}" stroke="#d5dce3"/>']
     for i,line in enumerate(wrap(foot,115)): parts.append(txt(48,h+36+i*19,line,15,'#46566a'))
     parts += [txt(48,height-17,'Source: Rockefeller Archive Center / DIMES API · '+stamp,15,'#46566a'),txt(1152,height-17,'RAC Research Toolkit · SVG '+VERSION,15,'#46566a','end'),'</svg>']
@@ -84,11 +87,11 @@ def charts(s,history):
     if tree:
         for name,layout,title in [('online-treemap.svg',treemap,'Online archive – treemap'),('online-sunburst.svg',sunburst,'Online archive – sunburst')]:
             body,h=layout(tree)
-            out[name]=canvas(title,'Area = unique observed online records' if layout is treemap else 'Angle = share of unique observed online records','Reconciled scopes; RF direct children expanded. Not the entire archive, not PDFs or bytes. Zero-online scopes absent.',stamp,body,h)
+            out[name]=canvas(title,'Area = unique observed online records' if layout is treemap else 'Angle = share of unique observed online records','Reconciled scopes; RF direct children expanded. Not the entire archive, not PDFs or bytes. Zero-online scopes absent.',stamp,body,h,interactive=True)
     tree=hierarchy(s,True)
     if tree:
         body,h=treemap(tree)
-        out['rf-total-treemap.svg']=canvas('Rockefeller Foundation – collection size','Area = all descriptions in direct-child scopes, including each child root','Includes online and other descriptions and hierarchy levels; excludes the RF root. Not a global archive total or physical volume.',stamp,body,h)
+        out['rf-total-treemap.svg']=canvas('Rockefeller Foundation – collection size','Area = all descriptions in direct-child scopes, including each child root','Includes online and other descriptions and hierarchy levels; excludes the RF root. Not a global archive total or physical volume.',stamp,body,h,interactive=True)
     monitored=s.get('collections',[])
     if monitored:out['monitored-objects.svg']=bars('Selected collections: online object coverage','Green: online objects · grey: remaining objects','Only archival objects in fully inventoried selected scopes; hierarchy levels excluded.',stamp,[(x['name'],x['online_objects'],x['objects'],False) for x in monitored])
     dates=s.get('extended',{}).get('dates',[])
@@ -100,7 +103,7 @@ def charts(s,history):
 def publish(root,s,history):
     rid=s['run_id']; assert RUN.fullmatch(rid),rid
     source=root/'reports'/rid[:4]/(rid+'_RAC_Monitor.md'); original=source.read_text(encoding='utf-8-sig')
-    report=source.with_name(rid+'_RAC_Monitor_v2.md')
+    report=source.with_name(rid+'_RAC_Monitor_'+VERSION+'.md')
     original=re.sub(r'<!-- RAC_VISUAL_REPORT_V1 -->.*?<!-- /RAC_VISUAL_REPORT_V1 -->\s*','',original,flags=re.S)
     folder=report.parent/'assets'/rid/VERSION; manifest=folder/'manifest.json'
     if folder.exists():
@@ -118,9 +121,9 @@ def publish(root,s,history):
         manifest.write_text(json.dumps(saved,indent=2)+'\n',encoding='utf-8');names=list(images)
     block=visual_block(rid,names)
     pos=original.find('\n');pos=len(original) if pos<0 else pos+1
-    result=original[:pos]+'\n'+f'> Visual edition v2. [Original dated report]({source.name}). Observation and measurements unchanged.\n\n'+block+original[pos:]
+    result=original[:pos]+'\n'+f'> Visual edition {VERSION}. [Original dated report]({source.name}). Observation and measurements unchanged.\n\n'+block+original[pos:]
     if report.exists():
-        if report.read_text(encoding='utf-8')!=result:raise ValueError('Existing v2 report differs; do not overwrite')
+        if report.read_text(encoding='utf-8')!=result:raise ValueError(f'Existing {VERSION} report differs; do not overwrite')
     else:report.write_text(result,encoding='utf-8')
     return report,names
 
@@ -128,10 +131,10 @@ ORDER=[('online-treemap.svg','Online archive: relative sizes and nested scopes')
 
 def visual_block(rid,names,prefix=''):
     base=f'{prefix}assets/{rid}/{VERSION}'
-    sections=['<!-- RAC_VISUAL_REPORT_V2 -->','## Visual summary','Saved observation, not live API data. Select an image to open its full-size SVG. Counts are not file sizes.']
+    sections=[f'<!-- RAC_VISUAL_REPORT_{VERSION.upper()} -->','## Visual summary','Saved observation, not live API data. Select an image to open its full-size SVG. For native tooltips and collection links, open the SVG as a standalone document in a browser (download it if needed); embedded GitHub images may not be interactive. DIMES links lead to live descriptions, not frozen observations. Counts are not file sizes.']
     for name,title in ORDER:
         if name in names:sections.extend([f'### {title}',f'<a href="{base}/{name}"><img src="{base}/{name}" width="90%" alt="{xml(title)}"></a>','---'])
-    sections.extend([f'[Graphic provenance and SHA-256]({base}/manifest.json)','<!-- /RAC_VISUAL_REPORT_V2 -->'])
+    sections.extend([f'[Graphic provenance and SHA-256]({base}/manifest.json)',f'<!-- /RAC_VISUAL_REPORT_{VERSION.upper()} -->'])
     return '\n\n'.join(sections)+'\n\n'
 
 

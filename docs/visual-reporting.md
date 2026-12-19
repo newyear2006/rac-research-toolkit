@@ -36,3 +36,55 @@ Use a commit-pinned raw image URL for blogs, e.g. `https://raw.githubusercontent
 - The online treemap and sunburst represent the same unique observed online descriptions. The outer ring/expanded rectangles show only the verified RF direct-child breakdown; other scopes are intentionally unexpanded. Zero-online scopes have no area. A failed membership or count reconciliation suppresses these charts.
 - The RF total treemap uses all descriptions in its direct-child scopes including each child root, excluding the RF root. It requires the separately reconciled descendant totals. This chart includes zero-online groups; it is not an archive-wide total.
 - These are counts of descriptions, not storage bytes, physical boxes, pages or digitization dates. A deeper all-archive hierarchy will require a separately defined EAD/SQLite catalogue analysis; do not combine the different snapshots or identity systems. Full names and exact counts are in the report tables. Static SVGs use no JavaScript and are accessible offline.
+
+## Visual edition v3: discover collections directly
+
+The v2 section above describes the historical edition. The current renderer writes
+`reports/<year>/assets/<run_id>/v3/` and `*_RAC_Monitor_v3.md`; it does not change v1/v2
+assets or dated Markdown. `reports/latest.md` points to the current edition after a
+successful render. All chart counts, reconciliation rules and layouts are inherited
+from v2.
+
+Every data rectangle and sector in the online treemap, online sunburst and RF total
+treemap has a native SVG `title` with the full source name, observed hierarchy path,
+exact count and unit, share of the chart population and (where expanded) share of
+its parent. `desc` distinguishes the saved observation from the live link. Visible
+labels do not intercept pointer events. Parent outlines are independently linked;
+the outline, not the entire parent rectangle, is the interactive target. The
+separate RF root-record segment, if present, is marked as a self record, not another
+collection. Zero-area nodes are still absent; consult the report tables for them.
+
+Links are built only from the observed `/collections/<identifier>` URIs, with the
+fixed HTTPS origin `https://dimes.rockarch.org`. Unexpected URI forms receive a
+native title but no link. No URL is guessed from a display label. No link requests,
+JavaScript, or additional external libraries are introduced by report generation.
+A user-activated link opens a live DIMES description, whose current state may differ
+from the saved observation. The link does not establish that the collection is
+currently digitized or accessible. This edition does not resolve DIMES identifiers
+to the local SQLite catalogue.
+
+### Native vs enhanced exploration
+
+- Download and open the SVG as a standalone browser document for native hover and
+  links. The browser controls tooltip appearance; multiline display varies. GitHub
+  Markdown embeds images in a non-interactive context, so hover and internal links
+  are not guaranteed there. The image links in the report open the SVG file view;
+  use the download/raw option and open the file locally if necessary. Touch users
+  can follow links directly but cannot rely on hover; retain the report tables.
+- `.archive-node` elements expose `data-full-name`, `data-path` (JSON array of full
+  titles), `data-count`, `data-unit`, `data-total`, `data-population`, `data-uri`,
+  `data-url`, `data-kind` (`scope` or `self`) and, where available,
+  `data-parent-name`/`data-parent-count`. The outer SVG has `data-observation`.
+  Percentages can be computed without parsing tooltip text. A future inline HTML
+  enhancement should read these attributes, preserve accessible labels and native
+  links, and only remove the direct child `title` after successfully installing its
+  own hover/focus/touch UI. Do not remove the root SVG title or descriptions; do not
+  rewrite the versioned source files. Render metadata as text, not untrusted HTML.
+- HTML exploration, breadcrumb navigation, local SQLite drill-down and touch detail
+  panels are future work. This edition intentionally adds only native links and
+  structured metadata.
+
+Run the existing offline visual-reporting workflow to generate v3 from saved
+observations. Its `publish` input controls whether to commit results; no RAC API
+calls are made. Regression tests cover full names, counts and paths, escaped XML,
+restricted URL generation, root-record identity and preservation of v2 files.

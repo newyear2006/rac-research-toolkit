@@ -2,7 +2,7 @@ import sys,unittest,tempfile,json,math,xml.etree.ElementTree as ET
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 from render_reports import charts,publish,latest_page,visual_block
-from report_hierarchy import hierarchy,partition,RF,sector
+from report_hierarchy import hierarchy,partition,RF,sector,resource_url
 
 def row(uri,title,n,total,online=False):return dict(uri=uri,title=title,online_descendants=n,total_descendants=total,self_online=online)
 
@@ -31,6 +31,40 @@ class ChartTests(unittest.TestCase):
         b=visual_block(self.fixture()['run_id'],['media-formats.svg','online-sunburst.svg']);self.assertIn('width="90%"',b);self.assertEqual(b.count('\n---\n'),2);self.assertLess(b.index('online-sunburst.svg'),b.index('media-formats.svg'))
     def test_frozen_and_latest(self):
         with tempfile.TemporaryDirectory() as d:
-            root=Path(d);s=self.fixture();rid=s['run_id'];p=root/'data/snapshots'/rid;p.mkdir(parents=True);(p/'summary.json').write_text(json.dumps(s));r=root/'reports/2026';r.mkdir(parents=True);report=r/(rid+'_RAC_Monitor.md');report.write_text('# Report\n\n<!-- RAC_VISUAL_REPORT_V1 -->\nold\n<!-- /RAC_VISUAL_REPORT_V1 -->\n\nTable\n');original=report.read_bytes();v2,names=publish(root,s,[s]);before=v2.read_bytes();folder=r/'assets'/rid/'v2';files={p.name:p.read_bytes() for p in folder.iterdir()};publish(root,s,[s]);self.assertEqual(before,v2.read_bytes());self.assertEqual(original,report.read_bytes());self.assertNotIn(b'RAC_VISUAL_REPORT_V1',before);self.assertIn(b'Table',before);self.assertEqual(files,{p.name:p.read_bytes() for p in folder.iterdir()});latest_page(root,rid,v2,names);latest=(root/'reports/latest.md').read_text();self.assertIn(f'2026/{v2.name}',latest);self.assertIn(f'2026/assets/{rid}/v2/media-formats.svg',latest);(folder/'media-formats.svg').write_text('changed')
+            root=Path(d);s=self.fixture();rid=s['run_id'];p=root/'data/snapshots'/rid;p.mkdir(parents=True);(p/'summary.json').write_text(json.dumps(s));r=root/'reports/2026';r.mkdir(parents=True);report=r/(rid+'_RAC_Monitor.md');report.write_text('# Report\n\n<!-- RAC_VISUAL_REPORT_V1 -->\nold\n<!-- /RAC_VISUAL_REPORT_V1 -->\n\nTable\n');original=report.read_bytes();old_report=r/(rid+'_RAC_Monitor_v2.md');old_report.write_bytes(b'old v2');old_svg=r/'assets'/rid/'v2'/'online-treemap.svg';old_svg.parent.mkdir(parents=True);old_svg.write_bytes(b'old SVG');v3,names=publish(root,s,[s]);before=v3.read_bytes();folder=r/'assets'/rid/'v3';files={p.name:p.read_bytes() for p in folder.iterdir()};publish(root,s,[s]);self.assertEqual(before,v3.read_bytes());self.assertEqual(original,report.read_bytes());self.assertEqual(old_report.read_bytes(),b'old v2');self.assertEqual(old_svg.read_bytes(),b'old SVG');self.assertNotIn(b'RAC_VISUAL_REPORT_V1',before);self.assertIn(b'Table',before);self.assertEqual(files,{p.name:p.read_bytes() for p in folder.iterdir()});latest_page(root,rid,v3,names);latest=(root/'reports/latest.md').read_text();self.assertIn(f'2026/{v3.name}',latest);self.assertIn(f'2026/assets/{rid}/v3/media-formats.svg',latest);(folder/'media-formats.svg').write_text('changed')
             with self.assertRaises(ValueError):publish(root,s,[s])
+    def test_native_node_metadata(self):
+        s=self.tree_fixture()
+        full='Rockefeller Foundation records, Long & <quoted> "name"'
+        s['global_inventory']['rf_breakdown']['children'][0]['title']=full
+        svgs=charts(s,[s]); ns='{http://www.w3.org/2000/svg}'
+        for name in ('online-treemap.svg','online-sunburst.svg','rf-total-treemap.svg'):
+            svg=ET.fromstring(svgs[name]); self.assertEqual(svg.get('role'),'group')
+            nodes=svg.findall('.//'+ns+'a'); self.assertTrue(nodes)
+            self.assertTrue(all(x[0].tag==ns+'title' and x[1].tag==ns+'desc' for x in nodes))
+            self.assertTrue(all(x.get('href')=='https://dimes.rockarch.org'+x.get('data-uri') for x in nodes))
+            node=next(x for x in nodes if x.get('data-uri')=='/collections/a')
+            self.assertEqual(node.get('data-full-name'),full)
+            self.assertEqual(json.loads(node.get('data-path')),['Rockefeller Foundation records',full])
+            total=name=='rf-total-treemap.svg'
+            self.assertEqual(node.get('data-count'),'12' if total else '7')
+            self.assertEqual(node.get('data-total'),'20' if total else '12')
+            self.assertEqual(node.get('data-parent-count'),'20' if total else '10')
+            self.assertEqual(node.get('data-unit'),'catalogued descriptions' if total else 'observed online records')
+            self.assertIn('60.00%' if total else '58.33%',node[0].text)
+            self.assertTrue(all(x.get('pointer-events')=='none' for x in svg.findall('.//'+ns+'text') if x.get('x','').endswith('.000')))
+            self.assertFalse(svg.findall('.//'+ns+'script'))
+    def test_unsafe_uri_not_linked(self):
+        for uri in ('javascript:alert(1)','//example.org/collections/x','/collections/a?x=1','/collections/a/../b','/collections/a%2Fb','/objects/a','/collections/',''):
+            self.assertEqual(resource_url(uri),'')
+        s=self.tree_fixture();s['global_inventory']['scopes'][1]['uri']='javascript:alert(1)'
+        svg=ET.fromstring(charts(s,[s])['online-sunburst.svg']);ns='{http://www.w3.org/2000/svg}'
+        node=next(x for x in svg.findall('.//'+ns+'g') if x.get('data-uri')=='javascript:alert(1)')
+        self.assertIsNone(node.get('href'));self.assertEqual(node.get('data-url'),'');self.assertTrue(node.find(ns+'title').text)
+    def test_online_parent_link_distinguished(self):
+        s=self.tree_fixture();s['global_inventory']['scopes'][0]['self_online']=True;s['global_inventory']['reconciliation']['unique_records']=13
+        svg=ET.fromstring(charts(s,[s])['online-sunburst.svg']);ns='{http://www.w3.org/2000/svg}'
+        nodes=[x for x in svg.findall('.//'+ns+'a') if x.get('data-uri')==RF]
+        self.assertEqual({x.get('data-kind') for x in nodes},{'scope','self'})
+        self.assertEqual(next(x for x in nodes if x.get('data-kind')=='self').get('data-count'),'1')
 if __name__=='__main__':unittest.main()
