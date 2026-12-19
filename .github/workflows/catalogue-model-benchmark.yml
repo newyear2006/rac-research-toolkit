@@ -1,0 +1,39 @@
+name: '03 📦 Data – Historical Date Model and Search Benchmark'
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Validate reviewed Action runtimes
+        run: python tools/ci/check_action_runtime.py
+      - name: Test date inventory, catalogue and model
+        run: |
+          python -m unittest discover -s tests -p test_catalogue.py
+          python -m unittest discover -s tests -p test_date_inventory.py
+          python -m unittest discover -s tests -p test_catalogue_model_benchmark.py
+      - name: Benchmark disposable catalogue copy
+        run: python scripts/catalogue_model_benchmark.py --download --out model-evidence
+      - name: Upload benchmark evidence
+        id: evidence
+        uses: actions/upload-artifact@v6
+        with:
+          name: rac-catalogue-model-benchmark-${{ github.run_id }}-${{ github.run_attempt }}
+          path: model-evidence/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Benchmark summary
+        env:
+          ARTIFACT_URL: ${{ steps.evidence.outputs.artifact-url }}
+        run: |
+          cat model-evidence/model-benchmark.md >> "$GITHUB_STEP_SUMMARY"
+          printf '\n[Download complete benchmark JSON and Markdown](%s)\n\nToolkit commit: `%s`\n' "$ARTIFACT_URL" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

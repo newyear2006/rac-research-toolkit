@@ -1,6 +1,6 @@
 # Historical Date Explorer — v0.3.2
 
-Status: date inventory (v0.3.2a) implemented, full-catalogue evidence pending. No new date search parameters or schema changes yet.
+Status: date inventory (v0.3.2a) validated on the full catalogue. Experimental v0.3.2b benchmark implemented; no published schema or client changes yet.
 
 ## Date inventory
 
@@ -23,3 +23,15 @@ Run the manual [03 Data – Historical Date Inventory](https://github.com/newyea
 3. v0.3.2d: event-centred interactive timeline with day/month/year zoom, date windows, precision-aware counts and navigation into the visual archive hierarchy, fully offline where catalogue data permits.
 
 Do not present the proposed parameters as existing functionality. Date inventory evidence must precede schema changes and precise search implementation.
+
+## Full inventory evidence and v0.3.2b experiment
+
+Run [50532063762](https://github.com/newyear2006/rac-research-toolkit/actions/runs/50532063762), artifact `rac-date-inventory-50532063762-1.zip`: 683,644 nodes; 557,664 own unitdate fields; 546,552 nodes with valid normal values (35,836 highest precision day, 19,093 month, 491,623 year). 130,094 nodes lack an own unitdate, 6,998 have text without valid normal. 3,609 nodes have multiple fields, 2,117 have disjoint possible intervals. There are 2 reversed and 2 unsupported normal values. All supported normal values in the artifact are interval forms; the original single-day syntax counter is zero, not evidence that no equal-endpoint day intervals exist.
+
+Run [03 Data – Historical Date Model and Search Benchmark](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/catalogue-model-benchmark.yml) manually, no inputs. The script verifies source ZIP/database hashes and identity, copies the DB into a temporary directory, and rechecks the input hash after the experiment. No production schema or client changes. Outputs only `model-benchmark.json` and `model-benchmark.md`.
+
+- `archival_date_fields` retains one row per own unitdate, keyed by node and zero-based ordinal in the unchanged `raw_fields.dates` array. The original text and all original attributes remain there. Valid fields have inclusive possible ISO bounds and independent precision; unresolved fields retain classification but no invented bounds. Certainty and date type are retained; absent certainty is not proof of certainty. Identical day endpoints and single-day syntax count as single-day fields. Distinct nodes are counted once. Overlap and containment apply to at least one field, never an artificial union or a guarantee about all of a node's fields. No inherited dates. Two endpoint indexes are measured; optimization remains open.
+- Measure three sequential stages on one disposable copy: baseline, dates only, dates plus replacement FTS5. Each stage is VACUUM-compacted, integrity-checked and ZIP-compressed at deflate level 6. Compare like-for-like sizes, not necessarily the original published ZIP compression. Build durations exclude subsequent VACUUM/ZIP and include model count collection or FTS integrity checks, respectively. Three sequential query samples and medians are native SQLite results, with no controlled cold cache, browser or device comparison.
+- The current six fields already include retained descriptive EAD notes, title, hierarchy, terms, signature and date text. The candidate adds access/use notes, explicit ArchivesSpace URI and titles of exactly linked METS records via an external-content view. No duplicated stored text, raw JSON keys, speculative links, unlinked METS full-text coverage or OCR. Retained metadata is not the entirety of the original EAD/METS XML. Both indexes use identical tokenizer settings and include resource nodes. Measure word, phrase, prefix and AND queries, a negative control, full node/finding-aid counts and per-field counts. Multiple fields may match one node; an AND across fields need not match any single field. Verify original-field counts and non-decreasing total coverage on tested expressions. Combined date/text sample is also measured. No general substring index yet. Concatenating linked METS titles can create phrase matches across title boundaries; evaluate separate title-level evidence before using this candidate for precise phrase claims.
+
+Release decisions require full benchmark evidence, then three-client compatibility and browser/OPFS performance tests. See roadmap for optional separate resumable OCR research and explicit negative-search evidence; not implemented here.

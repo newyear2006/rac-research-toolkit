@@ -13,10 +13,12 @@
 | v0.3.0f | 🟢 Published; live probe passed | Three-client parity, research-first interface, full Chromium offline; corrected public probe completed |
 | Monitor visual edition v4 | ✅ Published and practically validated | Native SVG drill-down, paired views and live DIMES links; 8/8 maintainer acceptance checks passed |
 | v0.3.1a–c | 🟡 a accepted; b deployed and usable, display refinement pending | Visual Archive Explorer: browse instead of requiring a search term |
-| v0.3.2 | 🟡 Date inventory implemented; full scan pending | Historical Date Explorer: precise date filters, event-centred research and interactive timeline |
+| v0.3.2 | 🟡 Date inventory validated; model benchmark implemented, full scan pending | Historical Date Explorer: precise date filters, event-centred research and interactive timeline |
+| v0.3.3 | ⬜ Planned | Global metadata search: full counts, field and finding-aid distributions, timeline integration |
 | v0.4.0 | ⬜ Planned after date explorer | Resolve historical archive citations |
 | v0.4.1 | ⬜ Planned | Prepare digitization requests |
 | v0.5.0 | ⬜ Planned | Historical source discovery |
+| v0.5.1 | ⬜ Planned | Resumable document text/OCR research and negative-search evidence |
 | v0.6.0 | ⬜ Long term | Research knowledge graph |
 
 ## Researcher's journey
@@ -92,12 +94,12 @@ Keep the dated monitor SVGs script-free and immutable. Live monitor scopes and E
 
 | Increment | Acceptance criteria |
 |---|---|
-| v0.3.2a – Date inventory (implemented; full scan pending) | Read-only full catalogue analysis of original EAD date text and normalized attributes, precision, ranges, multiple dates, invalid/unknown and uncertain values. Report counts and representative examples before defining a migration. |
-| v0.3.2b – Indexed date model | Preserve source text/attributes and multiple non-contiguous dates; represent precision and uncertainty independently of interval bounds. Evaluate a separate indexed `node_dates` table; release a new immutable catalogue if needed, retaining the current release and backward compatibility. |
+| v0.3.2a – Date inventory (full scan validated) | Read-only full catalogue analysis of original EAD date text and normalized attributes, precision, ranges, multiple dates, invalid/unknown and uncertain values. Report counts and representative examples before defining a migration. |
+| v0.3.2b – Indexed date model | Preserve source text/attributes and multiple non-contiguous dates; represent precision and uncertainty independently of interval bounds. Evaluate a separate indexed `archival_date_fields` table (schema 1 already uses `node_dates` as an index name); release a new immutable catalogue if needed, retaining the current release and backward compatibility. |
 | v0.3.2c – Three-client date filtering | Retain `-YearFrom` and `-YearTo`; add PowerShell `[datetime]` `-Date`, `-DateFrom`, `-DateTo`, and typed output when precision permits. Provide equivalent Python CLI and browser filters, including date-only research, overlap/containment, precision and unknown-date handling. Distinguish day-level evidence from broad possible matches; do not fabricate exact dates from year/month bounds. Verify parity across clients. |
 | v0.3.2d – Interactive historical timeline | Start at a user-selected event date or interval, zoom/pan between years, months and days, and open relevant archive branches and descriptions with visible precision and provenance. Local read-only indexed queries; support offline use and optional text filters. Distinguish archival description dates from dates of events mentioned in documents. |
 
-The date inventory is implemented; run the read-only workflow and review its evidence before designing the schema. All later increments remain planned. See [Historical Date Explorer](docs/historical-date-explorer.md). No schema change or full catalogue rebuild is included. v0.3.1c research actions and path rediscovery remain open; date research is the next active development track.
+Date inventory run 50532063762 completed. The experimental v0.3.2b model and expanded FTS benchmark are implemented; full-catalogue measurements are pending before selecting a release schema. Client changes remain planned. See [Historical Date Explorer](docs/historical-date-explorer.md). No published schema change or catalogue release is included; the benchmark modifies only a disposable copy. v0.3.1c research actions and path rediscovery remain open; date research is the next active development track.
 
 ## Ongoing work across every phase
 
@@ -112,3 +114,8 @@ The date inventory is implemented; run the read-only workflow and review its evi
 ## Engineering conventions
 
 PowerShell 7.4+ (native objects/pipelines, no Windows PowerShell 5.1 target), Python and browser share SQLite/FTS5 and the selection format. Code and immutable public catalogue assets live in separate repositories. Never overwrite historical releases or dated reports. Use reviewed Action runtimes, parameterized read-only SQL, explicit public source references and local private files. After module updates disconnect/remove/reimport with `-Force` or start a fresh PowerShell session. Preserve OPFS names and app scope across updates. See [research UX](docs/research-ux.md), [documentation maintenance](docs/README.md) and [development handoff](AGENTS.md).
+
+## Global metadata search and negative-search evidence
+
+- v0.3.3: field-independent query across retained descriptive metadata, including resource nodes, exact total counts, field and finding-aid distributions, and optional date/hierarchy filters. Evaluate a replacement external-content FTS5 index, not a second permanent copy of the old index. Measure database/download growth and native/browser query latency before release; exclude raw JSON keys and unsupported claims of full document coverage. Trigram substring indexing is a separate size/performance decision.
+- v0.5.1: optional local document research store, separate from the immutable catalogue. Prefer permitted existing OCR/text layers; evaluate extraction and OCR feasibility, permissions and responsible request limits before bulk retrieval. No automated document download is authorized by this roadmap. Pin the corpus identity and query semantics at job creation; retain durable per-document/page checkpoints, retryable failures, content hashes, extraction versions and coverage. Pause/resume after restart; newly added or changed documents require an explicit delta job or update. Distinguish no match in available text, partial/unreadable text, inaccessible, failed and pending. Report denominator, exclusions and uncertainties, with reproducible search configuration and page/source references. Zero matches never proves absence in unreadable, unindexed or non-digitized originals; OCR and name variants limit conclusions. Keep private research local.
