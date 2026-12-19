@@ -1,6 +1,6 @@
 # Historical Date Explorer — v0.3.2
 
-Status: full inventory, benchmark and schema-2 candidate validated; v0.3.2c implements historical date search for the unpublished candidate. Native PowerShell and full browser/OPFS validation of the new interfaces pending. The published catalogue remains schema 1.
+Status: full inventory, benchmark and schema-2 candidate validated; v0.3.2c implements historical date search for the unpublished candidate. Native PowerShell, Python and WASM contracts and synthetic PWA online/offline validation passed in run 50538974190. Release activation and full-catalogue browser tests remain separate gates.
 
 ## Date inventory
 
@@ -76,3 +76,7 @@ Semantics shared across clients:
 - The PWA shows a calendar range, a one-day shortcut and match mode; the fieldset is enabled only for the **active** schema-2 catalogue, not a selected but unopened version. A date query displays total distinct matching nodes and number loaded. Details show the original dates, uncertainty and labelled search bounds. The legacy schema-1 UI continues to work. All queries are local and read-only; no personal search terms are added to technical diagnostics.
 
 Validation: rerun [Catalogue Schema 2 Candidate](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/catalogue-schema2-preview.yml) on main. In addition to existing gates, it compares eight new precise-date contracts, count-only results and original field evidence in the native Python/PowerShell/browser worker, tests typed PowerShell bounds, and runs an actual Chromium PWA synthetic online/offline search including a gap, coarse-date overlap, unknown dates, original certainty and a display limit. Return the small `rac-schema2-evidence-...zip` (including `date-browser.json`); the retained large package is not a release. Do not deploy until the candidate is validated and publication is explicitly prepared. The historical timeline, expanded global search, OCR and negative-search evidence remain separate future increments.
+
+## Release activation
+
+Use the exact reviewed candidate of run 50538974190 attempt 1 (database SHA-256 `43885d2ef3f9711bf3b53a7835aa4b67ea4d8cfb043554e35e3dc102b21b21d7`). The data repository creates a draft for `catalogue-2026-12-19-v2`; the owner publishes after verification. Only then activate the pinned manifest and deploy with the existing production workflow. The full Chromium test verifies the public manifest, ZIP and historical date counts online/offline. A synthetic schema-1 to schema-2 switch checks precise-date controls and saved old-version selections. The old manifest is retained in history; existing installations are reopened, never silently replaced. Choose the new version and install explicitly; selections remain version-bound. To retrieve an older catalogue not already installed, use its release ZIP (manual installation if browser CORS blocks direct access). Only the current release is mirrored by Pages. The inventory, benchmark and candidate workflows remain anchored to `config/catalogue-schema1-source.json`, not the moving browser default. No raw-data or monitor changes.

@@ -1,1 +1,71 @@
-[]
+[
+  {
+    "tag": "catalogue-2026-12-18-v1",
+    "source_repository": "newyear2006/rac-research-toolkit",
+    "run_id": 50300671455,
+    "run_attempt": 1,
+    "workflow_path": ".github/workflows/catalogue-statistics.yml",
+    "schema_version": "1",
+    "source_commit": "70e53b6748e7b206585fa25be6c5be265ff9cb5d",
+    "status": "complete_with_documented_repairs",
+    "counts": {
+      "components": 682394,
+      "file_item": 654702,
+      "resources": 1250,
+      "mets": 23106,
+      "mets_exact": 23083,
+      "distinct_linked_components": 22809,
+      "repaired_resources": 2
+    },
+    "node_rows": 683644,
+    "database": {
+      "file": "catalogue.sqlite",
+      "bytes": 1219403776,
+      "sha256": "9cb902b64b99642937a8a045ef7a4ede6ce36f427add8a036c69f1660fdf5954"
+    },
+    "report_manifest_sha256": "3c49f86669b03241563f447aa04b23554b2fb2767804dc5cc7ca92a40a19da3b",
+    "summary_sha256": "fb07c790827c072a5f9a60dd0d5e492325e9e1a7220c6fdf052a9d6388c07fda",
+    "toolkit_commit": "e84eaf672a918469680b6ae69966d86aa4acaaf3",
+    "source_run_url": "https://github.com/newyear2006/rac-research-toolkit/actions/runs/50300671455",
+    "upstream": "https://github.com/RockefellerArchiveCenter/data",
+    "upstream_data_license": "CC0-1.0",
+    "checks": {
+      "meta": {
+        "schema": "1",
+        "source_commit": "70e53b6748e7b206585fa25be6c5be265ff9cb5d",
+        "status": "complete_with_documented_repairs",
+        "parser_sha256": "04a5c9381cce97ed814bb4344c09321d54335e55dddbe6451318aa2b53afbcd2",
+        "catalogue_builder_sha256": "547c6f493d7c4db75134c20f35a5bdcf3b1d970cf7f58217ec1210f633c98dc7"
+      },
+      "counts": {
+        "components": 682394,
+        "file_item": 654702,
+        "resources": 1250,
+        "mets": 23106,
+        "mets_exact": 23083,
+        "distinct_linked_components": 22809,
+        "repaired_resources": 2
+      },
+      "node_rows": 683644,
+      "sqlite_version": "3.46.1",
+      "signature_fts": "ok",
+      "sqlite_integrity": "ok",
+      "foreign_keys": "ok",
+      "fts_external_content_integrity": "ok"
+    },
+    "assets": {
+      "catalogue.sqlite.zip": {
+        "bytes": 212410397,
+        "sha256": "1a129f7a0dcb130221cfb16ce6eed19d1faf67e35ea22e7fafed015d452b13e9"
+      },
+      "catalogue-report.zip": {
+        "bytes": 1389531,
+        "sha256": "1fa3245b488a19aa9f5ceee79cda40be409fbfba79ca4ad5ac6291d8d526495d"
+      },
+      "schema.sql": {
+        "bytes": 1757,
+        "sha256": "596a54455e8aae209044a3e27b364c79c41fcf44b8afcceb72afbcb3d241875f"
+      }
+    }
+  }
+]

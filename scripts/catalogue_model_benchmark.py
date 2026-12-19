@@ -169,7 +169,7 @@ def report(r):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--manifest',type=Path,default=Path('browser-lab/catalogue-manifest.json'))
+    p.add_argument('--manifest',type=Path,default=Path('config/catalogue-schema1-source.json'))
     p.add_argument('--out',type=Path,required=True)
     s=p.add_mutually_exclusive_group(required=True)
     s.add_argument('--download',action='store_true'); s.add_argument('--zip',type=Path); s.add_argument('--db',type=Path)

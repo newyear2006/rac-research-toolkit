@@ -1,69 +1,91 @@
 {
-  "tag": "catalogue-2026-12-18-v1",
-  "source_repository": "newyear2006/rac-research-toolkit",
-  "run_id": 50300671455,
-  "run_attempt": 1,
-  "workflow_path": ".github/workflows/catalogue-statistics.yml",
-  "schema_version": "1",
-  "source_commit": "70e53b6748e7b206585fa25be6c5be265ff9cb5d",
-  "status": "complete_with_documented_repairs",
-  "counts": {
-    "components": 682394,
-    "file_item": 654702,
-    "resources": 1250,
-    "mets": 23106,
-    "mets_exact": 23083,
-    "distinct_linked_components": 22809,
-    "repaired_resources": 2
-  },
-  "node_rows": 683644,
-  "database": {
-    "file": "catalogue.sqlite",
-    "bytes": 1219403776,
-    "sha256": "9cb902b64b99642937a8a045ef7a4ede6ce36f427add8a036c69f1660fdf5954"
-  },
-  "report_manifest_sha256": "3c49f86669b03241563f447aa04b23554b2fb2767804dc5cc7ca92a40a19da3b",
-  "summary_sha256": "fb07c790827c072a5f9a60dd0d5e492325e9e1a7220c6fdf052a9d6388c07fda",
-  "toolkit_commit": "e84eaf672a918469680b6ae69966d86aa4acaaf3",
-  "source_run_url": "https://github.com/newyear2006/rac-research-toolkit/actions/runs/50300671455",
-  "upstream": "https://github.com/RockefellerArchiveCenter/data",
-  "upstream_data_license": "CC0-1.0",
-  "checks": {
-    "meta": {
-      "schema": "1",
-      "source_commit": "70e53b6748e7b206585fa25be6c5be265ff9cb5d",
-      "status": "complete_with_documented_repairs",
-      "parser_sha256": "04a5c9381cce97ed814bb4344c09321d54335e55dddbe6451318aa2b53afbcd2",
-      "catalogue_builder_sha256": "547c6f493d7c4db75134c20f35a5bdcf3b1d970cf7f58217ec1210f633c98dc7"
-    },
-    "counts": {
-      "components": 682394,
-      "file_item": 654702,
-      "resources": 1250,
-      "mets": 23106,
-      "mets_exact": 23083,
-      "distinct_linked_components": 22809,
-      "repaired_resources": 2
-    },
-    "node_rows": 683644,
-    "sqlite_version": "3.46.1",
-    "signature_fts": "ok",
-    "sqlite_integrity": "ok",
-    "foreign_keys": "ok",
-    "fts_external_content_integrity": "ok"
-  },
   "assets": {
     "catalogue.sqlite.zip": {
-      "bytes": 212410397,
-      "sha256": "1a129f7a0dcb130221cfb16ce6eed19d1faf67e35ea22e7fafed015d452b13e9"
-    },
-    "catalogue-report.zip": {
-      "bytes": 1389531,
-      "sha256": "1fa3245b488a19aa9f5ceee79cda40be409fbfba79ca4ad5ac6291d8d526495d"
-    },
-    "schema.sql": {
-      "bytes": 1757,
-      "sha256": "596a54455e8aae209044a3e27b364c79c41fcf44b8afcceb72afbcb3d241875f"
+      "bytes": 207079708,
+      "sha256": "e7a579f4c9e753864f37c06085759fb88414f516e1c97b288ddc10164841a111"
     }
-  }
+  },
+  "checks": {
+    "core_rows_unchanged": true,
+    "foreign_keys": "ok",
+    "fts_external_content_integrity": "ok",
+    "legacy_query_counts_and_top100_scores_unchanged": true,
+    "meta": {
+      "catalogue_builder_sha256": "547c6f493d7c4db75134c20f35a5bdcf3b1d970cf7f58217ec1210f633c98dc7",
+      "derived_from_catalogue_tag": "catalogue-2026-12-18-v1",
+      "derived_from_database_sha256": "9cb902b64b99642937a8a045ef7a4ede6ce36f427add8a036c69f1660fdf5954",
+      "parser_sha256": "04a5c9381cce97ed814bb4344c09321d54335e55dddbe6451318aa2b53afbcd2",
+      "schema": "2",
+      "schema2_dates_sha256": "6fdcdb05cb2406d6c578747f2d6d1f70741498e595e2cfa6dfa288446301d7b9",
+      "schema2_model_sha256": "b01291a9458aaa4ae359c7c21d51d03f9b55fd05a9a2e3b086a1dbda290b3295",
+      "schema2_normalizer_sha256": "c2b8ab85c99c67353eef37ebe085b58706b6ba8348e97f744c86a2e1e8ba2473",
+      "schema2_preparer_sha256": "af5180de01d386b10746ce1804365e2c45c485b70b86bed4d15e64342af98d66",
+      "source_commit": "70e53b6748e7b206585fa25be6c5be265ff9cb5d",
+      "status": "complete_with_documented_repairs"
+    },
+    "sqlite_integrity": "ok"
+  },
+  "counts": {
+    "components": 682394,
+    "distinct_linked_components": 22809,
+    "file_item": 654702,
+    "mets": 23106,
+    "mets_exact": 23083,
+    "repaired_resources": 2,
+    "resources": 1250
+  },
+  "database": {
+    "bytes": 1308585984,
+    "file": "catalogue.sqlite",
+    "sha256": "43885d2ef3f9711bf3b53a7835aa4b67ea4d8cfb043554e35e3dc102b21b21d7"
+  },
+  "derived_from": {
+    "database_sha256": "9cb902b64b99642937a8a045ef7a4ede6ce36f427add8a036c69f1660fdf5954",
+    "tag": "catalogue-2026-12-18-v1"
+  },
+  "node_rows": 683644,
+  "publication_status": "release_candidate_verified",
+  "run_attempt": 1,
+  "run_id": 50538974190,
+  "schema_version": "2",
+  "search_coverage": {
+    "additional_node_fields": [
+      "access_notes",
+      "use_notes",
+      "aspace_uri"
+    ],
+    "digital_fields": [
+      "title"
+    ],
+    "digital_node_association": "exact only; other titles remain separately searchable",
+    "exclusions": [
+      "unindexed original EAD/METS XML values",
+      "document text and OCR"
+    ],
+    "legacy_node_fields": [
+      "title",
+      "hierarchy",
+      "description",
+      "terms",
+      "signature",
+      "date_text"
+    ],
+    "phrase_boundary": "one indexed column of one node or one METS record",
+    "resource_nodes_in_global_probe": true
+  },
+  "source_commit": "70e53b6748e7b206585fa25be6c5be265ff9cb5d",
+  "source_repository": "newyear2006/rac-research-toolkit",
+  "source_run_url": "https://github.com/newyear2006/rac-research-toolkit/actions/runs/50538974190",
+  "status": "complete_with_documented_repairs",
+  "tag": "catalogue-2026-12-19-v2",
+  "toolkit_commit": "2eb555a72ffca9879c52027a54236dcdd561f57f",
+  "upstream": "https://github.com/RockefellerArchiveCenter/data",
+  "upstream_data_license": "CC0-1.0",
+  "validation_evidence_sha256": {
+    "date-browser.json": "2c340016a8b8df9b63621e8ef12e444c15bd108ec4cc17e06a43617cff6680c7",
+    "schema2-evidence.json": "d95a0fd2b21b7f7658aaf1882dd0167eac26703ed12949c58cdc7da61db1e45a",
+    "schema2-evidence.md": "b072ef9f2d452fb40bc961a8a2a3fb3fd5d1d615258049d801d12f8f26fdb69f",
+    "three-client.json": "e9eb3b79e2d0469d80501315280916f1c851a8140bfb0c28bc0a524d7a0b3e25"
+  },
+  "workflow_path": ".github/workflows/catalogue-schema2-preview.yml"
 }

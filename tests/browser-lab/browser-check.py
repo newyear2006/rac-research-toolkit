@@ -7,6 +7,8 @@ from wait_conditions import wait_expression
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"tools/browser-lab"))
 from pwa import generate
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"scripts"))
+from catalogue_schema import add_schema2
 
 def digest(p):
  with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
@@ -30,9 +32,12 @@ def fixture(site,tmp):
  db2=tmp/'second.sqlite';shutil.copyfile(db,db2)
  with sqlite3.connect(db2) as c:
   c.execute("UPDATE meta SET value=? WHERE key='source_commit'",('b'*40,));c.execute("UPDATE nodes SET title='Nelson Rockefeller fixture v2' WHERE id=1");c.execute("INSERT INTO catalogue_fts(catalogue_fts) VALUES('rebuild')")
+  c.execute("UPDATE nodes SET raw_fields=?",(json.dumps({'dates':[]}),))
+  c.execute("UPDATE nodes SET raw_fields=? WHERE id=1",(json.dumps({'dates':[{'value':'22 November 1963','attributes':{'normal':'1963-11-22/1963-11-22'}}]}),))
+  add_schema2(c);c.execute("UPDATE meta SET value='2' WHERE key='schema'")
  tag='catalogue-fixture-v2';z2=site/'catalogues'/tag/'catalogue.sqlite.zip';z2.parent.mkdir(parents=True)
  with zipfile.ZipFile(z2,'w',compression=zipfile.ZIP_DEFLATED) as zz:zz.write(db2,'catalogue.sqlite')
- m2={**m,'tag':tag,'source_commit':'b'*40,'database':{'bytes':db2.stat().st_size,'sha256':digest(db2)},'assets':{'catalogue.sqlite.zip':{'bytes':z2.stat().st_size,'sha256':digest(z2)}}}
+ m2={**m,'tag':tag,'schema_version':'2','source_commit':'b'*40,'database':{'bytes':db2.stat().st_size,'sha256':digest(db2)},'assets':{'catalogue.sqlite.zip':{'bytes':z2.stat().st_size,'sha256':digest(z2)}}}
  (site/'catalogue-history.json').write_text(json.dumps([m2]));(site/'catalogue-mirror.json').write_text(json.dumps({'tag':tag,**m2['assets']['catalogue.sqlite.zip']}));return z,bad
 
 def reveal(page, selector):
@@ -219,6 +224,18 @@ def check_full_explorer(page,ev):
 def wait_shell(page):
  page.wait_for_function("navigator.serviceWorker.controller && document.querySelector('#pwaStatus').textContent==='Offline-Anwendung bereit.'",timeout=120000)
 
+def check_dates(page,ev,full):
+ ev.stage='historical-dates'
+ assert page.locator('#dateFrom').is_enabled()
+ page.locator('#query').fill('');reveal(page,'#includeResources').check();page.locator('#dateFrom').fill('1963-11-22');page.locator('#sameDate').click()
+ for mode,total in [('overlap',31678 if full else 1),('exact',3 if full else 1)]:
+  page.locator('#dateMatch').select_option(mode);page.locator('#search').click()
+  expected=f"{total:,}".replace(',','.')+f" Treffer insgesamt · {min(total,30)} geladen"
+  page.wait_for_function("s=>document.querySelector('#searchStatus').textContent===s && !document.querySelector('#search').disabled",arg=expected,timeout=120000)
+  assert page.locator('#results tr').count()==min(total,30)
+ page.locator('#dateFrom').fill('');page.locator('#dateTo').fill('');page.locator('#dateMatch').select_option('overlap');reveal(page,'#includeResources').uncheck()
+ ev.log('historical-dates-passed',fullCatalogue=full,overlap=31678 if full else 1,exact=3 if full else 1)
+
 def offline_restart(browser_type,profile,site_url,ev,reference,full):
  ev.stage='offline-restart'
  with browser_type.launch_persistent_context(str(profile),headless=True,accept_downloads=True) as ctx:
@@ -230,6 +247,7 @@ def offline_restart(browser_type,profile,site_url,ev,reference,full):
    check_ready(page);assert page.locator('#appVersion').inner_text()=='0.3.2c'
    page.wait_for_function("document.querySelector('#appUpdateStatus').textContent.includes('Offline')")
    check_archive_root(page,ev,full)
+   check_dates(page,ev,full)
    assert ev.reference(page,full)==reference
    page.locator('#selectionLoadLocal').click();page.wait_for_function("document.querySelector('#explorerStatus').textContent.includes('Archividentitäten geprüft und lokal geladen') && !document.querySelector('#explorerControls').disabled",timeout=300000)
    assert page.locator('#selectionLabel').input_value()=='Offline fixture test'
@@ -262,7 +280,8 @@ def check(browser_type,site_url,file,bad,profile,full,ev):
    ev.stage='copy-installation';check_copy(page,'#installation')
    page.locator('#query').fill('Nelson Rockefeller');page.locator('#search').click();page.wait_for_function("document.querySelector('#searchStatus').textContent.includes('Treffer') && !document.querySelector('#search').disabled");assert page.locator('#results tr').count()>0;page.locator('#query').fill('');first=json.loads(page.locator('#installation').text_content());assert first['nativeReadOnly']==1 and first['fts5'] and not first['reused'];reference=ev.reference(page,full)
    if not full:check_explorer(page,ev,profile.parent)
-   else:check_full_explorer(page,ev)
+   else:
+    check_full_explorer(page,ev);check_dates(page,ev,True)
    since=ev.event_count(page);page.locator('#reopen').click();ev.wait(page,'reopen',"document.querySelector('#installation').textContent.includes('reopenMs')",timeout=300000,since=since)
    second=ctx.new_page()
    with ev.watch(second):
@@ -289,16 +308,22 @@ def check(browser_type,site_url,file,bad,profile,full,ev):
      since=ev.event_count(page);page.locator('#version').select_option(tag);ev.wait(page,'select-version',f"document.querySelector('#catalogue').textContent.startsWith('{tag}') && !document.querySelector('#version').disabled",since=since)
     def verify(tag):
      since=ev.event_count(page);reveal(page,'#verify').click();ev.wait(page,'stored-hash',f"JSON.parse(document.querySelector('#events').textContent||'[]').slice({since}).some(x=>x.name==='stored-hash'&&x.tag==='{tag}')",timeout=300000,since=since)
+    if browser_type.name in ('chromium','firefox'):save_offline_selection(page)
     verify('catalogue-fixture-v1');select('catalogue-fixture-v2')
+    assert page.locator('#dateFrom').is_disabled()
     assert page.locator('#activeVersion').inner_text()=='catalogue-fixture-v1';assert ev.reference(page,False)==reference
     # Failure while selecting another version must leave the active version intact.
     since=ev.event_count(page);reveal(page,'#file').set_input_files(str(bad));reveal(page,'#install').click();ev.wait(page,'failed-second-import',f"JSON.parse(document.querySelector('#events').textContent||'[]').slice({since}).some(x=>x.name==='import-error'&&(x.error.includes('mismatch')||x.error.includes('Unexpected file size'))) && !document.querySelector('#install').disabled",allow_error=True,since=since)
     assert page.locator('#activeVersion').inner_text()=='catalogue-fixture-v1';assert ev.reference(page,False)==reference
     since=ev.event_count(page);reveal(page,'#pages').click();ev.wait(page,'same-origin-import',"document.querySelector('#activeVersion').textContent==='catalogue-fixture-v2' && !document.querySelector('#version').disabled",timeout=120000,since=since)
     imported=json.loads(page.locator('#installation').text_content());assert imported['transport']=='pages' and imported['downloadedBytes']>0
-    v2=ev.reference(page,False);assert v2['title'].endswith('v2') and '/'+('b'*40)+'/' in v2['source_url'];verify('catalogue-fixture-v2')
+    check_dates(page,ev,False);v2=ev.reference(page,False);assert v2['title'].endswith('v2') and '/'+('b'*40)+'/' in v2['source_url'];verify('catalogue-fixture-v2')
     before=len([r for r in requests if 'catalogue.sqlite.zip' in r]);select('catalogue-fixture-v1');since=ev.event_count(page);page.locator('#auto').click();ev.wait(page,'cached-version-switch',"document.querySelector('#activeVersion').textContent==='catalogue-fixture-v1' && !document.querySelector('#version').disabled",since=since)
     assert ev.reference(page,False)==reference;assert len([r for r in requests if 'catalogue.sqlite.zip' in r])==before;assert json.loads(page.locator('#installation').text_content())['downloadedBytes']==0
+    assert page.locator('#dateFrom').is_disabled()
+    if browser_type.name in ('chromium','firefox'):
+     page.locator('#selectionLoadLocal').click();page.wait_for_function("document.querySelector('#explorerStatus').textContent.includes('Archividentitäten geprüft und lokal geladen') && !document.querySelector('#explorerControls').disabled",timeout=120000);assert page.locator('#selectionLabel').input_value()=='Offline fixture test'
+     ev.log('schema1-selection-preserved')
     select('catalogue-fixture-v2');since=ev.event_count(page);page.locator('#reopen').click();ev.wait(page,'activate-second',"document.querySelector('#activeVersion').textContent==='catalogue-fixture-v2' && !document.querySelector('#version').disabled",since=since)
     multi={'status':'passed','mirrorImport':imported,'firstReference':reference,'secondReference':v2,'cachedSwitchDownloadRequests':0}
    if full and browser_type.name in ('chromium','firefox'):
@@ -325,6 +350,7 @@ def main():
    tmp=Path(t);site=tmp/'site';shutil.copytree(a.site,site)
    if a.full:
     m=json.loads((site/'catalogue-manifest.json').read_text());file=tmp/'catalogue.sqlite.zip';url=f"https://github.com/newyear2006/rac-research-data/releases/download/{m['tag']}/catalogue.sqlite.zip";t0=time.monotonic()
+    with urllib.request.urlopen(url.rsplit('/',1)[0]+'/catalogue-manifest.json',timeout=120) as r:assert json.load(r)==m,'Published manifest does not match reviewed pin'
     with urllib.request.urlopen(url,timeout=120) as r,file.open('wb') as f:shutil.copyfileobj(r,f,1024*1024)
     assert file.stat().st_size==m['assets']['catalogue.sqlite.zip']['bytes'] and digest(file)==m['assets']['catalogue.sqlite.zip']['sha256'];bad=None
    else:file,bad=fixture(site,tmp)

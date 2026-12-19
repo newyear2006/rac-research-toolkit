@@ -104,7 +104,7 @@ def prepare(source, manifest, candidate, evidence):
         target.write_text(json.dumps(data,ensure_ascii=False,indent=2,sort_keys=True)+'\n',encoding='utf-8')
     lines=['# RAC catalogue schema 2 candidate','', 'Unpublished derivative of a verified immutable schema-1 release; no RAC requests.','',f"Source: `{manifest['tag']}` / `{manifest['database']['sha256']}`",f"Candidate SHA-256: `{database['sha256']}`",'', '| Metric | Source | Candidate | Delta |','|---|---:|---:|---:|',f"| SQLite bytes | {manifest['database']['bytes']:,} | {database['bytes']:,} | {database['bytes']-manifest['database']['bytes']:+,} |", f"| ZIP bytes (compression may differ) | {manifest['assets']['catalogue.sqlite.zip']['bytes']:,} | {asset['bytes']:,} | {asset['bytes']-manifest['assets']['catalogue.sqlite.zip']['bytes']:+,} |",'', f'Additive model build + FTS integrity: {duration} s (excludes VACUUM and packaging).', '', 'All four core-table row digests unchanged; legacy query counts and top-100 scores unchanged on all seven probes. All three FTS indexes, SQLite, foreign keys and candidate ZIP verified.', '', f"Date fields: {dates['fields']:,}; single-day nodes: {dates['single_day_nodes']:,}; unresolved fields: {dates['unresolved_fields']:,}.", f'METS titles without exact node link: {unlinked:,} (indexed independently, not assigned to a node).', '', '| Literal global probe | Distinct nodes | Median ms |','|---|---:|---:|']
     lines += [f"| {q['query']} ({'phrase' if q['phrase'] else 'AND'}) | {q['count']:,} | {q['median_ms']} |" for q in queries]
-    lines += ['', 'Global probe includes resource nodes, uses token AND across indexes and deduplicates node IDs. Phrases cannot cross METS title boundaries. No arbitrary FTS expression support in this probe; no OCR or exhaustive original XML coverage. Full client date/global UI not implemented. See JSON for coverage and query results.', '']
+    lines += ['', 'Global probe includes resource nodes, uses token AND across indexes and deduplicates node IDs. Phrases cannot cross METS title boundaries. No arbitrary FTS expression support in this probe; no OCR or exhaustive original XML coverage. Date interfaces are validated separately in the client evidence; the public expanded global search UI is not implemented. See JSON for coverage and query results.', '']
     (evidence/'schema2-evidence.md').write_text('\n'.join(lines),encoding='utf-8')
     print('\n'.join(lines))
     return result
@@ -112,7 +112,7 @@ def prepare(source, manifest, candidate, evidence):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--manifest',type=Path,default=Path('browser-lab/catalogue-manifest.json'));p.add_argument('--candidate',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
+    p.add_argument('--manifest',type=Path,default=Path('config/catalogue-schema1-source.json'));p.add_argument('--candidate',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
     source=p.add_mutually_exclusive_group(required=True);source.add_argument('--download',action='store_true');source.add_argument('--zip',type=Path);source.add_argument('--db',type=Path)
     a=p.parse_args(); m=json.loads(a.manifest.read_text(encoding='utf-8'))
     if str(m['schema_version'])!='1' or not inventory.TAG.fullmatch(m['tag']) or m['database']['file']!='catalogue.sqlite': raise ValueError('Unsupported source manifest')
