@@ -7,6 +7,9 @@ on:
       - 'browser-lab/**'
       - 'tools/browser-lab/**'
       - 'tests/browser-lab/**'
+      - 'tests/three-client/**'
+      - 'scripts/research_selection.py'
+      - 'scripts/search_catalogue.py'
       - '.github/workflows/browser-*.yml'
       - '.github/actions/browser-*/**'
       - 'tools/ci/check_action_runtime.py'
@@ -15,6 +18,9 @@ on:
       - 'browser-lab/**'
       - 'tools/browser-lab/**'
       - 'tests/browser-lab/**'
+      - 'tests/three-client/**'
+      - 'scripts/research_selection.py'
+      - 'scripts/search_catalogue.py'
       - '.github/workflows/browser-*.yml'
       - '.github/actions/browser-*/**'
       - 'tools/ci/check_action_runtime.py'
@@ -55,10 +61,13 @@ jobs:
           python tests/browser-lab/test_wait_conditions.py
           python tests/browser-lab/test_check_live_build.py
           python tests/browser-lab/test_pwa.py
+          python tests/three-client/test_selection.py
       - name: Build exact vendor versions
         run: python tools/browser-lab/build.py --out site
       - name: Test SQL helpers against exact built SQLite WASM
         run: node --test tests/browser-lab/test-wasm-sql.mjs tests/browser-lab/test-stored-hash.mjs tests/browser-lab/test-explorer-data.mjs
+      - name: Compare Python and WASM on identical fixture bytes
+        run: python tests/three-client/test_wasm_parity.py
       - uses: actions/upload-artifact@v6
         with:
           name: rac-browser-lab-site

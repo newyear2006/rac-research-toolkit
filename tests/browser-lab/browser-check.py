@@ -35,6 +35,20 @@ def fixture(site,tmp):
  m2={**m,'tag':tag,'source_commit':'b'*40,'database':{'bytes':db2.stat().st_size,'sha256':digest(db2)},'assets':{'catalogue.sqlite.zip':{'bytes':z2.stat().st_size,'sha256':digest(z2)}}}
  (site/'catalogue-history.json').write_text(json.dumps([m2]));(site/'catalogue-mirror.json').write_text(json.dumps({'tag':tag,**m2['assets']['catalogue.sqlite.zip']}));return z,bad
 
+def reveal(page, selector):
+ # Open folded controls only for explicit technical actions in the test.
+ target=page.locator(selector)
+ target.evaluate("e=>{for(let p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}")
+ return target
+
+def assert_research_first(page):
+ assert page.locator('#query').is_visible() and page.locator('#query').input_value()==''
+ assert page.locator('#from').input_value()=='' and page.locator('#to').input_value()==''
+ assert page.evaluate("document.querySelector('#research').compareDocumentPosition(document.querySelector('#catalogue-manager')) & Node.DOCUMENT_POSITION_FOLLOWING")
+ for id in ('environment','localVersions','corsResult','events','installation'):
+  assert not page.locator('#'+id).is_visible(),id
+ assert not page.locator('#advancedFilters').evaluate('e=>e.open')
+
 class Evidence:
  """Record failing stage before the browser context closes. Only public/synthetic tests."""
  def __init__(self,out):
@@ -75,8 +89,8 @@ class Evidence:
  def event_count(self,page):
   return page.evaluate("()=>JSON.parse(document.querySelector('#events').textContent||'[]').length")
  def reference(self,page,full):
-  since=self.event_count(page);page.locator('#signature').click();self.wait(page,'reference-signature',"JSON.parse(document.querySelector('#events').textContent||'[]').slice("+str(since)+").some(x=>x.name==='reference-search')",since=since)
-  event=[x for x in json.loads(page.locator('#events').inner_text()) if x['name']=='reference-search'][-1]
+  since=self.event_count(page);reveal(page,'#signature').click();self.wait(page,'reference-signature',"JSON.parse(document.querySelector('#events').textContent||'[]').slice("+str(since)+").some(x=>x.name==='reference-search')",since=since)
+  event=[x for x in json.loads(page.locator('#events').text_content()) if x['name']=='reference-search'][-1]
   assert event['returned']==1, f"Expected one reference result, got {event['returned']}"
   row=event['results'][0];assert row['aid']=='FA057.xml' and row['aspace_uri']=='/repositories/2/archival_objects/66306',row
   if full:assert 'Minutes' in row['title'],row
@@ -88,7 +102,7 @@ class Evidence:
 def check_explorer(page,ev,tmp):
  # Reference result is one known leaf, already shown by the normal smoke test.
  ev.stage='explorer-detail';page.locator('#results button').first.click();page.wait_for_function("document.querySelector('#explorerStatus').textContent==='Details geladen.' && !document.querySelector('#explorerControls').disabled")
- assert 'Fixture series' in page.locator('#detail').inner_text() and 'fixture-digital' in page.locator('#detail').inner_text()
+ assert 'Fixture series' in page.locator('#detail').text_content() and 'fixture-digital' in page.locator('#detail').text_content()
  page.get_by_role('button',name='Benachbarte Archivalien',exact=True).click();page.wait_for_function("document.querySelector('#gridCount').textContent.startsWith('2 von 2') && !document.querySelector('#explorerControls').disabled")
  page.locator('#gridFilter').fill('neighbour');assert page.locator('#results tr').count()==1
  page.locator('#selectVisible').click();page.locator('#gridFilter').fill('');assert page.locator('#results tr').count()==2
@@ -107,7 +121,7 @@ def check_explorer(page,ev,tmp):
 
 def check_full_explorer(page,ev):
  ev.stage='full-explorer-detail';page.locator('#results button').first.click();page.wait_for_function("document.querySelector('#explorerStatus').textContent==='Details geladen.' && !document.querySelector('#explorerControls').disabled")
- assert 'Minutes and Reports' in page.locator('#detail').inner_text() and '88e6a63b-c9b9-4165-94d3-d89c7e95bb40' in page.locator('#detail').inner_text()
+ assert 'Minutes and Reports' in page.locator('#detail').text_content() and '88e6a63b-c9b9-4165-94d3-d89c7e95bb40' in page.locator('#detail').text_content()
  page.get_by_role('button',name='Benachbarte Archivalien',exact=True).click();page.wait_for_function("document.querySelector('#gridCount').textContent.startsWith('13 von 13') && !document.querySelector('#explorerControls').disabled")
  ev.log('full-explorer-passed',expectedParent='Minutes and Reports',directChildren=13)
 
@@ -129,7 +143,7 @@ def offline_restart(browser_type,profile,site_url,ev,reference,full):
    keys=page.evaluate("async()=>{const p='rac-shell-v1:'+new URL('./',location.href).href+':';const a=(await caches.keys()).filter(k=>k.startsWith(p));return (await Promise.all(a.map(async k=>(await (await caches.open(k)).keys()).map(r=>r.url)))).flat()}")
    assert keys and not any('catalogues/' in k or k.endswith('.zip') or k.endswith('.sqlite') for k in keys)
    assert not any('catalogue.sqlite.zip' in r or '/releases/assets/' in r for r in requests)
-   assert json.loads(page.locator('#installation').inner_text())['downloadedBytes']==0
+   assert json.loads(page.locator('#installation').text_content())['downloadedBytes']==0
    return {'status':'passed','offline':True,'cachedShellAssets':len(keys),'catalogueDownloadRequests':0,'reference':reference,'localSelectionRestored':True}
 
 def save_offline_selection(page):
@@ -142,11 +156,11 @@ def check(browser_type,site_url,file,bad,profile,full,ev):
  with browser_type.launch_persistent_context(str(profile),headless=True,accept_downloads=True) as ctx:
   page=ctx.pages[0] if ctx.pages else ctx.new_page()
   with ev.watch(page):
-   ev.stage='navigate-first';page.goto(site_url);ev.log('page-capabilities',**page.evaluate('()=>({secureContext:isSecureContext,storage:typeof navigator.storage,getDirectory:typeof navigator.storage?.getDirectory,locks:typeof navigator.locks,userAgent:navigator.userAgent})'));ev.wait(page,'initialize',"document.querySelector('#status').textContent.includes('bereit')",since=0)
+   ev.stage='navigate-first';page.goto(site_url);assert_research_first(page);ev.log('page-capabilities',**page.evaluate('()=>({secureContext:isSecureContext,storage:typeof navigator.storage,getDirectory:typeof navigator.storage?.getDirectory,locks:typeof navigator.locks,userAgent:navigator.userAgent})'));ev.wait(page,'initialize',"document.querySelector('#status').textContent.includes('bereit')",since=0)
    if bad:
-    since=ev.event_count(page);page.locator('#file').set_input_files(str(bad));page.locator('#install').click();ev.wait(page,'reject-mutated-zip',f"JSON.parse(document.querySelector('#events').textContent||'[]').slice({since}).some(x=>x.name==='import-error'&&x.error.includes('mismatch')) && !document.querySelector('#install').disabled",timeout=30000,allow_error=True,since=since)
-   since=ev.event_count(page);page.locator('#file').set_input_files(str(file));page.locator('#install').click();ev.wait(page,'import-catalogue',"document.querySelector('#status').textContent==='Katalog geöffnet'",timeout=600000,since=since)
-   first=json.loads(page.locator('#installation').inner_text());assert first['nativeReadOnly']==1 and first['fts5'] and not first['reused'];reference=ev.reference(page,full)
+    since=ev.event_count(page);reveal(page,'#file').set_input_files(str(bad));reveal(page,'#install').click();ev.wait(page,'reject-mutated-zip',f"JSON.parse(document.querySelector('#events').textContent||'[]').slice({since}).some(x=>x.name==='import-error'&&x.error.includes('mismatch')) && !document.querySelector('#install').disabled",timeout=30000,allow_error=True,since=since)
+   since=ev.event_count(page);reveal(page,'#file').set_input_files(str(file));reveal(page,'#install').click();ev.wait(page,'import-catalogue',"document.querySelector('#status').textContent==='Katalog geöffnet'",timeout=600000,since=since)
+   page.locator('#query').fill('Nelson Rockefeller');page.locator('#search').click();page.wait_for_function("document.querySelector('#searchStatus').textContent.includes('Treffer') && !document.querySelector('#search').disabled");assert page.locator('#results tr').count()>0;page.locator('#query').fill('');first=json.loads(page.locator('#installation').text_content());assert first['nativeReadOnly']==1 and first['fts5'] and not first['reused'];reference=ev.reference(page,full)
    if not full:check_explorer(page,ev,profile.parent)
    else:check_full_explorer(page,ev)
    since=ev.event_count(page);page.locator('#reopen').click();ev.wait(page,'reopen',"document.querySelector('#installation').textContent.includes('reopenMs')",timeout=300000,since=since)
@@ -164,39 +178,39 @@ def check(browser_type,site_url,file,bad,profile,full,ev):
  with browser_type.launch_persistent_context(str(profile),headless=True,accept_downloads=True) as ctx:
   page=ctx.pages[0] if ctx.pages else ctx.new_page();requests=[];page.on('request',lambda r:requests.append(r.url))
   with ev.watch(page):
-   ev.stage='navigate-restart';page.goto(site_url);ev.wait(page,'auto-reopen-after-restart',"document.querySelector('#status').textContent==='Katalog geöffnet'",timeout=300000,since=0);second=json.loads(page.locator('#installation').inner_text());assert second['downloadedBytes']==0 and second['record']['sha256']==first['sha256'];assert not any('catalogue.sqlite.zip' in r for r in requests)
+   ev.stage='navigate-restart';page.goto(site_url);ev.wait(page,'auto-reopen-after-restart',"document.querySelector('#status').textContent==='Katalog geöffnet'",timeout=300000,since=0);second=json.loads(page.locator('#installation').text_content());assert second['downloadedBytes']==0 and second['record']['sha256']==first['sha256'];assert not any('catalogue.sqlite.zip' in r for r in requests)
    assert ev.reference(page,full)==reference
    multi=None
    if full:
-    since=ev.event_count(page);page.locator('#verify').click();ev.wait(page,'full-stored-hash',f"JSON.parse(document.querySelector('#events').textContent||'[]').slice({since}).some(x=>x.name==='stored-hash')",timeout=600000,since=since)
+    since=ev.event_count(page);reveal(page,'#verify').click();ev.wait(page,'full-stored-hash',f"JSON.parse(document.querySelector('#events').textContent||'[]').slice({since}).some(x=>x.name==='stored-hash')",timeout=600000,since=since)
    if not full:
     def select(tag):
      since=ev.event_count(page);page.locator('#version').select_option(tag);ev.wait(page,'select-version',f"document.querySelector('#catalogue').textContent.startsWith('{tag}') && !document.querySelector('#version').disabled",since=since)
     def verify(tag):
-     since=ev.event_count(page);page.locator('#verify').click();ev.wait(page,'stored-hash',f"JSON.parse(document.querySelector('#events').textContent||'[]').slice({since}).some(x=>x.name==='stored-hash'&&x.tag==='{tag}')",timeout=300000,since=since)
+     since=ev.event_count(page);reveal(page,'#verify').click();ev.wait(page,'stored-hash',f"JSON.parse(document.querySelector('#events').textContent||'[]').slice({since}).some(x=>x.name==='stored-hash'&&x.tag==='{tag}')",timeout=300000,since=since)
     verify('catalogue-fixture-v1');select('catalogue-fixture-v2')
     assert page.locator('#activeVersion').inner_text()=='catalogue-fixture-v1';assert ev.reference(page,False)==reference
     # Failure while selecting another version must leave the active version intact.
-    since=ev.event_count(page);page.locator('#file').set_input_files(str(bad));page.locator('#install').click();ev.wait(page,'failed-second-import',f"JSON.parse(document.querySelector('#events').textContent||'[]').slice({since}).some(x=>x.name==='import-error'&&(x.error.includes('mismatch')||x.error.includes('Unexpected file size'))) && !document.querySelector('#install').disabled",allow_error=True,since=since)
+    since=ev.event_count(page);reveal(page,'#file').set_input_files(str(bad));reveal(page,'#install').click();ev.wait(page,'failed-second-import',f"JSON.parse(document.querySelector('#events').textContent||'[]').slice({since}).some(x=>x.name==='import-error'&&(x.error.includes('mismatch')||x.error.includes('Unexpected file size'))) && !document.querySelector('#install').disabled",allow_error=True,since=since)
     assert page.locator('#activeVersion').inner_text()=='catalogue-fixture-v1';assert ev.reference(page,False)==reference
-    since=ev.event_count(page);page.locator('#pages').click();ev.wait(page,'same-origin-import',"document.querySelector('#activeVersion').textContent==='catalogue-fixture-v2' && !document.querySelector('#version').disabled",timeout=120000,since=since)
-    imported=json.loads(page.locator('#installation').inner_text());assert imported['transport']=='pages' and imported['downloadedBytes']>0
+    since=ev.event_count(page);reveal(page,'#pages').click();ev.wait(page,'same-origin-import',"document.querySelector('#activeVersion').textContent==='catalogue-fixture-v2' && !document.querySelector('#version').disabled",timeout=120000,since=since)
+    imported=json.loads(page.locator('#installation').text_content());assert imported['transport']=='pages' and imported['downloadedBytes']>0
     v2=ev.reference(page,False);assert v2['title'].endswith('v2') and '/'+('b'*40)+'/' in v2['source_url'];verify('catalogue-fixture-v2')
     before=len([r for r in requests if 'catalogue.sqlite.zip' in r]);select('catalogue-fixture-v1');since=ev.event_count(page);page.locator('#auto').click();ev.wait(page,'cached-version-switch',"document.querySelector('#activeVersion').textContent==='catalogue-fixture-v1' && !document.querySelector('#version').disabled",since=since)
-    assert ev.reference(page,False)==reference;assert len([r for r in requests if 'catalogue.sqlite.zip' in r])==before;assert json.loads(page.locator('#installation').inner_text())['downloadedBytes']==0
+    assert ev.reference(page,False)==reference;assert len([r for r in requests if 'catalogue.sqlite.zip' in r])==before;assert json.loads(page.locator('#installation').text_content())['downloadedBytes']==0
     select('catalogue-fixture-v2');since=ev.event_count(page);page.locator('#reopen').click();ev.wait(page,'activate-second',"document.querySelector('#activeVersion').textContent==='catalogue-fixture-v2' && !document.querySelector('#version').disabled",since=since)
     multi={'status':'passed','mirrorImport':imported,'firstReference':reference,'secondReference':v2,'cachedSwitchDownloadRequests':0}
    if full and browser_type.name in ('chromium','firefox'):
     ev.reference(page,True);save_offline_selection(page)
    ev.stage='export-report'
-   with page.expect_download() as dl:page.locator('#report').click()
+   with page.expect_download() as dl:reveal(page,'#report').click()
    evidence=json.loads(Path(dl.value.path()).read_text());ev.snapshot(page)
  if not full:
   with browser_type.launch_persistent_context(str(profile),headless=True,accept_downloads=True) as ctx:
    page=ctx.pages[0] if ctx.pages else ctx.new_page();req=[];page.on('request',lambda r:req.append(r.url))
    with ev.watch(page):
     page.goto(site_url);ev.wait(page,'restart-active-second',"document.querySelector('#status').textContent==='Katalog geöffnet' && document.querySelector('#activeVersion').textContent==='catalogue-fixture-v2'",timeout=120000,since=0)
-    assert ev.reference(page,False)==multi['secondReference'];assert not any('catalogue.sqlite.zip' in r for r in req);assert sum(v['installed'] for v in json.loads(page.locator('#localVersions').inner_text()))==2
+    assert ev.reference(page,False)==multi['secondReference'];assert not any('catalogue.sqlite.zip' in r for r in req);assert sum(v['installed'] for v in json.loads(page.locator('#localVersions').text_content()))==2
     multi['restartActiveVersion']='catalogue-fixture-v2';multi['restartDownloadRequests']=0
     if browser_type.name in ('chromium','firefox'):save_offline_selection(page)
  offline=offline_restart(browser_type,profile,site_url,ev,reference if full else multi['secondReference'],full) if browser_type.name in ('chromium','firefox') else {'status':'not-tested','reason':'Diagnostic WebKit; offline emulation not required'}

@@ -1,0 +1,49 @@
+name: '02 🔨 CI – Three-Client Integration Tests'
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Validate runtime baseline
+        run: python tools/ci/check_action_runtime.py
+      - name: Build exact browser dependencies
+        run: python tools/browser-lab/build.py --out site
+      - name: Install pinned Chromium
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+      - name: Install native provider and one pinned catalogue
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          Import-Module ./RacResearchToolkit/RacResearchToolkit.psd1 -Force
+          $root=Join-Path $env:RUNNER_TEMP 'rac-three-client'
+          $provider=Join-Path $root 'provider'
+          $manifest=Get-Content browser-lab/catalogue-manifest.json -Raw -Encoding utf8 | ConvertFrom-Json
+          $null=Install-RacCatalogueProvider -Destination $provider
+          $db=Update-RacCatalogue -Version $manifest.tag -Root $root -ProviderPath $provider
+          if ($db.Sha256 -cne $manifest.database.sha256) { throw 'Pinned catalogue hash mismatch' }
+          "RAC_TEST_DB=$($db.Path)" >> $env:GITHUB_ENV
+          "RAC_TEST_PROVIDER=$provider" >> $env:GITHUB_ENV
+      - name: Compare three clients and exchange public test selections
+        run: python tests/three-client/compare.py --db "$RAC_TEST_DB" --provider "$RAC_TEST_PROVIDER" --site site --out evidence
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: rac-three-client-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 30

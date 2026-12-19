@@ -11,6 +11,7 @@ Numeric prefixes provide a visual grouping in the GitHub Actions sidebar. Workfl
 | 02 | [🔨 CI – Browser Integration Tests](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/browser-technology-lab.yml) | Automatic on relevant changes, or manual; build, unit tests, small fixtures and diagnostic WebKit. |
 | 02 | [🔨 CI – Full Catalogue Tests](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/browser-full-catalogue.yml) | Manual; full catalogue and fixture tests; no deployment. |
 | 02 | [🔨 CI – Public Installation Test](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/browser-public-installation.yml) | Manual, main only; tests current published build, one full automatic download. |
+| 02 | [🔨 CI – Three-Client Integration Tests](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/three-client-integration.yml) | Manual, no parameters; compares the pinned catalogue across native PowerShell, Python and browser/OPFS; verifies research-list exchange. |
 | 03 | [📦 Data – Analyse Bulk EAD and METS](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/bulk-metadata.yml) | Manual; bulk source metadata analysis, no live RAC API calls. |
 | 03 | [📦 Data – Build Catalogue and Statistics](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/catalogue-statistics.yml) | Manual; build index and report; no release publication. |
 | 03 | [📦 Data – Generate SVG Reports](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/visual-reporting.yml) | Manual; offline reporting; optional publish input. |
@@ -46,3 +47,7 @@ All four entry points have zero manual input fields. Build and unit tests share 
 Production publication always tests the exact commit and mirrors the pinned catalogue; it is manual and main-only, using the existing `github-pages` environment. Production and the standalone public installation check share a concurrency group (GitHub may replace a queued run with a newer pending one). A successful live range probe is not a full download test. The public installation workflow validates the deployed manifest against the checked-out pinned catalogue, records both test and deployment commits, and rejects a deployment change at restart. Run it after deployment when desired; no user-selected SHA needed. If the deployed catalogue differs from main, deploy the intended catalogue before testing. The preflight uses only small JSON files.
 
 A successful production run is not an immutable release; the current data and provider release tags remain unchanged. The production URL, OPFS names and app code are unchanged by this refactor. No new development website, backup automation or dependency updater is implemented here.
+
+## Three-client integration and UX
+
+Ordinary CI also checks Python/WASM parity on identical synthetic database bytes. Run **Three-Client Integration Tests** after relevant search, hierarchy, selection-format or provider changes; it uses one full catalogue download and never publishes. See [Three-client integration and research-first UX](docs/three-client-integration.md).

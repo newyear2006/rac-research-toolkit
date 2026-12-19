@@ -1,0 +1,13 @@
+[
+  {"name":"signature","aid":"FA057","box":"13","folder":"197","limit":30},
+  {"name":"literal","query":"Nelson Rockefeller","limit":30},
+  {"name":"phrase-dates","query":"Nelson Rockefeller","phrase":true,"year_from":1947,"year_to":1948,"limit":30},
+  {"name":"unicode","query":"México","limit":20},
+  {"name":"file-level","aid":"FA057","level":"file","limit":20},
+  {"name":"unlinked","aid":"FA057","mets":"unlinked","limit":20},
+  {"name":"linked","aid":"FA057","mets":"linked","limit":20},
+  {"name":"unknown-dates","aid":"FA057","year_from":1909,"year_to":1914,"include_unknown_dates":true,"limit":20},
+  {"name":"resources","aid":"FA057","include_resources":true,"limit":20},
+  {"name":"aspace","aspace_uri":"/repositories/2/archival_objects/66306","limit":10},
+  {"name":"no-match","query":"zzzzracnonexistentxyz","limit":10}
+]
