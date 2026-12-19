@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="519.3" viewBox="0 0 1200 577" role="img" font-family="Arial, Helvetica, sans-serif">
+<title>Catalogue history</title>
+<desc>Document format assignments · last 12 observations at most. Observation order, not elapsed time. Axis truncated. Asterisk = transcribed baseline, if shown. Assignments are not unique objects.</desc>
+<rect x="2" y="2" width="1196" height="573" rx="12" fill="#ffffff" stroke="#aab7c4" stroke-width="3"/>
+<rect x="0" y="0" width="1200.000" height="8" rx="3" fill="#207c68"/>
+<text x="48" y="58" font-size="34" fill="#24354a" text-anchor="start" font-weight="700">Catalogue history</text>
+<text x="48" y="94" font-size="19" fill="#24354a" text-anchor="start" font-weight="400">Document format assignments · last 12 observations at most</text>
+<line x1="100" x2="1100" y1="390" y2="390" stroke="#d5dce3"/>
+<text x="90" y="395" font-size="13" fill="#24354a" text-anchor="end" font-weight="400">675,044</text>
+<line x1="100" x2="1100" y1="330" y2="330" stroke="#d5dce3"/>
+<text x="90" y="335" font-size="13" fill="#24354a" text-anchor="end" font-weight="400">675,597</text>
+<line x1="100" x2="1100" y1="270" y2="270" stroke="#d5dce3"/>
+<text x="90" y="275" font-size="13" fill="#24354a" text-anchor="end" font-weight="400">676,150</text>
+<line x1="100" x2="1100" y1="210" y2="210" stroke="#d5dce3"/>
+<text x="90" y="215" font-size="13" fill="#24354a" text-anchor="end" font-weight="400">676,703</text>
+<line x1="100" x2="1100" y1="150" y2="150" stroke="#d5dce3"/>
+<text x="90" y="155" font-size="13" fill="#24354a" text-anchor="end" font-weight="400">677,256</text>
+<polyline fill="none" stroke="#207c68" stroke-width="4" points="100.00,349.96 600.00,190.04 1100.00,190.04"/>
+<circle cx="100.0" cy="349.9638336347197" r="5" fill="#207c68"/>
+<text x="100.0" y="336.9638336347197" font-size="14" fill="#24354a" text-anchor="middle" font-weight="700">675,413</text>
+<text x="100.0" y="420" font-size="13" fill="#24354a" text-anchor="middle" font-weight="400">2026-12-17*</text>
+<circle cx="600.0" cy="190.03616636528028" r="5" fill="#207c68"/>
+<text x="600.0" y="177.03616636528028" font-size="14" fill="#24354a" text-anchor="middle" font-weight="700">676,887</text>
+<text x="600.0" y="438" font-size="13" fill="#24354a" text-anchor="middle" font-weight="400">2026-12-18</text>
+<circle cx="1100.0" cy="190.03616636528028" r="5" fill="#207c68"/>
+<text x="1100.0" y="177.03616636528028" font-size="14" fill="#24354a" text-anchor="middle" font-weight="700">676,887</text>
+<text x="1100.0" y="420" font-size="13" fill="#24354a" text-anchor="middle" font-weight="400">2026-12-18</text>
+<line x1="48" x2="1152" y1="477" y2="477" stroke="#d5dce3"/>
+<text x="48" y="501" font-size="15" fill="#46566a" text-anchor="start" font-weight="400">Observation order, not elapsed time. Axis truncated. Asterisk = transcribed baseline, if shown. Assignments are not</text>
+<text x="48" y="520" font-size="15" fill="#46566a" text-anchor="start" font-weight="400">unique objects.</text>
+<text x="48" y="560" font-size="15" fill="#46566a" text-anchor="start" font-weight="400">Source: Rockefeller Archive Center / DIMES API · 2026-12-18_073458030_UTC</text>
+<text x="1152" y="560" font-size="15" fill="#46566a" text-anchor="end" font-weight="400">RAC Research Toolkit · SVG v2</text>
+</svg>

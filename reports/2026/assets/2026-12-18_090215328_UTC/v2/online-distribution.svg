@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="519.3" viewBox="0 0 1200 577" role="img" font-family="Arial, Helvetica, sans-serif">
+<title>Composition of the online archive</title>
+<desc>Unique records · numerically reconciled inventory. Online status is not a digitization date. Includes online collections. Categories are disjoint in this observation.</desc>
+<rect x="2" y="2" width="1196" height="573" rx="12" fill="#ffffff" stroke="#aab7c4" stroke-width="3"/>
+<rect x="0" y="0" width="1200.000" height="8" rx="3" fill="#207c68"/>
+<text x="48" y="58" font-size="34" fill="#24354a" text-anchor="start" font-weight="700">Composition of the online archive</text>
+<text x="48" y="94" font-size="19" fill="#24354a" text-anchor="start" font-weight="400">Unique records · numerically reconciled inventory</text>
+<circle cx="300" cy="285" r="142" fill="none" stroke="#207c68" stroke-width="62" stroke-dasharray="595.380571 892.212314" stroke-dashoffset="0.000000" transform="rotate(-90 300 285)"/>
+<rect x="540" y="153" width="24.000" height="24" rx="3" fill="#207c68"/>
+<text x="580" y="171" font-size="22" fill="#24354a" text-anchor="start" font-weight="700">RG 10 — Fellowships</text>
+<text x="580" y="198" font-size="20" fill="#24354a" text-anchor="start" font-weight="400">15,950 records · 66.73%</text>
+<circle cx="300" cy="285" r="142" fill="none" stroke="#356aa0" stroke-width="62" stroke-dasharray="73.909312 892.212314" stroke-dashoffset="-595.380571" transform="rotate(-90 300 285)"/>
+<rect x="540" y="222" width="24.000" height="24" rx="3" fill="#356aa0"/>
+<text x="580" y="240" font-size="22" fill="#24354a" text-anchor="start" font-weight="700">RG 12 — Officers’ Diaries</text>
+<text x="580" y="267" font-size="20" fill="#24354a" text-anchor="start" font-weight="400">1,980 records · 8.28%</text>
+<circle cx="300" cy="285" r="142" fill="none" stroke="#aa6718" stroke-width="62" stroke-dasharray="57.820972 892.212314" stroke-dashoffset="-669.289883" transform="rotate(-90 300 285)"/>
+<rect x="540" y="291" width="24.000" height="24" rx="3" fill="#aa6718"/>
+<text x="580" y="309" font-size="22" fill="#24354a" text-anchor="start" font-weight="700">Other Rockefeller Foundation records</text>
+<text x="580" y="336" font-size="20" fill="#24354a" text-anchor="start" font-weight="400">1,549 records · 6.48%</text>
+<circle cx="300" cy="285" r="142" fill="none" stroke="#8796a7" stroke-width="62" stroke-dasharray="165.101459 892.212314" stroke-dashoffset="-727.110855" transform="rotate(-90 300 285)"/>
+<rect x="540" y="360" width="24.000" height="24" rx="3" fill="#8796a7"/>
+<text x="580" y="378" font-size="22" fill="#24354a" text-anchor="start" font-weight="700">Other collection scopes</text>
+<text x="580" y="405" font-size="20" fill="#24354a" text-anchor="start" font-weight="400">4,423 records · 18.50%</text>
+<text x="300" y="280" font-size="48" fill="#24354a" text-anchor="middle" font-weight="700">23,902</text>
+<text x="300" y="315" font-size="22" fill="#24354a" text-anchor="middle" font-weight="400">online records</text>
+<line x1="48" x2="1152" y1="477" y2="477" stroke="#d5dce3"/>
+<text x="48" y="501" font-size="15" fill="#46566a" text-anchor="start" font-weight="400">Online status is not a digitization date. Includes online collections. Categories are disjoint in this observation.</text>
+<text x="48" y="560" font-size="15" fill="#46566a" text-anchor="start" font-weight="400">Source: Rockefeller Archive Center / DIMES API · 2026-12-18_090215328_UTC</text>
+<text x="1152" y="560" font-size="15" fill="#46566a" text-anchor="end" font-weight="400">RAC Research Toolkit · SVG v2</text>
+</svg>

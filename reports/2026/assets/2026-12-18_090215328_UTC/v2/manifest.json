@@ -1,0 +1,48 @@
+{
+  "run_id": "2026-12-18_090215328_UTC",
+  "renderer": "v2",
+  "summary_sha256": "09dd06685d4ffe729aa4aa6fea3dfd2df5042f3ca44643d4436253d788a3c6a2",
+  "history_run_ids": [
+    "2026-12-17_manual_baseline",
+    "2026-12-18_065628000_UTC",
+    "2026-12-18_073458030_UTC",
+    "2026-12-18_090215328_UTC"
+  ],
+  "history_inputs": [
+    {
+      "run_id": "2026-12-17_manual_baseline",
+      "path": "data/baseline/2026-12-17.json",
+      "sha256": "cdac8cff9269222ce47d5c83d0bf65139f5a330c0e88f434511553c85c575e33"
+    },
+    {
+      "run_id": "2026-12-18_065628000_UTC",
+      "path": "data/snapshots/2026-12-18_065628000_UTC/summary.json",
+      "sha256": "5b17ab6b48aca9c2ca3c084859f443cd3d2eac538b7da3fda9d7825ba2b02485"
+    },
+    {
+      "run_id": "2026-12-18_073458030_UTC",
+      "path": "data/snapshots/2026-12-18_073458030_UTC/summary.json",
+      "sha256": "4debaaf94030961aa0acdbcb6854ae392e26e037a38c991b2dc4fdb5d54c7067"
+    },
+    {
+      "run_id": "2026-12-18_090215328_UTC",
+      "path": "data/snapshots/2026-12-18_090215328_UTC/summary.json",
+      "sha256": "09dd06685d4ffe729aa4aa6fea3dfd2df5042f3ca44643d4436253d788a3c6a2"
+    }
+  ],
+  "files": {
+    "media-formats.svg": "bba6902c61401ac5dc48fed0cfeea638ba0645a9daccb8201531bf869b28ca5f",
+    "top-creators.svg": "5dce5646d916279f45c6ffea39e57280cca228db6796ea2fb3e4597b6bae557e",
+    "top-subjects.svg": "4e32c1c08e944008e60ff0b238a028fc85861b0f542cbef8974669f440768111",
+    "online-distribution.svg": "6c09487d5f06f7c2ba302ae3bbb13c9de7711e6143c9c272e0977e0971dee360",
+    "online-scopes.svg": "889d2f3175b427341c26f352598f0f7c87313ca6a05e387874a69c4c43eee659",
+    "collection-coverage.svg": "a15d8d70b33bec79c8fe62f369a423a6221a4715f9d90218645568821e0a867d",
+    "rf-record-groups.svg": "2ad23e662a4d7a0ad991a1a98c1b6d3b7ee30933c559c13e6d3f59057892e208",
+    "online-treemap.svg": "c602941186d572e3a8df9f499b16d77b627fd80eec8383d71a5af553ea7ca7a4",
+    "online-sunburst.svg": "efb5148e8e2d33622a57a574656b2154559f07b702db1f5e11e5af31e991ec77",
+    "rf-total-treemap.svg": "8b07c744a4e35bed48a71fe6f95078b4018a26a7e536aead04f39688f337e7ba",
+    "monitored-objects.svg": "18f640ba93e8c039e4db025f8707754553d1e186763695f3d57c7ed2b3e949e2",
+    "historical-dates.svg": "14c82bc896b68f47c451627b1a9a85fea86fc243c06f3905ada1acff9932249c",
+    "catalogue-history.svg": "bf17f9301151afaf4dd2ec48f835740ab9db16d200a1aaf9b3f9fd7ae7b7d149"
+  }
+}

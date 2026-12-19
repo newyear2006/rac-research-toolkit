@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="685.8" viewBox="0 0 1200 762" role="img" font-family="Arial, Helvetica, sans-serif">
+<title>Online archive – treemap</title>
+<desc>Area = unique observed online records. Reconciled scopes; RF direct children expanded. Not the entire archive, not PDFs or bytes. Zero-online scopes absent.</desc>
+<rect x="2" y="2" width="1196" height="758" rx="12" fill="#ffffff" stroke="#aab7c4" stroke-width="3"/>
+<rect x="0" y="0" width="1200.000" height="8" rx="3" fill="#207c68"/>
+<text x="48" y="58" font-size="34" fill="#24354a" text-anchor="start" font-weight="700">Online archive – treemap</text>
+<text x="48" y="94" font-size="19" fill="#24354a" text-anchor="start" font-weight="400">Area = unique observed online records</text>
+<text x="48.000" y="125.000" font-size="17" fill="#24354a" text-anchor="start">Rockefeller Foundation records: 19,479 (81.5%) · dark outline</text>
+<rect x="48.00000" y="140.00000" width="736.70823" height="460.00000" fill="#328474" stroke="white" stroke-width="0.7"><title>Fellowships, RG 10: 15,950</title></rect>
+<text x="56.000" y="162.000" font-size="17" fill="#000000" text-anchor="start">Fellowships, RG 10</text>
+<text x="56.000" y="184.000" font-size="17" fill="#000000" text-anchor="start">15,950</text>
+<rect x="784.70823" y="140.00000" width="162.99958" height="258.09011" fill="#479989" stroke="white" stroke-width="0.7"><title>Officers' Diaries, RG 12: 1,980</title></rect>
+<text x="792.708" y="162.000" font-size="17" fill="#000000" text-anchor="start">Officers' Dia…</text>
+<text x="792.708" y="184.000" font-size="17" fill="#000000" text-anchor="start">1,980</text>
+<rect x="784.70823" y="398.09011" width="162.99958" height="159.54661" fill="#69ab9b" stroke="white" stroke-width="0.7"><title>Projects (Grants), RG 1: 1,224</title></rect>
+<text x="792.708" y="420.090" font-size="17" fill="#000000" text-anchor="start">Projects (Gra…</text>
+<text x="792.708" y="442.090" font-size="17" fill="#000000" text-anchor="start">1,224</text>
+<rect x="784.70823" y="557.63672" width="72.22135" height="42.36328" fill="#176958" stroke="white" stroke-width="0.7"><title>Photographs, Series 100-1000: 144</title></rect>
+<rect x="856.92958" y="557.63672" width="37.11375" height="42.36328" fill="#8bbdb0" stroke="white" stroke-width="0.7"><title>Administration, Program and Policy, RG 3: 74</title></rect>
+<rect x="894.04333" y="557.63672" width="27.08301" height="42.36328" fill="#549589" stroke="white" stroke-width="0.7"><title>China Medical Board records, RG 4: 54</title></rect>
+<rect x="921.12634" y="557.63672" width="26.58147" height="29.57436" fill="#328474" stroke="white" stroke-width="0.7"><title>International Health Board/Division records, RG 5: 37</title></rect>
+<rect x="921.12634" y="587.21109" width="16.61342" height="12.78891" fill="#479989" stroke="white" stroke-width="0.7"><title>Field Offices, RG 6: 10</title></rect>
+<rect x="937.73976" y="587.21109" width="9.96805" height="4.26297" fill="#69ab9b" stroke="white" stroke-width="0.7"><title>General Correspondence, RG 2: 2</title></rect>
+<rect x="937.73976" y="591.47406" width="4.98403" height="8.52594" fill="#176958" stroke="white" stroke-width="0.7"><title>Cox and Reece Investigations, 1952-1954: 2</title></rect>
+<rect x="942.72378" y="591.47406" width="4.98403" height="8.52594" fill="#8bbdb0" stroke="white" stroke-width="0.7"><title>Communications Office, RG 20: 2</title></rect>
+<rect x="48.00000" y="140.00000" width="899.70781" height="460.00000" fill="none" stroke="#183e36" stroke-width="4"><title>Rockefeller Foundation records: 19,479</title></rect>
+<rect x="947.70781" y="140.00000" width="204.29219" height="120.53810" fill="#a06524" stroke="white" stroke-width="0.7"><title>Laura Spelman Rockefeller Memorial records: 1,159</title></rect>
+<text x="955.708" y="162.000" font-size="17" fill="#ffffff" text-anchor="start">Laura Spelman Roc…</text>
+<text x="955.708" y="184.000" font-size="17" fill="#ffffff" text-anchor="start">1,159</text>
+<rect x="947.70781" y="260.53810" width="204.29219" height="106.18585" fill="#80578f" stroke="white" stroke-width="0.7"><title>Foundation for Child Development records: 1,021</title></rect>
+<text x="955.708" y="282.538" font-size="17" fill="#ffffff" text-anchor="start">Foundation for Ch…</text>
+<text x="955.708" y="304.538" font-size="17" fill="#ffffff" text-anchor="start">1,021</text>
+<rect x="947.70781" y="366.72394" width="106.47957" height="137.28239" fill="#527b39" stroke="white" stroke-width="0.7"><title>Bureau of Social Hygiene records: 688</title></rect>
+<text x="955.708" y="388.724" font-size="17" fill="#ffffff" text-anchor="start">Bureau o…</text>
+<text x="955.708" y="410.724" font-size="17" fill="#ffffff" text-anchor="start">688</text>
+<rect x="1054.18737" y="366.72394" width="97.81263" height="137.28239" fill="#a34d4d" stroke="white" stroke-width="0.7"><title>John D. Rockefeller, Sr. papers: 632</title></rect>
+<text x="1062.187" y="388.724" font-size="17" fill="#ffffff" text-anchor="start">John D.…</text>
+<text x="1062.187" y="410.724" font-size="17" fill="#ffffff" text-anchor="start">632</text>
+<rect x="947.70781" y="504.00633" width="46.03768" height="95.99367" fill="#577786" stroke="white" stroke-width="0.7"><title>Rockefeller Sanitary Commission for the Eradication of Hookworm Disease records: 208</title></rect>
+<rect x="993.74548" y="504.00633" width="70.60586" height="48.14730" fill="#927b43" stroke="white" stroke-width="0.7"><title>Near East Foundation records: 160</title></rect>
+<rect x="993.74548" y="552.15363" width="70.60586" height="47.84637" fill="#3e70a0" stroke="white" stroke-width="0.7"><title>Office of the Messrs. Rockefeller records: 159</title></rect>
+<rect x="1064.35135" y="504.00633" width="57.88119" height="51.39055" fill="#a06524" stroke="white" stroke-width="0.7"><title>General Education Board records: 140</title></rect>
+<rect x="1122.23253" y="504.00633" width="29.76747" height="51.39055" fill="#80578f" stroke="white" stroke-width="0.7"><title>China Medical Board records: 72</title></rect>
+<rect x="1064.35135" y="555.39688" width="27.15203" height="44.60312" fill="#527b39" stroke="white" stroke-width="0.7"><title>Nelson A. Rockefeller papers: 57</title></rect>
+<rect x="1091.50337" y="555.39688" width="18.10135" height="44.60312" fill="#a34d4d" stroke="white" stroke-width="0.7"><title>John D. Rockefeller, Jr. papers: 38</title></rect>
+<rect x="1109.60473" y="555.39688" width="22.61081" height="22.55214" fill="#577786" stroke="white" stroke-width="0.7"><title>International Education Board records: 24</title></rect>
+<rect x="1132.21554" y="555.39688" width="19.78446" height="22.55214" fill="#927b43" stroke="white" stroke-width="0.7"><title>Institute of International Education records: 21</title></rect>
+<rect x="1109.60473" y="577.94902" width="21.19764" height="9.02086" fill="#3e70a0" stroke="white" stroke-width="0.7"><title>Abby Aldrich Rockefeller papers: 9</title></rect>
+<rect x="1109.60473" y="586.96988" width="13.04470" height="13.03012" fill="#a06524" stroke="white" stroke-width="0.7"><title>John D. Rockefeller 3rd papers: 8</title></rect>
+<rect x="1122.64943" y="586.96988" width="8.15294" height="13.03012" fill="#80578f" stroke="white" stroke-width="0.7"><title>John H. Knowles papers: 5</title></rect>
+<rect x="1130.80236" y="577.94902" width="7.70823" height="11.02549" fill="#527b39" stroke="white" stroke-width="0.7"><title>J. George Harrar papers: 4</title></rect>
+<rect x="1138.51059" y="577.94902" width="7.70823" height="11.02549" fill="#a34d4d" stroke="white" stroke-width="0.7"><title>William Rockefeller Family papers and Avery Family Photographs: 4</title></rect>
+<rect x="1146.21883" y="577.94902" width="5.78117" height="11.02549" fill="#577786" stroke="white" stroke-width="0.7"><title>Rockefeller Family Public Relations Department papers: 3</title></rect>
+<rect x="1130.80236" y="588.97451" width="9.63529" height="6.61529" fill="#927b43" stroke="white" stroke-width="0.7"><title>Lewis W. Hackett papers: 3</title></rect>
+<rect x="1130.80236" y="595.58980" width="9.63529" height="4.41020" fill="#3e70a0" stroke="white" stroke-width="0.7"><title>L. Sterling Wortman papers: 2</title></rect>
+<rect x="1140.43765" y="588.97451" width="5.78117" height="7.35033" fill="#a06524" stroke="white" stroke-width="0.7"><title>Frederick T. Gates papers: 2</title></rect>
+<rect x="1140.43765" y="596.32484" width="5.78117" height="3.67516" fill="#80578f" stroke="white" stroke-width="0.7"><title>Joseph H. Willits papers: 1</title></rect>
+<rect x="1146.21883" y="588.97451" width="5.78117" height="3.67516" fill="#527b39" stroke="white" stroke-width="0.7"><title>American Society of International Law records, Howard M. Holtzmann papers: 1</title></rect>
+<rect x="1146.21883" y="592.64967" width="5.78117" height="3.67516" fill="#a34d4d" stroke="white" stroke-width="0.7"><title>David Rockefeller papers: 1</title></rect>
+<rect x="1146.21883" y="596.32484" width="5.78117" height="3.67516" fill="#577786" stroke="white" stroke-width="0.7"><title>John Marshall papers: 1</title></rect>
+<text x="48.000" y="628.000" font-size="17" fill="#24354a" text-anchor="start">Dark outlines: expanded parent scopes; exact values and full names in the report tables.</text>
+<line x1="48" x2="1152" y1="662" y2="662" stroke="#d5dce3"/>
+<text x="48" y="686" font-size="15" fill="#46566a" text-anchor="start" font-weight="400">Reconciled scopes; RF direct children expanded. Not the entire archive, not PDFs or bytes. Zero-online scopes</text>
+<text x="48" y="705" font-size="15" fill="#46566a" text-anchor="start" font-weight="400">absent.</text>
+<text x="48" y="745" font-size="15" fill="#46566a" text-anchor="start" font-weight="400">Source: Rockefeller Archive Center / DIMES API · 2026-12-18_090215328_UTC</text>
+<text x="1152" y="745" font-size="15" fill="#46566a" text-anchor="end" font-weight="400">RAC Research Toolkit · SVG v2</text>
+</svg>
