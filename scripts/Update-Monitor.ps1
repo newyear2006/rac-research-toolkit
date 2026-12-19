@@ -31,6 +31,7 @@ $snapshotDir=Join-Path $dataDir "snapshots/$runId"
 $reportDir=Join-Path $Root "reports/$year"
 $reportName="${runId}_RAC_Monitor.md"
 $reportPath=Join-Path $reportDir $reportName
+$reportSourceName='report-source.md.txt'
 $log=Join-Path $stage 'requests.jsonl'
 New-Item -ItemType Directory -Path $stage -Force | Out-Null
 try {
@@ -68,17 +69,16 @@ try {
     $summary=[ordered]@{schema_version=1;toolkit_version='0.2.1';source='automated_api';run_id=$runId;started_utc=$started.ToString('o');finished_utc=[DateTimeOffset]::UtcNow.ToString('o');code_commit=$commit;previous_run_id=$priorId;facets=$facets;collections=$collections.ToArray();compared_collection_ids=$compared.ToArray();extended=$extended;global_inventory=$globalObservation}
     Write-RacJson $summary (Join-Path $stage 'summary.json')
     Write-RacJson ($events.ToArray()) (Join-Path $stage 'changes.json')
-    New-RacReport -Current $summary -Previous $previous -Events ($events.ToArray()) -Path (Join-Path $stage $reportName)
-    Add-RacGlobalReport $summary $previous (Join-Path $stage $reportName)
+    New-RacReport -Current $summary -Previous $previous -Events ($events.ToArray()) -Path (Join-Path $stage $reportSourceName)
+    Add-RacGlobalReport $summary $previous (Join-Path $stage $reportSourceName)
     # Publish only after all responses and the report have passed validation.
     if ((Test-Path -LiteralPath $snapshotDir) -or (Test-Path -LiteralPath $reportPath)) { throw 'Run ID collision.' }
     New-Item -ItemType Directory -Path (Split-Path -Parent $snapshotDir),$reportDir -Force | Out-Null
     Move-Item -LiteralPath $stage -Destination $snapshotDir
-    Move-Item -LiteralPath (Join-Path $snapshotDir $reportName) -Destination $reportPath
     $nextLatest=Join-Path $dataDir "latest.$runId.tmp"
     Copy-Item -LiteralPath (Join-Path $snapshotDir 'summary.json') -Destination $nextLatest
     [IO.File]::Move($nextLatest,$latestPath,$true)
-    Write-Host "Report: $reportPath"
+    Write-Host "Report rendering input: $(Join-Path $snapshotDir $reportSourceName)"
 } catch {
     # Failed collection/schema requests do not replace the previous successful snapshot.
     # CI intentionally does not commit anything on a failed run.

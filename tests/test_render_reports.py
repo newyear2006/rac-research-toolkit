@@ -109,4 +109,36 @@ class ChartTests(unittest.TestCase):
             report,names=publish(root,s,[s]); folder=r/'assets'/rid/'v4';manifest=json.loads((folder/'manifest.json').read_text());import hashlib
             for name in ('online-treemap-rf.svg','online-sunburst-rf.svg'):
                 self.assertIn(name,names);self.assertEqual(manifest['files'][name],hashlib.sha256((folder/name).read_bytes()).hexdigest());self.assertIn(name,report.read_text())
+    def test_single_published_report_from_snapshot_source(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d); s=self.fixture(); rid=s['run_id']
+            snapshot=root/'data/snapshots'/rid; snapshot.mkdir(parents=True)
+            (snapshot/'summary.json').write_text(json.dumps(s))
+            source=snapshot/'report-source.md.txt'
+            original=b'# Report\n\n## Measurements\n\n| Count | 12 |\n\n[Methodology](../../docs/methodology.md)\n'
+            source.write_bytes(original)
+            reports=root/'reports'/rid[:4]; reports.mkdir(parents=True)
+            report,names=publish(root,s,[s]); before=report.read_bytes()
+            self.assertEqual(list(reports.glob('*.md')),[report])
+            self.assertIn(original.split(b'\n',1)[1],before)
+            self.assertIn(f'../../data/snapshots/{rid}/report-source.md.txt'.encode(),before)
+            manifest=json.loads((reports/'assets'/rid/'v4'/'manifest.json').read_text())
+            self.assertEqual(manifest['source_report_sha256'],hashlib.sha256(original).hexdigest())
+            publish(root,s,[s]); latest_page(root,rid,report,names)
+            self.assertEqual(before,report.read_bytes()); self.assertEqual(original,source.read_bytes())
+            self.assertIn(report.name,(root/'reports/latest.md').read_text())
+            source.write_bytes(original.replace(b'12',b'13'))
+            with self.assertRaisesRegex(ValueError,'Historical report text changed'):
+                publish(root,s,[s])
+            self.assertEqual(before,report.read_bytes())
+    def test_ambiguous_report_sources_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d); s=self.fixture(); rid=s['run_id']
+            snapshot=root/'data/snapshots'/rid; snapshot.mkdir(parents=True)
+            (snapshot/'report-source.md.txt').write_text('# Source')
+            reports=root/'reports'/rid[:4]; reports.mkdir(parents=True)
+            (reports/(rid+'_RAC_Monitor.md')).write_text('# Legacy')
+            with self.assertRaisesRegex(ValueError,'Ambiguous report source'):
+                publish(root,s,[s])
 if __name__=='__main__':unittest.main()

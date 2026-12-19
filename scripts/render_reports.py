@@ -126,8 +126,15 @@ def charts(s,history):
 
 def publish(root,s,history):
     rid=s['run_id']; assert RUN.fullmatch(rid),rid
-    source=root/'reports'/rid[:4]/(rid+'_RAC_Monitor.md'); original=source.read_text(encoding='utf-8-sig')
-    report=source.with_name(rid+'_RAC_Monitor_'+VERSION+'.md')
+    legacy=root/'reports'/rid[:4]/(rid+'_RAC_Monitor.md')
+    snapshot_source=root/'data/snapshots'/rid/'report-source.md.txt'
+    if legacy.exists() and snapshot_source.exists():
+        raise ValueError(f'Ambiguous report source: {rid}')
+    source=legacy if legacy.exists() else snapshot_source
+    original=source.read_text(encoding='utf-8-sig')
+    report=legacy.with_name(rid+'_RAC_Monitor_'+VERSION+'.md')
+    source_note=(f'[Original dated report]({legacy.name})' if source==legacy else
+                 f'[Original report text (rendering input)](../../data/snapshots/{rid}/report-source.md.txt)')
     original=re.sub(r'<!-- RAC_VISUAL_REPORT_V1 -->.*?<!-- /RAC_VISUAL_REPORT_V1 -->\s*','',original,flags=re.S)
     folder=report.parent/'assets'/rid/VERSION; manifest=folder/'manifest.json'
     if folder.exists():
@@ -137,15 +144,18 @@ def publish(root,s,history):
         for item in saved['history_inputs']:
             if digest((root/item['path']).read_bytes())!=item['sha256']:raise ValueError('Historical chart input changed')
         if saved['summary_sha256']!=digest((root/'data/snapshots'/rid/'summary.json').read_bytes()):raise ValueError('Historical source changed; create a new revision instead')
+        if source==snapshot_source and saved.get('source_report_sha256')!=digest(source.read_bytes()):
+            raise ValueError('Historical report text changed')
         names=list(saved['files'])
     else:
         images=charts(s,history);folder.mkdir(parents=True,exist_ok=False)
         for name,data in images.items(): (folder/name).write_bytes(data)
         saved={'run_id':rid,'renderer':VERSION,'summary_sha256':digest((root/'data/snapshots'/rid/'summary.json').read_bytes()),'history_run_ids':[x['run_id'] for x in history], 'history_inputs':[{ 'run_id':x['run_id'], 'path':str(Path('data/baseline/2026-12-17.json') if x.get('source')=='manual_transcription' else Path('data/snapshots')/x['run_id']/'summary.json').replace('\\','/'), 'sha256':digest((root/(Path('data/baseline/2026-12-17.json') if x.get('source')=='manual_transcription' else Path('data/snapshots')/x['run_id']/'summary.json')).read_bytes()) } for x in history],'files':{n:digest(b) for n,b in images.items()}}
+        if source==snapshot_source: saved['source_report_sha256']=digest(source.read_bytes())
         manifest.write_text(json.dumps(saved,indent=2)+'\n',encoding='utf-8');names=list(images)
     block=visual_block(rid,names)
     pos=original.find('\n');pos=len(original) if pos<0 else pos+1
-    result=original[:pos]+'\n'+f'> Visual edition {VERSION}. [Original dated report]({source.name}). Observation and measurements unchanged.\n\n'+block+original[pos:]
+    result=original[:pos]+'\n'+f'> Visual edition {VERSION}. {source_note}. Observation and measurements unchanged.\n\n'+block+original[pos:]
     if report.exists():
         if report.read_text(encoding='utf-8')!=result:raise ValueError(f'Existing {VERSION} report differs; do not overwrite')
     else:report.write_text(result,encoding='utf-8')

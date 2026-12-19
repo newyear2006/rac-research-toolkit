@@ -45,6 +45,35 @@ jobs:
           fi
           git commit -m "RAC monitor: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           git push origin HEAD
+      - name: Link published monitor report
+        run: |
+          python3 - <<'PY'
+          import json, os, re, subprocess
+          from pathlib import Path
+          from urllib.parse import quote
+
+          commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+          def committed(path):
+              return subprocess.check_output(['git', 'show', f'{commit}:{path}'], encoding='utf-8')
+          rid = json.loads(committed('data/latest.json'))['run_id']
+          if not re.fullmatch(r'\d{4}-\d{2}-\d{2}_\d{9}_UTC', rid):
+              raise ValueError('Invalid observation identifier')
+          overview = committed('reports/latest.md')
+          match = re.search(r'\[Read the complete dated report\]\((' + re.escape(rid[:4] + '/' + rid) + r'_RAC_Monitor_v\d+\.md)\)', overview)
+          if not match:
+              raise ValueError('Latest overview does not link to the committed observation')
+          path = 'reports/' + match.group(1)
+          committed(path)  # Verify that the exact report is in the published commit.
+          base = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}"
+          branch = quote(os.environ['GITHUB_REF_NAME'], safe='')
+          with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a', encoding='utf-8') as out:
+              out.write('## RAC Archive Monitor\n\n'
+                        f'**[Open the complete dated report with charts]({base}/blob/{commit}/{quote(path, safe="/")})**\n\n'
+                        f'- Observation: `{rid}`\n'
+                        f'- [Latest report overview]({base}/blob/{branch}/reports/latest.md)\n'
+                        f'- [Saved observation and raw data]({base}/tree/{commit}/data/snapshots/{rid})\n'
+                        f'- Published commit: `{commit}`\n')
+          PY
       - name: Preserve failed-run diagnostics
         if: failure()
         uses: actions/upload-artifact@v6
