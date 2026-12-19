@@ -48,6 +48,23 @@ def assert_research_first(page):
  for id in ('environment','localVersions','corsResult','events','installation'):
   assert not page.locator('#'+id).is_visible(),id
  assert not page.locator('#advancedFilters').evaluate('e=>e.open')
+ assert page.locator('#appVersion').inner_text()=='0.3.1a.1'
+ assert page.locator('#catalogueReady').get_attribute('data-state')!='ready'
+ assert page.locator('#visualNav').is_visible() and page.locator('#visualExplorer').evaluate('e=>e.open')
+ assert page.locator('#pwaUpdate').is_visible()
+
+def check_ready(page):
+ assert page.locator('#catalogueReady').get_attribute('data-state')=='ready'
+ assert 'Recherche möglich' in page.locator('#catalogueReady').inner_text()
+
+def check_copy(page,selector):
+ target=reveal(page,selector)
+ # Stub only the browser permission boundary; assert exact text sent to clipboard.
+ page.evaluate("()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__copiedText=text;}}});}")
+ target.locator('..').locator('.copy-button').click()
+ assert page.evaluate('window.__copiedText')==target.text_content()
+ assert target.locator('..').locator('.copy-feedback').inner_text()=='Kopiert.'
+ page.evaluate("()=>{delete navigator.clipboard; delete window.__copiedText;}")
 
 class Evidence:
  """Record failing stage before the browser context closes. Only public/synthetic tests."""
@@ -120,6 +137,7 @@ def check_explorer(page,ev,tmp):
  # Reference result is one known leaf, already shown by the normal smoke test.
  ev.stage='explorer-detail';page.locator('#results button').first.click();page.wait_for_function("document.querySelector('#explorerStatus').textContent==='Details geladen.' && !document.querySelector('#explorerControls').disabled")
  assert 'Fixture series' in page.locator('#detail').text_content() and 'fixture-digital' in page.locator('#detail').text_content()
+ check_copy(page,'#detail .copy-panel:last-child pre')
  page.get_by_role('button',name='Benachbarte Archivalien',exact=True).click();page.wait_for_function("document.querySelector('#gridCount').textContent.startsWith('2 von 2') && !document.querySelector('#explorerControls').disabled")
  check_visual(page,ev,2)
  page.locator('#gridFilter').fill('neighbour');assert page.locator('#results tr').count()==1
@@ -137,7 +155,7 @@ def check_explorer(page,ev,tmp):
  assert 'Fixture neighbour' in Path(dl.value.path()).read_text(encoding='utf-8-sig')
  doc['entries'][0]['blob']='0'*40;bad=tmp/'bad-selection.json';bad.write_text(json.dumps(doc));page.locator('#selectionFile').set_input_files(str(bad));page.locator('#selectionImport').click();page.wait_for_function("document.querySelector('#explorerStatus').textContent.includes('identity mismatch') && !document.querySelector('#explorerControls').disabled")
  assert 'Fixture neighbour' in page.locator('#results').inner_text()
- page.locator('#clearSelection').click();page.locator('#findAids').click();page.wait_for_function("document.querySelector('#results').textContent.includes('Fixture finding aid') && !document.querySelector('#explorerControls').disabled")
+ page.locator('#clearSelection').click();page.locator('#visualExplorer summary').click();page.locator('#visualNav').click();assert page.locator('#visualExplorer').evaluate('e=>e.open');page.locator('#visualFindAids').click();page.wait_for_function("document.querySelector('#results').textContent.includes('Fixture finding aid') && !document.querySelector('#explorerControls').disabled")
  ev.log('explorer-passed',tests=['details','ancestors','digital','siblings','filter','sort','selection-export','selection-import','csv','bad-identity','finding-aids'])
 
 def check_full_explorer(page,ev):
@@ -157,6 +175,8 @@ def offline_restart(browser_type,profile,site_url,ev,reference,full):
   with ev.watch(page):
    response=page.goto(site_url,timeout=60000);assert response and response.from_service_worker, 'Offline navigation was not served by service worker';ev.wait(page,'offline-catalogue-open',"document.querySelector('#status').textContent==='Katalog geöffnet' && !document.querySelector('#auto').disabled",since=0,timeout=300000)
    assert page.evaluate('!navigator.onLine && !!navigator.serviceWorker.controller')
+   check_ready(page);assert page.locator('#appVersion').inner_text()=='0.3.1a.1'
+   page.wait_for_function("document.querySelector('#appUpdateStatus').textContent.includes('Offline')")
    assert ev.reference(page,full)==reference
    page.locator('#selectionLoadLocal').click();page.wait_for_function("document.querySelector('#explorerStatus').textContent.includes('Archividentitäten geprüft und lokal geladen') && !document.querySelector('#explorerControls').disabled",timeout=300000)
    assert page.locator('#selectionLabel').input_value()=='Offline fixture test'
@@ -183,6 +203,7 @@ def check(browser_type,site_url,file,bad,profile,full,ev):
    if bad:
     since=ev.event_count(page);reveal(page,'#file').set_input_files(str(bad));reveal(page,'#install').click();ev.wait(page,'reject-mutated-zip',f"JSON.parse(document.querySelector('#events').textContent||'[]').slice({since}).some(x=>x.name==='import-error'&&x.error.includes('mismatch')) && !document.querySelector('#install').disabled",timeout=30000,allow_error=True,since=since)
    since=ev.event_count(page);reveal(page,'#file').set_input_files(str(file));reveal(page,'#install').click();ev.wait(page,'import-catalogue',"document.querySelector('#status').textContent==='Katalog geöffnet'",timeout=600000,since=since)
+   check_ready(page);page.wait_for_function("document.querySelector('#appUpdateStatus').textContent.includes('entspricht dem veröffentlichten Build')");check_copy(page,'#installation')
    page.locator('#query').fill('Nelson Rockefeller');page.locator('#search').click();page.wait_for_function("document.querySelector('#searchStatus').textContent.includes('Treffer') && !document.querySelector('#search').disabled");assert page.locator('#results tr').count()>0;page.locator('#query').fill('');first=json.loads(page.locator('#installation').text_content());assert first['nativeReadOnly']==1 and first['fts5'] and not first['reused'];reference=ev.reference(page,full)
    if not full:check_explorer(page,ev,profile.parent)
    else:check_full_explorer(page,ev)
@@ -190,6 +211,7 @@ def check(browser_type,site_url,file,bad,profile,full,ev):
    second=ctx.new_page()
    with ev.watch(second):
     ev.stage='navigate-second-tab';second.goto(site_url);ev.wait(second,'reject-second-tab',"document.querySelector('#status').textContent.includes('Another lab tab')",allow_error=True,since=0)
+   assert second.locator('#catalogueReady').get_attribute('data-state')!='ready'
    second.close();ev.reference(page,full)
    if not full:
     # Simulate the old 0.3.0b profile: marker and SAH file exist but no active pointer.

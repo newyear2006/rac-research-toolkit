@@ -12,7 +12,7 @@
 | v0.3.0a–e | ✅ Research clients validated | Native PowerShell, browser explorer, local catalogue and offline PWA |
 | v0.3.0f | 🟢 Published; live probe passed | Three-client parity, research-first interface, full Chromium offline; corrected public probe completed |
 | Monitor visual edition v4 | ✅ Published and practically validated | Native SVG drill-down, paired views and live DIMES links; 8/8 maintainer acceptance checks passed |
-| v0.3.1a–c | 🟡 a CI passed; deployment pending | Visual Archive Explorer: browse instead of requiring a search term |
+| v0.3.1a–c | 🟡 a deployed; UX correction pending | Visual Archive Explorer: browse instead of requiring a search term |
 | v0.4.0 | ⬜ Planned after visual explorer | Resolve historical archive citations |
 | v0.4.1 | ⬜ Planned | Prepare digitization requests |
 | v0.5.0 | ⬜ Planned | Historical source discovery |
@@ -37,7 +37,7 @@
 - 🟢 Pages deployment job and published commit preflight completed for 1c2857883f4361edffa5694037284203e15243c8.
 - ✅ Corrected public CORS probe completed ([50463200220](https://github.com/newyear2006/rac-research-toolkit/actions/runs/50463200220)): metadata HTTP 200, Pages mirror HTTP 206, ZIP signature and 64-byte range correct. Direct release and REST asset paths remain CORS-blocked.
 - ✅ v0.3.1a browser integration and full catalogue CI passed (50512331862, 50513792816); tested commit `3c218c93c7fbbb54fab20afae8c29c9d24d5eb42`.
-- 🟡 v0.3.1a production deployment, practical acceptance and public installation/controlled update check for latest UX/PWA; native Safari, full Firefox/macOS and mobile offline remain separate checks.
+- 🟡 v0.3.1a production deployed (50516760260); practical acceptance blocked by version/status visibility and visual explorer discoverability; UX correction 0.3.1a.1 pending CI and deployment; public installation/controlled update check for latest UX/PWA; native Safari, full Firefox/macOS and mobile offline remain separate checks.
 
 ## Foundation and engineering milestones
 
@@ -76,7 +76,7 @@ Historical experiments, failures, methodology and evidence are retained in [docu
 | Milestone | Status | Acceptance criteria |
 |---|---|---|
 | Reporting v4 | ✅ | Native linked RF views, chart switching, visible return, live DIMES actions and workflow summary accepted in practice. |
-| v0.3.1a | 🟡 CI validated; production and practical acceptance pending | Inline SVG treemap/sunburst of visible loaded rows, grouped by finding aid; synchronized selection, full names and counts, native selector and titles retained. 27 Node tests and local simulated Chromium desktop/touch smoke passed; WASM/OPFS and offline CI passed in Chromium and Firefox fixtures, plus full Chromium (50513792816); full-catalogue chart check used one visible row. [Preview guide](docs/visual-archive-explorer.md). |
+| v0.3.1a | 🟡 CI validated; deployed; UX correction and practical acceptance pending | Inline SVG treemap/sunburst of visible loaded rows, grouped by finding aid; synchronized selection, full names and counts, native selector and titles retained. 27 Node tests and local simulated Chromium desktop/touch smoke passed; WASM/OPFS and offline CI passed in Chromium and Firefox fixtures, plus full Chromium (50513792816); full-catalogue chart check used one visible row. [Preview guide](docs/visual-archive-explorer.md). |
 | v0.3.1b | ⬜ | Query the local read-only SQLite hierarchy on demand; stable node identities, breadcrumbs, no network requirement. Explicit measures for all descriptions, linked METS and search matches; never equate missing METS with offline. |
 | v0.3.1c | ⬜ | Keyboard and touch navigation, visible actions plus optional context menu, open records, add to research list, copy archival paths and verified links. |
 

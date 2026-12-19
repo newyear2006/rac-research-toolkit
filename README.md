@@ -6,7 +6,7 @@ Independent research software for exploring the public metadata of the [Rockefel
 
 [**Open the Archive Explorer**](https://newyear2006.github.io/rac-research-toolkit/) · [Latest monitor report](reports/latest.md) · [Roadmap](ROADMAP.md) · [Documentation](docs/README.md) · [Data releases](https://github.com/newyear2006/rac-research-data/releases)
 
-**Development status (19 December 2026):** v0.3.1a visual explorer passed browser integration and full Chromium catalogue CI (production deployment and practical acceptance pending); v0.3.0f research-first interface and three-client compatibility validated; Pages deployment and the corrected public compatibility probe passed; monitor visual edition v4 published and all eight practical acceptance checks passed; the full public installation of the latest UX and controlled PWA update remain separate checks. [Evidence and remaining checks](docs/validation-2026-12-19.md).
+**Development status (19 December 2026):** v0.3.1a visual explorer passed browser integration and full Chromium catalogue CI (production deployed; UX correction 0.3.1a.1 and practical acceptance pending); v0.3.0f research-first interface and three-client compatibility validated; Pages deployment and the corrected public compatibility probe passed; monitor visual edition v4 published and all eight practical acceptance checks passed; the full public installation of the latest UX and controlled PWA update remain separate checks. [Evidence and remaining checks](docs/validation-2026-12-19.md).
 
 ## What can I do today?
 
@@ -28,7 +28,7 @@ The catalogue contains **metadata, not a full-text corpus of archival documents*
 3. Open an archival record, browse its context and add relevant records to your selection. Explicitly save or export your list.
 4. For offline use, wait for the offline application to be ready and optionally install it through your browser's app menu. Reopen using the same profile. Source websites and live availability checks require connectivity.
 
-The v0.3.1a [visual explorer preview](docs/visual-archive-explorer.md) is validated in browser CI (production deployment and practical acceptance pending): paired Treemap/Sunburst views of loaded, filtered descriptions grouped by finding aid. It does not show complete archive totals or the actual EAD hierarchy.
+The v0.3.1a [visual explorer preview](docs/visual-archive-explorer.md) is validated in browser CI (production deployed; UX correction 0.3.1a.1 and practical acceptance pending): paired Treemap/Sunburst views of loaded, filtered descriptions grouped by finding aid. It does not show complete archive totals or the actual EAD hierarchy.
 
 Technical diagnostics are available on demand; they are not the starting point for research. See [user and developer guides](docs/README.md) for PowerShell, Python and browser details.
 
