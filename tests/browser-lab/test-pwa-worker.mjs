@@ -25,13 +25,36 @@ test('only exact shell assets and start navigation are served; ZIP and Range unt
 // A server-build probe must bypass the exact shell URL and distinguish offline,
 // unreachable, equal and differing builds without touching stored catalogue data.
 const pwaSource=readFileSync(new URL('../../browser-lab/pwa.mjs',import.meta.url),'utf8').replace('export async function setupPwa','async function setupPwa');
-async function probe({online=true,remote='a'.repeat(40),local='a'.repeat(40),fail=false,waiting=false}={}){
- const elements=new Map(),requests=[],listeners={};let updates=0;
- const reg={waiting:waiting?{}:null,addEventListener(){},update:async()=>{updates++;}};
- const nav={onLine:online,serviceWorker:{controller:{},register:async()=>reg,addEventListener(){}}};
+async function probe({online=true,remote='a'.repeat(40),local='a'.repeat(40),fail=false,waiting=false,controlled=true,active=controlled}={}){
+ const elements=new Map(),requests=[],listeners={},workerListeners={},registrationListeners={};let updates=0;
+ const reg={waiting:waiting?{}:null,active:active?{}:null,addEventListener:(name,fn)=>registrationListeners[name]=fn,update:async()=>{updates++;}};
+ const nav={onLine:online,serviceWorker:{controller:controlled?{}:null,register:async()=>reg,addEventListener:(name,fn)=>workerListeners[name]=fn}};
  const context={document:{getElementById(id){if(!elements.has(id))elements.set(id,{});return elements.get(id);}},navigator:nav,isSecureContext:true,location:{href:scope},URL,AbortController,setTimeout,clearTimeout,addEventListener:(name,fn)=>listeners[name]=fn,fetch:async(url,options)=>{requests.push({url,options});if(fail)throw Error('offline');return new Response(JSON.stringify({toolkitCommit:remote}));}};
  await vm.runInNewContext(pwaSource+'\nsetupPwa(Promise.resolve('+JSON.stringify({toolkitCommit:local})+'))',context);
- return {elements,requests,updates:()=>updates};
+ return {elements,requests,reg,nav,listeners,workerListeners,registrationListeners,updates:()=>updates};
 }
 test('published build probe reports real local identity and bypasses cached shell metadata',async()=>{const p=await probe();assert.equal(p.elements.get('appBuild').textContent,'· Build aaaaaaa');assert.match(p.elements.get('appUpdateStatus').textContent,/entspricht/);assert.equal(p.requests.length,1);assert.equal(p.requests[0].url.pathname,'/toolkit/build-info.json');assert(p.requests[0].url.searchParams.has('rac-update'));assert.equal(p.requests[0].options.cache,'no-store');const other=await probe({remote:'b'.repeat(40)});assert.match(other.elements.get('appUpdateStatus').textContent,/Anderer Build verfügbar \(bbbbbbb\)/);await other.elements.get('pwaUpdate').onclick();assert.equal(other.updates(),1);});
 test('published build probe distinguishes offline, unknown and waiting state',async()=>{const off=await probe({online:false});assert.equal(off.requests.length,0);assert.match(off.elements.get('appUpdateStatus').textContent,/Offline/);for(const opts of [{fail:true},{remote:'invalid'},{local:'invalid'}]){const p=await probe(opts);assert.match(p.elements.get('appUpdateStatus').textContent,/nicht überprüfbar/);}const waiting=await probe({waiting:true});assert.match(waiting.elements.get('appUpdateStatus').textContent,/Update bereit/);});
+
+test('first service-worker install must not report a software update',async()=>{
+ const p=await probe({waiting:true,controlled:false,active:false});
+ const version=p.elements.get('appUpdateStatus'),status=p.elements.get('pwaStatus');
+ assert.match(version.textContent,/entspricht/);
+ assert.match(status.textContent,/wird geprüft/);
+ p.reg.waiting=null;p.reg.active={};p.nav.serviceWorker.controller=p.reg.active;
+ p.workerListeners.controllerchange();
+ assert.match(version.textContent,/entspricht/);
+ assert.equal(status.textContent,'Offline-Anwendung bereit.');
+});
+test('waiting update is cleared on lifecycle transition; offline has precedence',async()=>{
+ const p=await probe({waiting:true,remote:'b'.repeat(40)});
+ const version=p.elements.get('appUpdateStatus');
+ assert.match(version.textContent,/Update bereit/);
+ p.nav.onLine=false;p.listeners.offline();assert.match(version.textContent,/Offline/);
+ p.nav.onLine=true;p.reg.waiting=null;p.workerListeners.controllerchange();
+ assert.match(version.textContent,/Anderer Build verfügbar/);
+ // Also verify restoration of the confirmed equal-build message.
+ const equal=await probe({waiting:true});
+ equal.reg.waiting=null;equal.workerListeners.controllerchange();
+ assert.match(equal.elements.get('appUpdateStatus').textContent,/entspricht/);
+});

@@ -80,7 +80,7 @@ class Evidence:
   page.on('worker',lambda w:self.log('worker',url=w.url.split('?')[0]))
  def snapshot(self,page):
   try:
-   self.last=page.evaluate("""()=>Object.fromEntries(['status','phase','environment','installation','searchStatus','events'].map(id=>[id,document.getElementById(id)?.textContent??null]))""")
+   self.last=page.evaluate("""()=>Object.fromEntries(['status','phase','environment','installation','searchStatus','events','appVersion','appBuild','appUpdateStatus','pwaStatus','catalogueReady'].map(id=>[id,document.getElementById(id)?.textContent??null]))""")
   except Exception as e:self.log('snapshot-error',text=str(e))
   return self.last
  @contextlib.contextmanager
@@ -203,7 +203,9 @@ def check(browser_type,site_url,file,bad,profile,full,ev):
    if bad:
     since=ev.event_count(page);reveal(page,'#file').set_input_files(str(bad));reveal(page,'#install').click();ev.wait(page,'reject-mutated-zip',f"JSON.parse(document.querySelector('#events').textContent||'[]').slice({since}).some(x=>x.name==='import-error'&&x.error.includes('mismatch')) && !document.querySelector('#install').disabled",timeout=30000,allow_error=True,since=since)
    since=ev.event_count(page);reveal(page,'#file').set_input_files(str(file));reveal(page,'#install').click();ev.wait(page,'import-catalogue',"document.querySelector('#status').textContent==='Katalog geöffnet'",timeout=600000,since=since)
-   check_ready(page);page.wait_for_function("document.querySelector('#appUpdateStatus').textContent.includes('entspricht dem veröffentlichten Build')");check_copy(page,'#installation')
+   check_ready(page);ev.stage='published-build-status'
+   page.wait_for_function("document.querySelector('#appUpdateStatus').textContent.includes('entspricht dem veröffentlichten Build')")
+   ev.stage='copy-installation';check_copy(page,'#installation')
    page.locator('#query').fill('Nelson Rockefeller');page.locator('#search').click();page.wait_for_function("document.querySelector('#searchStatus').textContent.includes('Treffer') && !document.querySelector('#search').disabled");assert page.locator('#results tr').count()>0;page.locator('#query').fill('');first=json.loads(page.locator('#installation').text_content());assert first['nativeReadOnly']==1 and first['fts5'] and not first['reused'];reference=ev.reference(page,full)
    if not full:check_explorer(page,ev,profile.parent)
    else:check_full_explorer(page,ev)
