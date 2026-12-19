@@ -60,6 +60,7 @@ jobs:
           python tests/browser-lab/test_mirror.py
           python tests/browser-lab/test_wait_conditions.py
           python tests/browser-lab/test_check_live_build.py
+          python tests/browser-lab/test_live_cors.py
           python tests/browser-lab/test_pwa.py
           python tests/three-client/test_selection.py
       - name: Build exact vendor versions

@@ -17,3 +17,7 @@ Explicitly save one verified selection per catalogue tag and app path in localSt
 ## Verification
 
 CI checks shell generation, integrity failures, deterministic versions, cache scope cleanup, and the URL allowlist. Chromium and Firefox synthetic integration runs install the worker, save a verified selection, fully close the browser, restart with the same profile and offline emulation enabled before navigation, require the navigation response from the service worker, reopen OPFS, execute the reference query and restore the selection. They assert no ZIP or SQLite in the shell cache and no new catalogue download. Full Chromium catalogue tests perform the same check. The public installation test repeats it for a deployed PWA without a second full download. WebKit remains diagnostic; the offline emulation step is not required there. Native installation UI and controlled live update from a previously deployed version still require browser verification; local unit tests do not prove these work.
+
+## Status on 2026-12-19
+
+Full Chromium offline restart and selection restoration passed in run [50459818596](https://github.com/newyear2006/rac-research-toolkit/actions/runs/50459818596); synthetic Chromium and Firefox offline tests passed too. The maintainer reported desktop PWA installation and offline use and mobile usability. Mobile offline storage, native Safari and controlled two-version PWA updates still need separate tests. The production deployment reached Pages, but its final CORS UI test failed; see [validation record](validation-2026-12-19.md).

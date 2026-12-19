@@ -1,57 +1,78 @@
-# RAC Research Toolkit roadmap
+# RAC Research Toolkit — roadmap
 
-Status as of 2026-12-18; independent research project.
+**Status: 2026-12-19.** [Start researching](https://newyear2006.github.io/rac-research-toolkit/) · [README](README.md) · [Evidence](docs/validation-2026-12-19.md) · [Workflows](WORKFLOWS.md)
 
-| Version / module | Status |
+✅ Validated in stated scope · 🟢 Published / operational · 🟡 Implemented, verification open · 🔴 Blocked · 🎯 Next · ⬜ Planned · ⏸ Paused
+
+## At a glance
+
+| Phase | Status | Outcome |
+|---|---|---|
+| v0.1–0.2 | ✅ Foundation validated | Monitor, metadata, reproducible catalogue and distribution |
+| v0.3.0a–e | ✅ Research clients validated | Native PowerShell, browser explorer, local catalogue and offline PWA |
+| v0.3.0f | 🟡 Final live check open | Three-client parity and research-first interface passed; deployment occurred, final probe failed |
+| v0.4.0 | 🎯 Next | Resolve historical archive citations |
+| v0.4.1 | ⬜ Planned | Prepare digitization requests |
+| v0.5.0 | ⬜ Planned | Historical source discovery |
+| v0.6.0 | ⬜ Long term | Research knowledge graph |
+
+## Researcher's journey
+
+| User goal | Status | Acceptance criteria / next action |
+|---|---|---|
+| 🔎 Discover | ✅ | Search and filter metadata consistently across three clients; continue usability improvements. |
+| 📚 Understand | ✅ | Browse hierarchy and readable source context; clarify evidence versus access status. |
+| 🔖 Collect | ✅ | Save/export selections and exchange between clients; multiple named lists and notes remain planned. |
+| 📴 Work offline | ✅ | Chromium full catalogue offline restart; Firefox fixtures; desktop practical installation. Mobile offline and two-version PWA updates still open. |
+| 🧾 Cite | 🎯 | Resolve historical citations, show candidates and evidence, preserve uncertainty and provide copyable citations. |
+| 📄 Request | ⬜ | Check access, prioritize sources, draft requests for human review and manual RACcess submission. |
+| 🕸️ Connect | ⬜ | Find related evidence in local documents and represent sourced relationships. |
+
+## Current release gate
+
+- ✅ Full Chromium and synthetic Chromium/Firefox tests, including offline restart and selection restoration (50459818596).
+- ✅ Three-client test: 11 search cases, six exchanges, three tamper rejections (50459039057).
+- 🟢 Pages deployment job and published commit preflight completed for 1c2857883f4361edffa5694037284203e15243c8.
+- 🔴 Post-deployment live CORS test failed before probe results were produced. Closed diagnostics explain a reproducible UI incompatibility; exact runner exception was not retained. Test correction prepared; live rerun pending.
+- 🟡 Public installation/controlled update check for latest UX/PWA; native Safari, full Firefox/macOS and mobile offline remain separate checks.
+
+## Foundation and engineering milestones
+
+| Version | Status | Validated scope / remaining limitation |
+|---|---|---|
+| v0.1.0–0.1.1 | ✅ | API diagnostics and monitor compatibility |
+| v0.2.0 | ✅ | Extended statistics |
+| v0.2.1 | 🟢 | Global monitor: manual productive run; 23,902 online descriptions reconciled (23,899 objects, 3 collections). First scheduled run and production comparison not confirmed here. |
+| v0.2.2 | ✅ | Serial and two-worker small probe; actual concurrent HTTP overlap not demonstrated, no higher-rate permission inferred. |
+| v0.2.2a | ✅ | Dated SVG reporting, 20 SVGs across three reports. |
+| v0.2.2b | ✅ | Seven-request batch preview; child online filter not reliable in RG12. |
+| v0.2.2c | ⏸ | Direct digital asset HEAD stopped after HTTP 403; no circumvention or untested manifest retrieval. |
+| v0.2.2d | ✅ | 23,106 METS parsed; 2,837 with PREMIS size metadata. |
+| v0.2.2e | ✅ | 23,083 exact METS/EAD associations to 22,809 distinct components; DIMES identity remains separate. |
+| v0.2.2f | ✅ | 1,250 EAD finding aids (two documented repairs), 682,394 components, 654,702 file/item components; incremental transfer/cache reuse across runners open. |
+| v0.2.3 | ✅ | Schema-1 catalogue, 683,644 searchable rows; automated incremental indexing open. |
+| v0.2.3a–c | ✅ | Immutable data release, independent Windows/Linux and native PowerShell checks; 34 cross-language/Pester tests across both OSes. |
+| v0.2.3d | ✅ | Automatic verified cache/provider installation on Windows and Ubuntu; two actual historical releases not yet available for switching. |
+| v0.3.0a | ✅ | Native explorer, 18 cmdlets, 42 Pester cases on Windows/Ubuntu; interactive Out-GridView use confirmed. |
+| v0.3.0b | ✅ | SQLite WASM + OPFS: full Chromium, Firefox/macOS WebKit fixtures; Linux WebKit lacks required OPFS API. |
+| v0.3.0c | 🟢 | Catalogue manager: SHA-256 recheck, synthetic version switching, automatic Pages fallback and existing OPFS migration; real second release pending. |
+| v0.3.0d | 🟢 | Browser hierarchy, table, details, JSON/CSV; full public installation validated for earlier build (50380209085). |
+| CI/CD | ✅ | Parameter-free browser entry points, separated deployment and tests; runtime baseline validated. Live verification regression tracked above. |
+| v0.3.0e | ✅ | PWA shell, OPFS reuse, local selection, desktop install; full offline Chromium and fixture Firefox validated. |
+| v0.3.0f | ✅ | Three-client compatibility (50459039057); research-first UI tests pass. Public live verification tracked separately. |
+
+Historical experiments, failures, methodology and evidence are retained in [documentation](docs/README.md), [dated reports](reports/) and the [previous roadmap](https://github.com/newyear2006/rac-research-toolkit/blob/1c2857883f4361edffa5694037284203e15243c8/ROADMAP.md). Status refers to the tested scope, not universal compatibility.
+
+## Ongoing work across every phase
+
+| Area | Next steps |
 |---|---|
-| v0.1.0–0.1.1 monitor, API compatibility | Validated |
-| v0.2.0 extended statistics | Validated |
-| v0.2.1 global monitor and RF hierarchy | Productive manual integration run; 23,902 online records numerically reconciled (23,899 objects, 3 collections) |
-| Global change detection and schedule | Implemented; follow-up production comparison and first scheduled run pending |
-| v0.2.2 parallel probe | Serial and two-worker small live test passed; actual HTTP overlap not observed; allowed higher rates unknown |
-| v0.2.2a visual reports | Validated: 20 SVGs across three automated reports; publication successful |
-| v0.2.2b batch metadata | Seven-request live preview passed; Colton pagination and file links validated; Children online filter not reliable in RG 12 test |
-| v0.2.2c digital assets | Colton HEAD preview received HTTP 403 twice; stopped; manifest GET not yet tested; diagnostics validated; persistent incremental cache planned |
-| v0.2.2d METS metadata discovery | Validated: all 23,106 METS files processed in bulk; 2,837 with PREMIS size metadata |
-| v0.2.2e EAD/METS crosswalk | Validated: 23,083 exact METS/EAD associations to 22,809 distinct components; DIMES identity remains separate |
-| v0.2.2f bulk metadata analysis and cache | Full GitHub integration validated at pinned commit: 1,250 EAD finding aids (two documented repairs), 682,394 components, 654,702 file/item components, 23,106 METS objects. Automatic incremental transfer pending |
-| v0.2.3 catalogue statistics | Validated: 683,644 searchable rows, including 682,394 components and 1,250 resources; pinned SQLite/FTS5 index, source commit, report and SVG. Automated incremental indexing pending |
-| v0.2.3a data repository / release publishing | Validated: immutable catalogue-2026-12-18-v1, independent Windows/Linux release checks and Python signature comparison |
-| v0.2.3b native PowerShell catalogue module | Validated: eight native cmdlets, Microsoft.Data.Sqlite, read-only and parameterized SQL under Windows and Ubuntu |
-| v0.2.3c cross-repository integration | Validated: 9 Pester + 8 cross-language cases on each of Windows and Ubuntu (34 total); exact JSON equality |
-| v0.2.3d automatic catalogue updates | Validated: Windows and Ubuntu external install/update tests (run 50326658570); prebuilt x64 provider, immutable releases, verified reuse, no SDK/Python invocation in consumer tests. Switching between two actual catalogue releases still pending |
-| v0.3.0a Archive Explorer – local PowerShell | Validated: 42/42 Pester cases on Windows and Ubuntu (run 50334708846); 18 cmdlets; user confirmed local module reload and navigation |
-| v0.3.0b Archive Explorer – browser | Validated: Chromium full 1.22 GB catalogue, Firefox and macOS 26 ARM64 WebKit fixtures, Pages deployed; Edge user confirms local SQLite import and search. Linux WebKit storage API absent; cross-origin release fetch failed in Pages probes. Full Firefox/macOS and native Safari untested |
-| v0.3.0c Browser Catalogue Manager | Validated: runs 50358435648 and 50360398141, full SHA-256 after restart; published in run 50362493303; public mirror Range GET succeeds, cross-origin release CORS blocked. User confirmed existing OPFS migration and complete automatic installation in Chrome. Historical switching validated with synthetic databases; real second release pending. |
-| v0.3.0d Browser Explorer | Preview: interactive local table, detail and hierarchy navigation, local JSON/CSV exchange compatible with PowerShell selection v1, optional public installation E2E. Native browser and cross-client runtime checks pending. |
-| v0.3.0e PWA | Planned: offline shell and exportable research lists |
-| v0.3.0f Three-client verification | Planned: full result parity and browser compatibility monitoring |
-| v0.4.0 Citation Resolver | Planned: local book citation extraction, online/offline archival matches |
-| v0.4.1 Digitization Request Assistant | Planned: identify non-online archival units, verify access and signatures, prepare and prioritize requests locally; manual RACcess submission, no automatic ordering |
-| v0.5.0 Historical Source Discovery | Planned: contextual source retrieval, local text extraction and verification |
-| v0.6.0 research knowledge graph | Long-term possibility |
+| Research UX | Responsive layouts, readable result/detail views, empty/error states, keyboard and screen-reader testing, German/English localization. |
+| Evidence | Immutable catalogue releases, exact source identities, provenance and uncertainty; retain scientific detail behind disclosure controls. |
+| Reliability | Validate controlled PWA update, real historical switching when second catalogue exists, local backups/export, incremental processing. |
+| Privacy | Keep personal research local; no automatic RACcess submission; no public/private data mixing. |
+| Monitoring | Continue bounded, sequential live RAC measurements; maintain compatibility probes without repeated full downloads. |
 
-See `docs/visual-reporting.md`, `docs/batch-metadata-preview.md` and `docs/digital-asset-inventory-preview.md`, `docs/mets-metadata-preview.md`, and `docs/ead-mets-crosswalk-preview.md`. Full PDF contents and personal research books are not committed by default. Published SVG assets use dated immutable paths and checksums for reproducibility and external citation. The monitor continues to store raw metadata and dated reports. No bypassing access limits; prefer caching and low-load bulk metadata alternatives.
+## Engineering conventions
 
-See `docs/bulk-metadata-preview.md`. Personal digitization lists, request history, unpublished book excerpts and private PDFs remain local. Online status is not proof of digitization or access eligibility.
-
-See `docs/catalogue-statistics-preview.md` for the index workflow and local search. No live online status is inferred from a missing METS association.
-
-## Development and working conventions
-
-- PowerShell-first for local research; PowerShell 7.x (currently supported release; module minimum 7.4), no targeted Windows PowerShell 5.1 support. Native result objects, pipeline support, Get-Help and explicit read/write boundaries.
-- Python for bulk processing, testing and alternative CLI; no mandatory local Python dependency for basic PowerShell research.
-- One shared SQLite/FTS5 schema, SQL query rules and scientific evidence semantics. JSON, CSV and XML for exchange. Pester and Python unittest; cross-language comparisons under Windows and Linux.
-- Code in `newyear2006/rac-research-toolkit`; versioned public data and independent integration tests in `newyear2006/rac-research-data`. Release assets, not database Git commits. Never replace historical immutable assets.
-- Explicit full copyable URLs and PowerShell commands in instructions; clearly identify repository and working directory.
-- Private books, extracts, queries, request lists and personally received scans remain local; no automatic RACcess submissions.
-
-See `docs/powershell-catalogue-preview.md` for the native module. Data release: https://github.com/newyear2006/rac-research-data/releases/tag/catalogue-2026-12-18-v1
-
-See `docs/catalogue-updates-preview.md`: retain historical database versions, cache verified downloads, activate only after validation, PowerShell-first, prebuilt provider via immutable release (SDK only on build runners). Actual multi-version switching and automated publication of new catalogues remain pending.
-
-See `docs/archive-explorer-preview.md`: the local explorer is PowerShell-native and works with the existing schema-1 catalogue. Save research selections outside Git, pin the database SHA-256, do not infer availability from METS. Browser exploration is a separate stage; no private research data is published. The user confirmed the original pipeline to Out-GridView worked interactively on Windows.
-
-See `docs/browser-technology-lab.md`. SQLite-WASM + OPFS is the agreed browser architecture; CORS is a measured capability, not a guarantee. Keep a manual file-import path and do not assume storage persistence. After native module updates disconnect, remove the old module and import with `-Force` (or start a fresh PowerShell session).
-
-See `docs/browser-archive-explorer-preview.md`. Preserve the same OPFS directory and database identity across application updates. Default technical tests use small fixtures; full public installation is opt-in to conserve Pages bandwidth. Personal research lists are explicitly saved as local files, never committed. PWA offline launch remains a separate milestone.
+PowerShell 7.4+ (native objects/pipelines, no Windows PowerShell 5.1 target), Python and browser share SQLite/FTS5 and the selection format. Code and immutable public catalogue assets live in separate repositories. Never overwrite historical releases or dated reports. Use reviewed Action runtimes, parameterized read-only SQL, explicit public source references and local private files. After module updates disconnect/remove/reimport with `-Force` or start a fresh PowerShell session. Preserve OPFS names and app scope across updates. See [research UX](docs/research-ux.md) and [documentation maintenance](docs/README.md).

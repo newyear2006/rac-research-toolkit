@@ -34,7 +34,7 @@ Numeric prefixes provide a visual grouping in the GitHub Actions sidebar. Workfl
 - 02 CI: builds and verification; use fixed input versions for reproducibility.
 - 03 Data: processing public archive metadata.
 - 04 Monitoring: scheduled measurements; keep RAC request limits and existing schedules.
-- 05 Backup: reserved; no backup workflow implemented by this patch.
+- 05 Backup: reserved; no automated backup workflow.
 - 06 Maintenance: runtime/dependency checks; no automatic destructive cleanup.
 - 07 Lab: experiments; manual by default. Keep paused probes paused.
 
@@ -42,7 +42,7 @@ Keep workflow filenames stable. Check workflow_run filters, status checks, and a
 
 ## Browser workflows: no parameters
 
-All four entry points have zero manual input fields. Build and unit tests share the same tested site artifact with browser tests; no separate duplicate build workflow. The integration workflow exposes only internal `workflow_call` inputs, not dispatch inputs. The existing browser test workflow URL is unchanged. Chromium and Firefox are required; Linux WebKit and macOS 26 ARM64 remain diagnostic in the normal integration workflow; both are skipped in full-catalogue and production runs to avoid unnecessary runner queues. The build artifact is the development preview; no second public site or OPFS namespace is introduced.
+The four browser entry points (plus Three-Client Integration Tests) have zero manual input fields. Build and unit tests share the same tested site artifact with browser tests; no separate duplicate build workflow. The integration workflow exposes only internal `workflow_call` inputs, not dispatch inputs. The existing browser test workflow URL is unchanged. Chromium and Firefox are required; Linux WebKit and macOS 26 ARM64 remain diagnostic in the normal integration workflow; both are skipped in full-catalogue and production runs to avoid unnecessary runner queues. The build artifact is the development preview; no second public site or OPFS namespace is introduced.
 
 Production publication always tests the exact commit and mirrors the pinned catalogue; it is manual and main-only, using the existing `github-pages` environment. Production and the standalone public installation check share a concurrency group (GitHub may replace a queued run with a newer pending one). A successful live range probe is not a full download test. The public installation workflow validates the deployed manifest against the checked-out pinned catalogue, records both test and deployment commits, and rejects a deployment change at restart. Run it after deployment when desired; no user-selected SHA needed. If the deployed catalogue differs from main, deploy the intended catalogue before testing. The preflight uses only small JSON files.
 
@@ -51,3 +51,7 @@ A successful production run is not an immutable release; the current data and pr
 ## Three-client integration and UX
 
 Ordinary CI also checks Python/WASM parity on identical synthetic database bytes. Run **Three-Client Integration Tests** after relevant search, hierarchy, selection-format or provider changes; it uses one full catalogue download and never publishes. See [Three-client integration and research-first UX](docs/three-client-integration.md).
+
+## If production verification fails
+
+Inspect the failed job before rerunning. The `deploy` job publishes before `live-cors` checks the public origin; failure of that final check does not roll back Pages. Inspect `pages-cors.json` (stage, error, probes) and `public-build.txt`. A closed diagnostic panel must be opened by the browser test; do not make JSON visible by default or weaken the mirror check. If deployment succeeded, a manual [Browser and CORS Compatibility](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/browser-compatibility-monitor.yml) run can measure current public reachability without a second deployment or full download. A separate [Public Installation Test](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/browser-public-installation.yml) verifies the full download and offline restart. For the dated evidence and remaining limits see [Roadmap](ROADMAP.md).
