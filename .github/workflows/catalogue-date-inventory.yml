@@ -1,0 +1,36 @@
+name: '03 📦 Data – Historical Date Inventory'
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Validate reviewed Action runtimes
+        run: python tools/ci/check_action_runtime.py
+      - name: Test date inventory
+        run: python -m unittest discover -s tests -p test_date_inventory.py
+      - name: Verify pinned catalogue and inventory its original dates
+        run: python scripts/date_inventory.py --download --out date-evidence
+      - name: Upload date inventory
+        id: evidence
+        uses: actions/upload-artifact@v6
+        with:
+          name: rac-date-inventory-${{ github.run_id }}-${{ github.run_attempt }}
+          path: date-evidence/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Date inventory summary
+        env:
+          ARTIFACT_URL: ${{ steps.evidence.outputs.artifact-url }}
+        run: |
+          cat date-evidence/date-inventory.md >> "$GITHUB_STEP_SUMMARY"
+          printf '\n[Download complete inventory JSON and Markdown](%s)\n\nToolkit commit: `%s`\n' "$ARTIFACT_URL" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

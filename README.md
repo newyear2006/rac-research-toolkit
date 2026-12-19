@@ -6,7 +6,7 @@ Independent research software for exploring the public metadata of the [Rockefel
 
 [**Open the Archive Explorer**](https://newyear2006.github.io/rac-research-toolkit/) · [Latest monitor report](reports/latest.md) · [Roadmap](ROADMAP.md) · [Documentation](docs/README.md) · [Data releases](https://github.com/newyear2006/rac-research-data/releases)
 
-**Development status (19 December 2026):** v0.3.1a.1 visual explorer UX accepted after production deployment; v0.3.1b standalone archive browsing deployed and usable; v0.3.1b.1 dense-chart refinement implemented, CI pending; v0.3.2 Historical Date Explorer planned; v0.3.0f research-first interface and three-client compatibility validated; Pages deployment and the corrected public compatibility probe passed; monitor visual edition v4 published and all eight practical acceptance checks passed; the full public installation of the latest UX and controlled PWA update remain separate checks. [Evidence and remaining checks](docs/validation-2026-12-19.md).
+**Development status (19 December 2026):** v0.3.1a.1 visual explorer UX accepted after production deployment; v0.3.1b standalone archive browsing deployed and usable; v0.3.1b.1 dense-chart refinement deployed, maintainer reports improved Sunburst; v0.3.2a date inventory implemented, full-catalogue evidence pending; v0.3.0f research-first interface and three-client compatibility validated; Pages deployment and the corrected public compatibility probe passed; monitor visual edition v4 published and all eight practical acceptance checks passed; the full public installation of the latest UX and controlled PWA update remain separate checks. [Evidence and remaining checks](docs/validation-2026-12-19.md).
 
 ## What can I do today?
 
