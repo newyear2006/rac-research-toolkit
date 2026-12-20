@@ -1,6 +1,6 @@
 # RAC Research Toolkit — roadmap
 
-**Status: 2026-12-20.** [Start researching](https://newyear2006.github.io/rac-research-toolkit/) · [README](README.md) · [Evidence](docs/validation-2026-12-19.md) · [Workflows](WORKFLOWS.md)
+**Status: 2026-12-20.** [Start researching](https://newyear2006.github.io/rac-research-toolkit/) · [README](README.md) · [Current checkpoint](docs/development-handoff-2026-12-20.md) · [Earlier evidence](docs/validation-2026-12-19.md) · [Workflows](WORKFLOWS.md)
 
 ✅ Validated in stated scope · 🟢 Published / operational · 🟡 Implemented, verification open · 🔴 Blocked · 🎯 Next · ⬜ Planned · ⏸ Paused
 
@@ -14,8 +14,9 @@
 | Monitor visual edition v4 | ✅ Published and practically validated | Native SVG drill-down, paired views and live DIMES links; 8/8 maintainer acceptance checks passed |
 | v0.3.1a–c | 🟡 a accepted; b deployed and usable, display refinement pending | Visual Archive Explorer: browse instead of requiring a search term |
 | v0.3.2 | 🟡 Schema 2 published, date search deployed, V1→V2 switch accepted; timeline deployed; basic UX positive, minor issues open | Historical Date Explorer: precise date filters, event-centred research and interactive timeline |
-| v0.3.3 | 🟡 a/b/c deployed; d visual research preview, browser CI pending | Global/direct search, statistics and optional digital discovery; weighting and timeline drill-down preview; deep links follow |
-| v0.4.0 | ⬜ Planned after date explorer | Resolve historical archive citations |
+| v0.3.3a–f | ✅ Latest browser gate passed (f.3c); practical multi-tab and selected media access confirmed | Global search, statistics, visual research, deep links, fast startup, shared catalogue service, online discovery and direct media access |
+| v0.3.3g | 🎯 g.1 inventory complete; g.1a offline inspector supplied; g.2 next | Historical image Treemap with synthetic tests first; persistent cache later; external media pause remains |
+| v0.4.0 | ⬜ Planned after historical image Treemap | Resolve historical archive citations |
 | v0.4.1 | ⬜ Planned | Prepare digitization requests |
 | v0.5.0 | ⬜ Planned | Historical source discovery |
 | v0.5.1 | ⬜ Planned | Resumable document text/OCR research and negative-search evidence |
@@ -177,3 +178,5 @@ Retain Playwright as the browser automation framework. Add success screenshots a
 - v0.3.3f.3c: [direct media access](docs/online-discovery-register.md#direct-media-access), primary `/view` action for observed object paths, explicit/independently observed PDF vs optional unconfirmed pattern, no automatic requests, streamlined end points. Browser CI and practical acceptance pending. Pinned sidecar and filter counts remain unchanged. Preserve original title, consider optional orthographic variants in v0.5.0; page/canvas linking in v0.4.0, text-layer extraction, page-specific quality and targeted OCR/HTR in v0.5.1. No bulk media retrieval.
 
 - v0.3.3f.3c browser evidence run 50674943552 (build 3ff1961): Chromium full and fixture, Firefox fixture passed; 30 screenshots, unchanged register counts, offline and multi-tab behavior. Public final deployment and external media access are separate. v0.3.3g.1: [offline IIIF thumbnail candidate inventory](docs/thumbnail-inventory.md), pinned EAD/METS and online register, structured photo evidence vs title/ancestor hints, distinct ancestor coverage and literal image references. Implemented; full CI inventory pending. v0.3.3g.2: asynchronous historical image Treemap with synthetic-image tests first; v0.3.3g.3: optional persistent quota-aware media cache. Live image/manifest retrieval stays paused until access conditions are resolved; no guessed service IDs, image mirroring or automatic requests. Citation Resolver, OCR/HTR and cross-archive adapters follow.
+
+- v0.3.3g.1 full inventory run `50683010359`: 276 candidate nodes (1 saved genre observation, 42 own-title hints, 233 ancestor hints), 0 confirmed thumbnail URLs; 1,250 EAD and 23,106 METS files verified. v0.3.3g.1a standalone offline inspector applied by maintainer; optional manual diagnostic only, no deployment. Next v0.3.3g.2: local synthetic-image prototype; keep live media pause in force. See [current checkpoint](docs/development-handoff-2026-12-20.md).

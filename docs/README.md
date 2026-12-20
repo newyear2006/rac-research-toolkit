@@ -1,12 +1,13 @@
 # Documentation — start here
 
-Current guide as of 2026-12-19. [Project overview](../README.md) · [Roadmap](../ROADMAP.md) · [Workflow index](../WORKFLOWS.md) · [Validation checkpoint](validation-2026-12-19.md)
+Current guide as of 2026-12-20. [Current development checkpoint / new chat](development-handoff-2026-12-20.md). [Project overview](../README.md) · [Roadmap](../ROADMAP.md) · [Workflow index](../WORKFLOWS.md) · [Validation checkpoint](validation-2026-12-19.md)
 
 ## For researchers and maintainers
 
 | Guide | Purpose / current status |
 |---|---|
 | [Development handoff](../AGENTS.md) | Repository context, update delivery and verification conventions |
+| [Current development checkpoint](development-handoff-2026-12-20.md) | Start here for a new chat: verified state, source pins, pending work and collaboration rules |
 | [Research-first UX](research-ux.md) | Current design principles for new features |
 | [Browser PWA](browser-pwa-preview.md) | Current offline storage, install, update and selection behavior |
 | [Three-client integration](three-client-integration.md) | Current search/list interoperability and Python selection commands |
@@ -23,7 +24,8 @@ Current guide as of 2026-12-19. [Project overview](../README.md) · [Roadmap](..
 | [Media availability register preview](media-availability-register.md) | Offline exact catalogue join, manual media evidence and bulk coverage assessment |
 | [Offline identity crosswalk](media-offline-crosswalk.md) | Deterministic RAC identity hypothesis, full offline reconciliation and reusable evidence boundaries |
 | [Online discovery register candidate](online-discovery-register.md) | Catalogue-bound compact sidecar, evidence states and future activation contract |
-| [Historical image Treemap candidate inventory](thumbnail-inventory.md) | Offline photographic evidence, IIIF preview and cache design, no live requests |
+| [Historical image Treemap candidate inventory](thumbnail-inventory.md) | Completed offline photographic evidence, IIIF preview and cache design, no live requests |
+| [Offline IIIF inspector](iiif-manifest-inspector.html) | Optional local technical diagnostic; see the inventory guide for instructions |
 | [Visual reporting](visual-reporting.md) | Dated immutable SVGs and reproducibility |
 | [Action runtime maintenance](action-runtime-maintenance.md) | Reviewed runtime baseline, dependency upgrade rules |
 

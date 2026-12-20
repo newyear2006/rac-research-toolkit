@@ -6,9 +6,7 @@ Independent research software for exploring the public metadata of the [Rockefel
 
 [**Open the Archive Explorer**](https://newyear2006.github.io/rac-research-toolkit/) · [Latest monitor report](reports/latest.md) · [Roadmap](ROADMAP.md) · [Documentation](docs/README.md) · [Data releases](https://github.com/newyear2006/rac-research-data/releases)
 
-**Development status (19 December 2026):** v0.3.1a.1 visual explorer UX accepted after production deployment; v0.3.1b standalone archive browsing deployed and usable; v0.3.1b.1 dense-chart refinement deployed, maintainer reports improved Sunburst; v0.3.2a full date inventory validated; v0.3.2b full date model and FTS benchmark validated; schema-2 candidate and legacy three-client checks validated; v0.3.2c precise date search and schema-2 release deployed in run 50541797370; maintainer confirmed the existing V1 search and explicit V2 installation/search; v0.3.2d historical timeline deployed in run 50595508544; maintainer reports good basic appearance, minor UX review open; v0.3.3a global/direct search deployed in run 50602679802; v0.3.3b full-result research statistics validated and deployed in run 50606331221; v0.3.3c optional digital discovery deployed in run 50609577963; v0.3.3d visual weights, timeline drill-down and digital filter passed browser CI run 50611565784 (publication completion not independently checked); v0.3.3e shareable research links and explicit media-link resolution implemented ([Deep links and historical sources](docs/research-links.md), browser/native CI pending); v0.3.0f research-first interface and three-client compatibility validated; Pages deployment and the corrected public compatibility probe passed; monitor visual edition v4 published and all eight practical acceptance checks passed; the full public installation of the latest UX and controlled PWA update remain separate checks. [Evidence and remaining checks](docs/validation-2026-12-19.md).
-
-**20 December follow-up:** maintainer confirms v0.3.3e.2 multi-tab use and PWA-to-browser deep links (some under one second; PWA/browser transition still takes 5–7 seconds). Formal CI evidence pending. v0.3.3f begins with a read-only [METS media inventory](docs/media-inventory.md); no live media checks or new catalogue release.
+**Development status (20 December 2026):** v0.3.3f.3c Direct Media Access passed full Chromium and Chromium/Firefox fixture browser tests (run 50674943552, build 3ff1961). The maintainer has practically confirmed multi-tab research, deep links, the DIMES viewer and selected PDF access. v0.3.3g.1 completed the offline photo candidate inventory; v0.3.3g.1a is a local diagnostic inspector, not a PWA release. Next: synthetic-image Historical Image Treemap prototype, followed by a separate cache and access review. No automatic external image retrieval is enabled. See the [current development checkpoint](docs/development-handoff-2026-12-20.md) for precise evidence, version pins, open issues and continuation instructions. Earlier validation is preserved in [the dated record](docs/validation-2026-12-19.md).
 
 ## What can I do today?
 
@@ -30,7 +28,7 @@ The catalogue contains **metadata, not a full-text corpus of archival documents*
 3. Open an archival record, browse its context and add relevant records to your selection. Explicitly save or export your list.
 4. For offline use, wait for the offline application to be ready and optionally install it through your browser's app menu. Reopen using the same profile. Source websites and live availability checks require connectivity.
 
-The v0.3.1a [visual explorer preview](docs/visual-archive-explorer.md) is validated in browser CI and deployed with the accepted UX correction v0.3.1a.1: paired Treemap/Sunburst views of loaded, filtered descriptions grouped by finding aid. The v0.3.1b preview adds an independent archive-root entry and on-demand EAD drill-down with subtree description counts; required browser CI is pending.
+The [Visual Archive Explorer](docs/visual-archive-explorer.md) supports independent archive-root browsing and on-demand EAD drill-down. The [online discovery sidecar](docs/online-discovery-register.md) adds snapshot-based digital filters and direct DIMES viewer links. Historical photo thumbnails are a planned enhancement, not currently available.
 
 The v0.3.3a preview adds global/direct search scopes, count-only results and matching timeline filters on schema 2; see [Historical Date Explorer and metadata search](docs/historical-date-explorer.md). Legacy queries remain unchanged.
 
@@ -40,7 +38,7 @@ Technical diagnostics are available on demand; they are not the starting point f
 
 | Next capabilities | Research benefit |
 |---|---|
-| 🎯 Visual Archive Explorer (v0.3.1b–c) | Extend the visual preview with on-demand archive hierarchy, drill-down and research actions. |
+| 🎯 Historical Image Treemap (v0.3.3g) | Add optional illustrative source previews while keeping hierarchy, weighting and offline navigation independent of images. |
 | 🧾 Citation Resolver (v0.4.0) | Match historical citations in books or notes to candidate archival records, with evidence and uncertainty. |
 | 📄 Digitization Request Assistant (v0.4.1) | Verify signatures and access conditions, prioritize documents and prepare requests for manual submission. |
 | 🔍 Historical Source Discovery (v0.5.0) | Discover and compare sources in locally available books and documents. |

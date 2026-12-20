@@ -1,6 +1,6 @@
 # Development handoff
 
-Read `README.md`, `ROADMAP.md`, `docs/README.md`, the latest dated validation record and `WORKFLOWS.md` before implementing. The repository is the durable project context; historical notes are not current instructions. Use the actual source tree and tests as well as documentation. Use the current roadmap and dated evidence for release status; do not infer acceptance from implementation. Update both when this changes.
+Start with the latest linked [development checkpoint](docs/development-handoff-2026-12-20.md), then read `README.md`, `ROADMAP.md`, `docs/README.md`, the relevant dated validation records and `WORKFLOWS.md` before implementing. The repository is the durable project context; historical notes are not current instructions. Use the actual source tree and tests as well as documentation. Use the current roadmap and dated evidence for release status; do not infer acceptance from implementation. Update both when this changes.
 
 ## Repository boundaries and principles
 
@@ -18,3 +18,5 @@ This restriction applies only to the maintainer's repository-update process. It 
 Provide full, visible, copyable workflow/run URLs (in chat, a small copy icon directly after the URL where supported, not a large button). Specify dispatch inputs and exact artifact(s) to return. The maintainer uploads workflow artifacts for analysis. Distinguish locally run tests, artifact evidence, maintainer browser acceptance and untested behavior. Record results with dates and commit/run identifiers, and update roadmap and documentation. Do not mark planned features complete without evidence.
 
 For chat handoff, the maintainer uses `Export-RacProjectContext.ps1` to export both local repositories into one ZIP with Git status, HEAD, recent history and an inclusion/exclusion inventory. The export is a snapshot, not a full clone; inspect its metadata before assuming it matches remote main. Use the latest export as the patch basis, and request a new export when the local state diverges or cannot be verified. No full SQLite release is needed for routine source review.
+
+For each milestone, update the current checkpoint pointer and document what actually passed, what the maintainer observed, what remains untested and the exact next action. Prefer offline analysis (A); if necessary, consider a separate resumable acquisition repository (C) subject to archive access rules; contact the archive (B) as a last resort or when necessary to clarify restrictions. Never treat a previous denial as permission to retry via a different runner. The standalone IIIF inspector is optional; do not make manual capture a prerequisite for synthetic-image UI development.
