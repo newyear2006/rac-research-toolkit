@@ -1,9 +1,9 @@
 import {validDay,SCALES,drillBins} from './timeline.mjs';
-const enums={view:['search','visual','timeline'],scope:['legacy','global','direct'],dateMatch:['overlap','contained','exact'],digital:['any','only'],mets:['any','linked','unlinked'],chart:['treemap','sunburst'],weight:['descriptions','mets','ratio'],zoom:SCALES};
+const enums={view:['search','visual','timeline'],scope:['legacy','global','direct'],dateMatch:['overlap','contained','exact'],digital:['any','only','known','online','new','historical','direct'],mets:['any','linked','unlinked'],chart:['treemap','sunburst'],weight:['descriptions','mets','ratio'],zoom:SCALES};
 const flags=new Set(['phrase','resources','unknown','autorun']);
 const dates=new Set(['from','to','event','anchor','selected']);
 const ints={yearFrom:[1,9999],yearTo:[1,9999],limit:[1,1000],before:[0,3660],after:[0,3660],node:[1,Number.MAX_SAFE_INTEGER]};
-const strings=new Set(['q','aid','component','uri','box','folder','level','catalogue','path']);
+const strings=new Set(['q','aid','component','uri','box','folder','level','catalogue','path','discovery']);
 export function parseResearchLink(input){
  const p=new URLSearchParams(input),out={};if(!p.has('view'))return null;
  for(const [k,v] of p){if(!(Object.hasOwn(enums,k)||flags.has(k)||dates.has(k)||Object.hasOwn(ints,k)||strings.has(k)||k==='v'))continue;
@@ -12,6 +12,7 @@ export function parseResearchLink(input){
   if(k==='v'&&v!=='1'||Object.hasOwn(enums,k)&&!enums[k].includes(v)||flags.has(k)&&!['true','false'].includes(v)||dates.has(k)&&!validDay(v)||Object.hasOwn(ints,k)&&(!/^\d+$/.test(v)||!Number.isSafeInteger(Number(v))||Number(v)<ints[k][0]||Number(v)>ints[k][1]))throw Error('Ungültiger Linkparameter: '+k);
   out[k]=v;
  }
+ if(out.discovery&&!/^rac-online-discovery-[0-9]{4}-[0-9]{2}-[0-9]{2}-v[1-9][0-9]*$/.test(out.discovery))throw Error('Ungültige Registerversion');
  if(out.node&&!out.catalogue)throw Error('Numerische Archiv-ID benötigt eine Katalogversion');
  if(out.catalogue&&!/^catalogue-[A-Za-z0-9._-]+$/.test(out.catalogue))throw Error('Ungültige Katalogversion');
  if(out.from&&out.to&&out.from>out.to||out.yearFrom&&out.yearTo&&Number(out.yearFrom)>Number(out.yearTo)||(out.from||out.to)&&(out.yearFrom||out.yearTo))throw Error('Ungültige Datumsgrenzen');

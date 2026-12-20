@@ -1,3 +1,4 @@
+import {ensureDiscovery,discoveryIds,discoveryStatus} from './online-discovery.mjs';
 import {decorate,details,resolveArchive,children,findingAids,hierarchy,makeSelection,readSelection} from './explorer-data.mjs';
 import {catalogueStream} from './zip.mjs';
 import {timeline} from './timeline.mjs';
@@ -113,11 +114,12 @@ async function autoDownload(assetURL){
   step('download-'+route.kind);try{return {...await download(route.url),attemptFailures:failures};}catch(e){failures.push({kind:route.kind,error:String(e.message||e)});postMessage({diagnostic:{stage:'download-fallback',...failures.at(-1)}});}
  }throw Error('Kein Downloadweg erfolgreich. Lokale ZIP/SQLite-Datei auswählen. '+JSON.stringify(failures));
 }
-function timelineQuery(q){step('timeline');check(db,'Open verified catalogue first');return timeline(db,activeManifest.schema_version,q);}
-function search(q){step('search');check(db,'Open verified catalogue first');const t=now(),s=querySpec(q,activeManifest.schema_version),result=q.count_only?[]:rows(db,s.sql,s.bind),total=(q.date||q.date_from||q.date_to||q.digital_only||q.count_only||(q.search_scope&&q.search_scope!=='legacy'))?rows(db,s.countSql,s.countBind)[0].total:null;return {query:q,total,returned:result.length,ms:Math.round(now()-t),results:result.map(r=>decorate(db,r,activeManifest))};}
+const snapshotIds=q=>q.digital_mode?discoveryIds(db,q.digital_mode):null;
+function timelineQuery(q){step('timeline');check(db,'Open verified catalogue first');return timeline(db,activeManifest.schema_version,q,snapshotIds(q));}
+function search(q){step('search');check(db,'Open verified catalogue first');const t=now(),s=querySpec(q,activeManifest.schema_version,snapshotIds(q)),result=q.count_only?[]:rows(db,s.sql,s.bind),total=(q.date||q.date_from||q.date_to||q.digital_only||q.digital_mode||q.count_only||(q.search_scope&&q.search_scope!=='legacy'))?rows(db,s.countSql,s.countBind)[0].total:null;return {query:q,total,returned:result.length,ms:Math.round(now()-t),results:result.map(r=>decorate(db,r,activeManifest))};}
 function explore(op,...args){step('explorer-'+op);check(db&&activeManifest,'Open verified catalogue first');const fn={details,resolveArchive,children,findingAids,hierarchy}[op];check(fn,'Unknown explorer operation');return fn(db,activeManifest,...args);}
 async function selection(op,input,label){step('selection-'+op);check(db&&activeManifest,'Open verified catalogue first');const result=op==='export'?makeSelection(db,activeManifest,input,label):op==='import'?readSelection(db,activeManifest,input):null;check(result,'Unknown selection operation');await hashStored(db,hashFactory,activeManifest.database,(n,total)=>progress('OPFS SHA-256',n,total));return result;}
-function searchStatistics(q){step('search-statistics');check(db,'Open verified catalogue first');const t=now(),s=statisticsSpec(q,activeManifest.schema_version);return {rows:rows(db,s.sql,s.bind),ms:Math.round(now()-t)};}
+function searchStatistics(q){step('search-statistics');check(db,'Open verified catalogue first');const t=now(),s=statisticsSpec(q,activeManifest.schema_version,snapshotIds(q));return {rows:rows(db,s.sql,s.bind),ms:Math.round(now()-t)};}
 // Request context is supplied by the calling tab, never inherited from the previous request.
 async function attachActive(tag){
  if(!tag)return;
@@ -134,7 +136,7 @@ async function attachActive(tag){
  }finally{manifest=selected;}
 }
 let chain=Promise.resolve();onmessage=({data:{id,op,args=[],context}})=>{chain=chain.then(async()=>{try{
- const fn={init,install,reopen,download,autoDownload,search,list,select,verifyStored,explore,selection,timelineQuery,searchStatistics}[op];check(fn,'Unknown operation');
+ const fn={init,install,reopen,download,autoDownload,search,list,select,verifyStored,explore,selection,timelineQuery,searchStatistics,discoveryStatus:()=>discoveryStatus(db)}[op];check(fn,'Unknown operation');
  check(context&&Array.isArray(context.config),'Missing catalogue service context');
  const identity=JSON.stringify(context.config);let initialEnv;
  if(!initialized){initialEnv=await init(...context.config);initialized=true;configIdentity=identity;}
@@ -144,7 +146,7 @@ let chain=Promise.resolve();onmessage=({data:{id,op,args=[],context}})=>{chain=c
  if(op==='init'){result=initialEnv??await environment();}
  else{
   // Only operations which actually access the active database need to attach it.
-  if(['search','explore','selection','timelineQuery','searchStatistics'].includes(op))await attachActive(context.active);
+  if(['search','explore','selection','timelineQuery','searchStatistics','discoveryStatus'].includes(op)){await attachActive(context.active);if(db)await ensureDiscovery(db,activeManifest);}
   else if(context.active&&connections.has(context.active)){db=connections.get(context.active);activeManifest=versions.get(context.active);}
   else if(context.active)activeManifest=versions.get(context.active); // list/select retain tab identity after failover
   result=await fn(...args);

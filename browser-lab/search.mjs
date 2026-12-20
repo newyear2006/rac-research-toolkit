@@ -16,7 +16,7 @@ export function expandedMatch(q,schema){
 // never inherited descendant evidence. Same predicate in search and timeline.
 export const digitalIdsSql="SELECT node_id FROM digital_objects WHERE status='exact' AND node_id IS NOT NULL UNION SELECT id FROM nodes WHERE dimes_links<>'[]' AND json_array_length(dimes_links)>0";
 export const digitalMatch=`n.id IN (${digitalIdsSql})`;
-export function querySpec(q,schema='1'){
+export function querySpec(q,schema='1',snapshotIds=null){
 
   const where=q.include_resources?[]:["n.kind='component'"], bind=[];
   let join='',score='NULL',order='n.aid,n.id';
@@ -48,7 +48,7 @@ export function querySpec(q,schema='1'){
     where.push('(n.id IN (SELECT d.node_id FROM archival_date_fields d WHERE '+parts.join(' AND ')+')'+(q.include_unknown_dates?' OR NOT EXISTS (SELECT 1 FROM archival_date_fields d WHERE d.node_id=n.id AND d.lower_bound IS NOT NULL)':'')+')');
   }else if(mode!=='overlap')throw Error('Date match requires date bounds');
   for(const typ of ['box','folder'])if(q[typ]){where.push('EXISTS (SELECT 1 FROM containers c WHERE c.node_id=n.id AND c.type=? AND c.value=?)');bind.push(typ,String(q[typ]));}
-  if(q.digital_only)where.push(digitalMatch);
+  if(q.digital_mode){if(!Array.isArray(snapshotIds))throw Error('Online Discovery Register nicht verfügbar');where.push('n.id IN (SELECT value FROM json_each(?))');bind.push(JSON.stringify(snapshotIds));}else if(q.digital_only)where.push(digitalMatch);
   if(['linked','unlinked'].includes(q.mets))where.push((q.mets==='unlinked'?'NOT ':'')+'EXISTS (SELECT 1 FROM digital_objects d WHERE d.node_id=n.id)');
   if(where.length===(q.include_resources?0:1))throw Error('At least one search/filter required');
   const limit=Number(q.limit||30);if(!Number.isInteger(limit)||limit<1||limit>1000)throw Error('Limit 1..1000');const countSql=`SELECT count(*) AS total FROM nodes n ${join} WHERE ${where.join(' AND ')}`,countBind=[...bind];bind.push(limit);
@@ -56,8 +56,8 @@ export function querySpec(q,schema='1'){
 }
 
 // Full-result statistics, never based on the displayed LIMIT. Field counts are non-additive.
-export function statisticsSpec(q,schema='1'){
-  const s=querySpec(q,schema),scope=q.search_scope||'legacy',bind=[...s.countBind];
+export function statisticsSpec(q,schema='1',snapshotIds=null){
+  const s=querySpec(q,schema,snapshotIds),scope=q.search_scope||'legacy',bind=[...s.countBind];
   const fields=['title','hierarchy','description','terms','signature','date_text'].filter(f=>scope!=='direct'||f!=='hierarchy').map(f=>[f,'catalogue_fts']);
   if(scope!=='legacy')fields.push(...['access_notes','use_notes','aspace_uri'].map(f=>[f,'catalogue_extra_fts']));
   if(scope==='global')fields.push(['mets_title','catalogue_mets_fts']);

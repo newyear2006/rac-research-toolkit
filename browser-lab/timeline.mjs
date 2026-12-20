@@ -27,9 +27,9 @@ export function panAnchor(anchor,scale,direction){if(!validDay(anchor)||!SCALES.
 export function eventWindow(day,before,after){if(!validDay(day)||![before,after].every(n=>Number.isInteger(n)&&n>=0&&n<=3660))throw Error('Invalid event window');return {from:addDays(day,-before),to:addDays(day,after)};}
 // Count each description once per bin, by its strongest matching own date field.
 // A single-day field may be uncertain; "exact" refers to precision only.
-export function timeline(db,schema,q){if(String(schema)!=='2')throw Error('Timeline requires catalogue schema 2');const bins=q.range?drillBins(q.range,q.scale):timelineBins(q.anchor,q.scale), match=literalMatch(q.query,q.phrase);const filters=[],bind=[],started=performance.now();
+export function timeline(db,schema,q,snapshotIds=null){if(String(schema)!=='2')throw Error('Timeline requires catalogue schema 2');const bins=q.range?drillBins(q.range,q.scale):timelineBins(q.anchor,q.scale), match=literalMatch(q.query,q.phrase);const filters=[],bind=[],started=performance.now();
  // Resolve the direct evidence once per timeline request, not once per bin.
- if(q.digital_only){filters.push('n.id IN (SELECT value FROM json_each(?))');bind.push(JSON.stringify(rows(db,digitalIdsSql).map(r=>r.node_id)));}
+ if(q.digital_mode){if(!Array.isArray(snapshotIds))throw Error('Online Discovery Register nicht verfügbar');filters.push('n.id IN (SELECT value FROM json_each(?))');bind.push(JSON.stringify(snapshotIds));}else if(q.digital_only){filters.push('n.id IN (SELECT value FROM json_each(?))');bind.push(JSON.stringify(rows(db,digitalIdsSql).map(r=>r.node_id)));}
  if(!q.include_resources)filters.push("n.kind='component'");
  const expanded=expandedMatch(q,schema);
  if(expanded){filters.push('n.id IN ('+expanded.sql+')');bind.push(...expanded.bind);}

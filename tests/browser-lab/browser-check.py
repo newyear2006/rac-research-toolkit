@@ -270,6 +270,17 @@ def check_discovery(page,ev,full,expected):
  assert shapes.evaluate_all('es=>es.every(e=>Number(e.dataset.archiveWeight)>0 && Number(e.dataset.archiveWeight)<=1)')
  if full:visual_evidence(page,ev,'#archive-visual','archive-ratio-weight')
  weight.select_option('descriptions');assert shapes.count()==expected
+
+ if full:
+  assert page.locator('#discoveryStatus').get_attribute('data-available')=='true'
+  for mode,count in [('known',24180),('online',23902),('new',1371),('historical',278),('direct',15)]:
+   page.locator('#archiveDigitalOnlyMode').select_option(mode);ready()
+   assert int(info.get_attribute('data-discovery-matches'))==count,(mode,info.inner_text())
+  page.locator('#archiveDigitalOnlyMode').select_option('only');ready();toggle.uncheck();ready()
+  ev.log('discovery-register-filters-passed',counts=[24180,23902,1371,278,15],offline=page.evaluate('!navigator.onLine'))
+ else:
+  assert page.locator('#discoveryStatus').get_attribute('data-available')=='false'
+  assert page.locator('#archiveDigitalOnlyMode').is_hidden()
  ev.log('archive-weighting-passed',fullCatalogue=full,offline=page.evaluate('!navigator.onLine'),rootMets=root_mets,ratioBranches=filtered)
  ev.log('digital-discovery-passed',fullCatalogue=full,offline=page.evaluate('!navigator.onLine'),rootLinkedDescriptions=root_linked,rootMetsObjects=root_mets,filteredRoots=filtered,indexBuildMs=index_ms,rootLoadMs=root_ms,filteredRootMs=warm_ms,leafDepth=depth)
 
@@ -510,6 +521,48 @@ def check_deep_links(browser_type,profile,site_url,ev,full):
     assert not any('catalogue.sqlite.zip' in x for x in requests)
     ev.log('deep-link-passed',view=view,offline=True,fullCatalogue=full)
 
+
+def check_discovery_links(browser_type,profile,site_url,ev,full):
+ ev.stage='discovery-register-deep-links'
+ tag='catalogue-2026-12-19-v2' if full else 'catalogue-fixture-v2'
+ version='rac-online-discovery-2026-12-18-v1'
+ with browser_type.launch_persistent_context(str(profile),headless=True,accept_downloads=True) as ctx:
+  ctx.set_offline(True)
+  page=ctx.pages[0] if ctx.pages else ctx.new_page();requests=[];page.on('request',lambda r:requests.append(r.url))
+  def open_link(p,view,mode,**extra):
+   response=p.goto(site_url+'?'+urllib.parse.urlencode({'v':'1','view':view,'catalogue':tag,'digital':mode,'discovery':version,**extra}),timeout=60000)
+   assert response and response.from_service_worker
+   p.wait_for_function("document.querySelector('#catalogueReady').dataset.state==='ready' && /Recherchelink (angewendet|konnte nicht)/.test(document.querySelector('#researchLinkStatus').textContent)",timeout=300000)
+   return p.locator('#researchLinkStatus').inner_text()
+  with ev.watch(page):
+   msg=open_link(page,'search','online',resources='true',autorun='true')
+   if not full:
+    assert 'konnte nicht' in msg and 'Register' in msg
+    assert page.locator('#searchStatus').inner_text()==''
+    ev.log('discovery-register-incompatible-catalogue-passed',offline=True)
+    return
+   assert msg.startswith('Recherchelink angewendet')
+   assert page.locator('#searchStatus').inner_text()=='23.902 Treffer insgesamt · 30 geladen'
+   assert page.locator('#digitalOnlyMode').input_value()=='online'
+   page.evaluate("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__copiedLink=text;}}})")
+   page.locator('#linkPin').uncheck();page.locator('#share-search').click();page.wait_for_function("!!window.__copiedLink")
+   link=urllib.parse.parse_qs(urllib.parse.urlsplit(page.evaluate('window.__copiedLink')).query)
+   assert link['digital']==['online'] and link['discovery']==[version] and link['catalogue']==[tag]
+   second=ctx.new_page();second.on('request',lambda r:requests.append(r.url))
+   with ev.watch(second):
+    assert open_link(second,'visual','direct',node='445385',aid='FA426.xml').startswith('Recherchelink angewendet')
+    info=second.locator('#archiveCurrentDigital');assert info.locator('a[href="https://iiif.rockarch.org/pdfs/DjzRLg9zn6HqHRG2JuT29D"]').count()==1
+    assert 'Manueller Zugriff gemeldet am 2026-12-20' in info.inner_text()
+    assert info.locator('a[href="https://dimes.rockarch.org/objects/DjzRLg9zn6HqHRG2JuT29D"]').count()==1
+    assert page.locator('#searchStatus').inner_text()=='23.902 Treffer insgesamt · 30 geladen'
+   second.close()
+   assert open_link(page,'timeline','online',zoom='day',anchor='1963-11-22',event='1963-11-22',resources='true').startswith('Recherchelink angewendet')
+   assert page.locator('#timelineDigitalOnlyMode').input_value()=='online'
+   page.locator('#timelineUseBin').click();page.wait_for_function("document.querySelector('#searchStatus').textContent.includes('Treffer insgesamt') && !document.querySelector('#search').disabled",timeout=120000)
+   assert page.locator('#digitalOnlyMode').input_value()=='online'
+   assert not any('catalogue.sqlite.zip' in r or 'api.rockarch.org' in r or 'iiif.rockarch.org' in r for r in requests)
+   ev.log('discovery-register-deep-links-passed',offline=True,fullCatalogue=True,searchTotal=23902,sharedTabs=True,explicitPdf=True,timelineTransfer=True)
+
 def check_shared_offline(browser_type,profile,site_url,ev,full,reference,second_reference):
  """Two independent versions, one owner, no network, automatic owner transfer."""
  primary='catalogue-2026-12-19-v2' if full else 'catalogue-fixture-v1'
@@ -647,6 +700,7 @@ def check(browser_type,site_url,file,bad,profile,full,ev,expected_version):
  offline=offline_restart(browser_type,profile,site_url,ev,reference if full else multi['secondReference'],full,expected_version) if browser_type.name in ('chromium','firefox') else {'status':'not-tested','reason':'Diagnostic WebKit; offline emulation not required'}
  if browser_type.name in ('chromium','firefox'):
   check_deep_links(browser_type,profile,site_url,ev,full)
+  check_discovery_links(browser_type,profile,site_url,ev,full)
   check_shared_offline(browser_type,profile,site_url,ev,full,reference,reference if full else multi['secondReference'])
  return {'offline':offline,'multiVersion':multi,'status':'passed','fullCatalogue':full,'first':first,'restart':second,'restartEvidence':evidence,'networkRequestsOnRestart':requests}
 

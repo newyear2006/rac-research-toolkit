@@ -1,6 +1,6 @@
 // A single page owns the dedicated OPFS worker. All pages (including the owner)
 // use the same request protocol. The worker's original OPFS lock remains authoritative.
-const RETRYABLE=new Set(['init','list','select','reopen','search','explore','timelineQuery','searchStatistics']);
+const RETRYABLE=new Set(['init','list','select','reopen','search','explore','timelineQuery','searchStatistics','discoveryStatus']);
 export function createCatalogueService({locks=navigator.locks,channelFactory=name=>new BroadcastChannel(name),workerFactory=()=>new Worker(new URL('./worker.mjs',import.meta.url),{type:'module'}),id=crypto.randomUUID(),scope=new URL('./',import.meta.url).href,discoveryMs=500,timeoutMs=900000}={}){
  if(!locks||typeof channelFactory!=='function')throw Error('Gemeinsamer Katalogdienst benötigt Web Locks und BroadcastChannel.');
  const channel=channelFactory('rac-catalogue-service-v1:'+scope),abort=new AbortController();

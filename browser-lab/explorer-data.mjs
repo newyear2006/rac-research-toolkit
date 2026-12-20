@@ -1,3 +1,4 @@
+import {discoveryOwn,discoveryRollup,discoveryIds,MODES} from './online-discovery.mjs';
 import {rows,one} from './sql.mjs';
 const requireThat=(ok,message)=>{if(!ok)throw Error(message);};
 const validId=id=>{requireThat(Number.isSafeInteger(id)&&id>0,'Invalid node ID');return id;};
@@ -22,7 +23,7 @@ function digitalIndex(db){
 }
 export function digitalEvidence(db,id){return digitalIndex(db).get(id)??emptyDigital;}
 export function explicitDigitalUrls(value){return JSON.parse(value||'[]').filter(p=>typeof p==='string'&&/^\/(objects|collections)\/[A-Za-z0-9]+$/.test(p)).map(p=>'https://dimes.rockarch.org'+p);}
-export const decorate=(db,r,m)=>({...r,digital_evidence:digitalEvidence(db,r.id),source_url:source(m,r.aid),online_status:'not_verified'});
+export const decorate=(db,r,m)=>({...r,digital_evidence:digitalEvidence(db,r.id),source_url:source(m,r.aid),online_status:'not_verified',discovery:discoveryOwn(db,r.id)});
 const columns='n.id,n.aid,n.kind,n.parent_id,n.title,n.level,n.date_text,n.signature,n.component_id,n.aspace_uri,f.blob';
 const join='FROM nodes n JOIN findings f ON f.aid=n.aid';
 export function node(db,m,id){const r=rows(db,`SELECT n.*,f.blob,f.xml_status,f.header_status ${join} WHERE n.id=?`,[validId(id)])[0];requireThat(r,'Node not found');return decorate(db,r,m);}
@@ -43,7 +44,8 @@ export function findingAids(db,m,filter='',limit=100){requireThat(typeof filter=
 // The synthetic archive root contains the resource nodes, not a new catalogue identity.
 // A resource owns all nodes with its aid in the published schema. Below it, follow parent_id.
 export function hierarchy(db,m,id=null,digitalOnly=false){
- requireThat(typeof digitalOnly==='boolean','Invalid discovery mode');
+ requireThat(typeof digitalOnly==='boolean'||MODES.includes(digitalOnly),'Invalid discovery mode');
+ const snapshotMode=typeof digitalOnly==='string'?digitalOnly:null;if(snapshotMode)discoveryIds(db,snapshotMode);
  const current=id===null?null:node(db,m,id);
  const result=id===null?rows(db,`SELECT n.id,n.aid,n.title,n.level,
    (SELECT count(*) FROM nodes d WHERE d.aid=n.aid) AS value,
@@ -55,10 +57,10 @@ export function hierarchy(db,m,id=null,digitalOnly=false){
  SELECT n.id,n.aid,n.title,n.level,t.value,
    EXISTS(SELECT 1 FROM nodes c WHERE c.parent_id=n.id) AS expandable
  FROM totals t JOIN nodes n ON n.id=t.branch ORDER BY t.value DESC,n.id`,[id]);
- const all=result.map(r=>({...r,digital_evidence:digitalEvidence(db,r.id)}));
- const visible=digitalOnly?all.filter(r=>r.digital_evidence.linked_descriptions>0):all;
+ const all=result.map(r=>({...r,digital_evidence:digitalEvidence(db,r.id),discovery_counts:discoveryRollup(db,r.id)}));
+ const visible=snapshotMode?all.filter(r=>r.discovery_counts[snapshotMode]>0):digitalOnly?all.filter(r=>r.digital_evidence.linked_descriptions>0):all;
  const sum=(key)=>visible.reduce((n,r)=>n+r.digital_evidence[key],0);
- return {current:current&&{id:current.id,aid:current.aid,title:current.title,level:current.level,digital_evidence:current.digital_evidence,digitalUrls:explicitDigitalUrls(current.dimes_links),digital:exactDigital(db,m,current.id)},children:visible,total:visible.reduce((n,r)=>n+r.value,0),allChildren:all.length,indexBuildMs:digitalIndex(db).buildMs,linkedDescriptions:sum('linked_descriptions'),metsObjects:sum('mets_objects')};
+ return {current:current&&{id:current.id,aid:current.aid,title:current.title,level:current.level,digital_evidence:current.digital_evidence,discovery:current.discovery,discovery_counts:discoveryRollup(db,current.id),digitalUrls:explicitDigitalUrls(current.dimes_links),digital:exactDigital(db,m,current.id)},children:visible,total:visible.reduce((n,r)=>n+r.value,0),allChildren:all.length,indexBuildMs:digitalIndex(db).buildMs,linkedDescriptions:sum('linked_descriptions'),discoveryMatches:snapshotMode?visible.reduce((n,r)=>n+r.discovery_counts[snapshotMode],0):null,metsObjects:sum('mets_objects')};
 }
 const identity=['id','aid','kind','component_id','aspace_uri','blob','source_url'];
 const entry=(r)=>Object.fromEntries([...identity,'title','date_text','signature'].map(k=>[k,r[k]]));

@@ -62,6 +62,7 @@ jobs:
           python tests/browser-lab/test_check_live_build.py
           python tests/browser-lab/test_live_cors.py
           python tests/browser-lab/test_pwa.py
+          python tests/browser-lab/test_discovery.py
           python tests/three-client/test_selection.py
       - name: Test native PowerShell research link generation
         shell: pwsh
@@ -80,7 +81,7 @@ jobs:
       - name: Build exact vendor versions
         run: python tools/browser-lab/build.py --out site
       - name: Test SQL helpers against exact built SQLite WASM
-        run: node --test tests/browser-lab/test-wasm-sql.mjs tests/browser-lab/test-stored-hash.mjs tests/browser-lab/test-explorer-data.mjs tests/browser-lab/test-timeline-wasm.mjs
+        run: node --test tests/browser-lab/test-wasm-sql.mjs tests/browser-lab/test-stored-hash.mjs tests/browser-lab/test-explorer-data.mjs tests/browser-lab/test-timeline-wasm.mjs tests/browser-lab/test-online-discovery.mjs
       - name: Compare Python and WASM on identical fixture bytes
         run: python tests/three-client/test_wasm_parity.py
       - uses: actions/upload-artifact@v6

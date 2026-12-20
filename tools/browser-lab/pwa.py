@@ -10,7 +10,11 @@ FILES = ('index.html','style.css','manifest.webmanifest','icon-192.png','icon-51
 
 def generate(site):
     site = Path(site)
-    files = sorted(set(FILES) | {p.name for p in site.glob('*.mjs')})
+    sidecar = {'online-discovery.json','online-discovery-manifest.json'}
+    present = {name for name in sidecar if (site/name).is_file()}
+    if present and present != sidecar:
+        raise ValueError('Incomplete discovery sidecar')
+    files = sorted(set(FILES) | present | {p.name for p in site.glob('*.mjs')})
     assets = {}
     for name in files:
         data = (site/name).read_bytes()
