@@ -1,4 +1,4 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import init from '../../site/vendor/sqlite/dist/node.mjs';import {node,details,children,findingAids,hierarchy,makeSelection,readSelection} from '../../browser-lab/explorer-data.mjs';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import init from '../../site/vendor/sqlite/dist/node.mjs';import {node,details,children,findingAids,hierarchy,digitalEvidence,explicitDigitalUrls,makeSelection,readSelection} from '../../browser-lab/explorer-data.mjs';
 const sqlite=await init();const db=new sqlite.oo1.DB(':memory:','c');db.exec(readFileSync(new URL('./explorer-fixture.sql',import.meta.url),'utf8'));
 const m={source_commit:'a'.repeat(40),database:{sha256:'b'.repeat(64)},schema_version:'1'};
 db.exec("INSERT INTO findings VALUES('FA057.xml','blob','raw','parsed','original','exact','FA057',3)");
@@ -12,3 +12,25 @@ test('selection checks entire identity and never trusts stored titles',()=>{cons
 test('reject other snapshot, duplicate, malformed and missing node',()=>{const d=makeSelection(db,m,[1]);assert.throws(()=>readSelection(db,{...m,source_commit:'c'.repeat(40)},d),/snapshot mismatch/);d.entries.push(d.entries[0]);assert.throws(()=>readSelection(db,m,d),/Duplicate/);assert.throws(()=>node(db,m,'1 OR 1=1'),/Invalid/);assert.throws(()=>node(db,m,999),/not found/);});
 test('archive root contains every resource and counts descriptions, not search rows',()=>{const r=hierarchy(db,m);assert.equal(r.current,null);assert.equal(r.total,4);assert.deepEqual(r.children.map(n=>[n.id,n.value,n.expandable]),[[3,4,1]]);});
 test('archive drill-down counts exact subtrees, leaves have no children',()=>{const root=hierarchy(db,m,3);assert.equal(root.total,3);assert.deepEqual(root.children.map(n=>[n.id,n.value]),[[2,3]]);const series=hierarchy(db,m,2);assert.equal(series.total,2);assert.deepEqual(series.children.map(n=>[n.id,n.value,n.expandable]),[[1,1,0],[4,1,0]]);const leaf=hierarchy(db,m,1);assert.equal(leaf.current.id,1);assert.equal(leaf.total,0);assert.deepEqual(leaf.children,[]);assert.throws(()=>hierarchy(db,m,'1 OR 1=1'),/Invalid/);assert.throws(()=>hierarchy(db,m,999),/not found/);});
+
+// A separate immutable fixture: two exact METS objects on one leaf, explicit
+// DIMES on that leaf and a different leaf, plus an unlinked/ambiguous record.
+test('digital discovery deduplicates own and descendant evidence and preserves unrestricted tree',()=>{
+ const d=new sqlite.oo1.DB(':memory:','c');try{
+ d.exec(readFileSync(new URL('./explorer-fixture.sql',import.meta.url),'utf8'));
+ d.exec("INSERT INTO findings VALUES('FA1.xml','blob','raw','parsed','original','exact','FA1',5); INSERT INTO findings VALUES('FA2.xml','blob','raw','parsed','original','exact','FA2',0)");
+ for(const [id,parent,aid,links] of [[10,null,'FA1.xml',[]],[11,10,'FA1.xml',[]],[12,11,'FA1.xml',['/objects/AbC123']],[13,11,'FA1.xml',['/objects/Other456']],[14,11,'FA1.xml',[]],[15,10,'FA1.xml',[]],[20,null,'FA2.xml',[]]])d.exec({sql:'INSERT INTO nodes VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',bind:[id,aid,parent,parent===null?'resource':'component',String(id),'file','Duplicate','hierarchy','','','','','',null,null,null,'','','','{}',JSON.stringify(links)]});
+ for(const [path,status,id] of [['one','exact',12],['two','exact',12],['ambiguous','ambiguous',null]])d.exec({sql:'INSERT INTO digital_objects VALUES(?,?,?,?,?,?,?,?,?)',bind:[path,'blob',path,'FA1.xml','12','FA1','Title',status,id]});
+ d.exec('PRAGMA query_only=ON');
+ const root=hierarchy(d,m,null,true);assert.deepEqual(root.children.map(n=>n.id),[10]);assert.equal(root.allChildren,2);assert.equal(root.linkedDescriptions,2);assert.equal(root.metsObjects,2);assert.equal(hierarchy(d,m).total,7);
+ assert.deepEqual(hierarchy(d,m,10,true).children.map(n=>n.id),[11]);assert.deepEqual(hierarchy(d,m,11,true).children.map(n=>n.id),[12,13]);assert.deepEqual(hierarchy(d,m,11).children.map(n=>n.id),[12,13,14]);
+ assert.deepEqual(digitalEvidence(d,12),{own_mets:2,own_dimes:1,linked_descriptions:1,mets_objects:2,dimes_descriptions:1});
+ assert.equal(digitalEvidence(d,11).own_mets,0);assert.equal(digitalEvidence(d,11).linked_descriptions,2);assert.equal(digitalEvidence(d,13).own_mets,0);assert.equal(digitalEvidence(d,13).linked_descriptions,1);assert.equal(digitalEvidence(d,14).linked_descriptions,0);
+ const leaf=hierarchy(d,m,12,true);assert.equal(leaf.children.length,0);assert.equal(leaf.current.digital_evidence.own_mets,2);assert.deepEqual(leaf.current.digitalUrls,['https://dimes.rockarch.org/objects/AbC123']);assert.deepEqual(details(d,m,13).digitalUrls,['https://dimes.rockarch.org/objects/Other456']);
+ assert.throws(()=>hierarchy(d,m,null,'true'),/Invalid discovery/);
+ assert.equal(d.selectValue('PRAGMA query_only'),1);
+ }finally{d.close();}
+});
+test('explicit links are limited to original validated DIMES object or collection paths',()=>{
+ assert.deepEqual(explicitDigitalUrls(JSON.stringify(['/objects/AbC','/collections/X9','//evil.test','https://evil.test','/objects/a?x=1','/objects/../x','javascript:alert(1)'])),['https://dimes.rockarch.org/objects/AbC','https://dimes.rockarch.org/collections/X9']);
+});

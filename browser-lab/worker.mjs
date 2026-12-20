@@ -1,4 +1,4 @@
-import {details,children,findingAids,hierarchy,makeSelection,readSelection} from './explorer-data.mjs';
+import {decorate,details,children,findingAids,hierarchy,makeSelection,readSelection} from './explorer-data.mjs';
 import {catalogueStream} from './zip.mjs';
 import {timeline} from './timeline.mjs';
 import {querySpec,statisticsSpec} from './search.mjs';
@@ -96,7 +96,7 @@ async function autoDownload(assetURL){
  }throw Error('Kein Downloadweg erfolgreich. Lokale ZIP/SQLite-Datei auswählen. '+JSON.stringify(failures));
 }
 function timelineQuery(q){step('timeline');check(db,'Open verified catalogue first');return timeline(db,activeManifest.schema_version,q);}
-function search(q){step('search');check(db,'Open verified catalogue first');const t=now(),s=querySpec(q,activeManifest.schema_version),result=q.count_only?[]:rows(db,s.sql,s.bind),total=(q.date||q.date_from||q.date_to||q.count_only||(q.search_scope&&q.search_scope!=='legacy'))?rows(db,s.countSql,s.countBind)[0].total:null;return {query:q,total,returned:result.length,ms:Math.round(now()-t),results:result.map(r=>({...r,source_url:`https://github.com/RockefellerArchiveCenter/data/blob/${activeManifest.source_commit}/ead/${r.aid}`,online_status:'not_verified'}))};}
+function search(q){step('search');check(db,'Open verified catalogue first');const t=now(),s=querySpec(q,activeManifest.schema_version),result=q.count_only?[]:rows(db,s.sql,s.bind),total=(q.date||q.date_from||q.date_to||q.count_only||(q.search_scope&&q.search_scope!=='legacy'))?rows(db,s.countSql,s.countBind)[0].total:null;return {query:q,total,returned:result.length,ms:Math.round(now()-t),results:result.map(r=>decorate(db,r,activeManifest))};}
 function explore(op,...args){step('explorer-'+op);check(db&&activeManifest,'Open verified catalogue first');const fn={details,children,findingAids,hierarchy}[op];check(fn,'Unknown explorer operation');return fn(db,activeManifest,...args);}
 async function selection(op,input,label){step('selection-'+op);check(db&&activeManifest,'Open verified catalogue first');const result=op==='export'?makeSelection(db,activeManifest,input,label):op==='import'?readSelection(db,activeManifest,input):null;check(result,'Unknown selection operation');await hashStored(db,hashFactory,activeManifest.database,(n,total)=>progress('OPFS SHA-256',n,total));return result;}
 function searchStatistics(q){step('search-statistics');check(db,'Open verified catalogue first');const t=now(),s=statisticsSpec(q,activeManifest.schema_version);return {rows:rows(db,s.sql,s.bind),ms:Math.round(now()-t)};}

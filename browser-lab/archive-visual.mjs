@@ -3,11 +3,13 @@ const $=id=>document.getElementById(id);
 const colors=['#267568','#426f9d','#9a602b','#82568c','#587a40','#a04f57','#517987','#77663d'];
 const count=n=>n.toLocaleString('de-DE');
 const svg=(tag,attrs)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));return e;};
-export function createArchiveVisual(rpc,act){
+export function createArchiveVisual(rpc,act,showDetail){
  const chart=$('archiveChart'),picker=$('archiveNode'),status=$('archiveStatus'),detail=$('archiveDetail');
- let path=[],rows=[],total=0,mode='treemap',selected=null,loaded=false,generation=0;
+ let path=[],rows=[],total=0,mode='treemap',selected=null,loaded=false,generation=0,digitalOnly=false,current=null;
+ const toggle=$('archiveDigitalOnly'),openDetail=$('archiveOpenDetail'),currentInfo=$('archiveCurrentDigital');
  const disabled=()=>$('archiveControls').disabled;
- const label=n=>`${n.title||'(Ohne Titel)'} · ${n.aid} · ${count(n.value)} Beschreibungen${n.expandable?' · Untereinträge vorhanden':''}`;
+ const evidence=n=>{const d=n.digital_evidence;return d?.linked_descriptions?`${count(d.linked_descriptions)} mit Digitalisat-Verweis · ${count(d.mets_objects)} METS-Objekte${d.own_mets||d.own_dimes?' · eigener Verweis':''}`:'Keine bekannten Digitalisat-Verweise';};
+ const label=n=>`${n.title||'(Ohne Titel)'} · ${n.aid} · ${count(n.value)} Beschreibungen${n.expandable?' · Untereinträge vorhanden':''} · ${evidence(n)}`;
  function describe(n){detail.textContent=n?label(n):'';}
  function select(id){
   selected=rows.find(n=>n.id===id)??null;picker.value=selected?String(selected.id):'';$('archiveOpen').disabled=!selected;
@@ -20,7 +22,7 @@ export function createArchiveVisual(rpc,act){
   describe(selected);
  }
  function shape(n,tag,attrs,index){
-  const e=svg(tag,{...attrs,fill:colors[index%colors.length],'data-archive-id':n.id,role:'button','aria-label':label(n),tabindex:-1});
+  const e=svg(tag,{...attrs,fill:colors[index%colors.length],'data-archive-id':n.id,'data-archive-linked':n.digital_evidence.linked_descriptions,role:'button','aria-label':label(n),tabindex:-1});
   const title=svg('title',{});title.textContent=label(n);e.append(title);chart.append(e);
   e.onpointerenter=()=>{if(!disabled())describe(n);};e.onpointerleave=()=>describe(selected);
   e.onclick=()=>{if(!disabled()){select(n.id);openSelected();}};
@@ -34,10 +36,23 @@ export function createArchiveVisual(rpc,act){
   select(selected?.id);
  }
  function breadcrumbs(){const out=$('archivePath');out.replaceChildren();for(const [i,n] of [{title:'Archiv-Root'},...path].entries()){const b=document.createElement('button');b.type='button';b.textContent=n.title||n.aid;b.disabled=i===path.length;if(b.disabled)b.setAttribute('aria-current','location');b.onclick=()=>navigate(path.slice(0,i));out.append(b);}}
- function reset(){generation++;path=[];rows=[];total=0;selected=null;loaded=false;picker.replaceChildren(new Option('Eintrag wählen …',''));status.textContent='Katalog öffnen, um das Archiv zu erkunden.';breadcrumbs();draw();$('archiveRoot').disabled=true;picker.disabled=true;}
- async function load(next){const token=++generation;status.textContent='Archivhierarchie wird geladen …';try{const r=await rpc('explore','hierarchy',next.at(-1)?.id??null);if(token!==generation)return;path=next;rows=r.children;total=r.total;selected=null;loaded=true;picker.replaceChildren(new Option('Eintrag wählen …',''));for(const n of rows)picker.add(new Option(label(n),String(n.id)));picker.disabled=!rows.length;$('archiveRoot').disabled=!path.length;breadcrumbs();draw();status.textContent=path.length?(rows.length?`${count(rows.length)} direkte Untereinträge · ${count(total)} Beschreibungen in ihren Teilbäumen`:'Keine weiteren Untereinträge.'): `${count(rows.length)} Findbücher · ${count(total)} Katalogbeschreibungen`;if(!rows.length&&r.current)detail.textContent=`${r.current.title} · ${r.current.aid} · ${r.current.level}`;}catch(e){if(token===generation)status.textContent='Archivhierarchie konnte nicht geladen werden: '+String(e.message||e);}}
+ function reset(){generation++;digitalOnly=false;toggle.checked=false;current=null;openDetail.disabled=true;currentInfo.replaceChildren();delete currentInfo.dataset.linked;delete currentInfo.dataset.mets;delete currentInfo.dataset.ms;delete currentInfo.dataset.indexMs;path=[];rows=[];total=0;selected=null;loaded=false;picker.replaceChildren(new Option('Eintrag wählen …',''));status.textContent='Katalog öffnen, um das Archiv zu erkunden.';breadcrumbs();draw();$('archiveRoot').disabled=true;picker.disabled=true;}
+ async function load(next,requested=digitalOnly){const token=++generation;status.textContent='Archivhierarchie wird geladen …';try{
+  const started=performance.now();let r=await rpc('explore','hierarchy',next.at(-1)?.id??null,requested);let relocated=false;
+  if(requested&&r.current&&!r.current.digital_evidence.linked_descriptions){next=[];r=await rpc('explore','hierarchy',null,true);relocated=true;}
+  if(token!==generation)return;path=next;rows=r.children;total=r.total;selected=null;loaded=true;digitalOnly=requested;toggle.checked=requested;current=r.current;
+  picker.replaceChildren(new Option('Eintrag wählen …',''));for(const n of rows)picker.add(new Option(label(n),String(n.id)));picker.disabled=!rows.length;$('archiveRoot').disabled=!path.length;openDetail.disabled=!current;breadcrumbs();draw();
+  status.textContent=path.length?(rows.length?`${count(rows.length)} direkte Untereinträge · ${count(total)} Beschreibungen in ihren Teilbäumen`:'Keine weiteren Untereinträge mit dieser Auswahl.'): `${count(rows.length)} Findbücher · ${count(total)} Katalogbeschreibungen`;
+  if(requested)status.textContent+=` · ${count(r.allChildren-rows.length)} Bereiche ohne bekannte Verweise ausgeblendet`;
+  if(relocated)status.textContent+=' · Vorheriger Bereich ohne bekannte Verweise; zurück zum Archiv-Root.';
+  currentInfo.replaceChildren();currentInfo.dataset.linked=String(r.linkedDescriptions);currentInfo.dataset.mets=String(r.metsObjects);currentInfo.dataset.ms=String(Math.round(performance.now()-started));currentInfo.dataset.indexMs=String(r.indexBuildMs);
+  currentInfo.append(document.createTextNode(`${count(r.linkedDescriptions)} Beschreibungen mit bekannten Digitalisat-Verweisen in den sichtbaren Teilbäumen · ${count(r.metsObjects)} METS-Objekte. Online-Verfügbarkeit nicht geprüft.`));
+  if(current){const p=document.createElement('p');p.textContent=current.digital_evidence.own_mets||current.digital_evidence.own_dimes?`Aktueller Eintrag: eigener Digitalisat-Verweis (${count(current.digital_evidence.own_mets)} METS, ${count(current.digital_evidence.own_dimes)} DIMES).`:'Aktueller Eintrag: kein eigener bekannter Digitalisat-Verweis.';currentInfo.append(p);for(const url of current.digitalUrls){const a=document.createElement('a');a.href=url;a.textContent='DIMES-Verweis öffnen';a.target='_blank';a.rel='noopener noreferrer';currentInfo.append(a,document.createTextNode(' '));}if(current.digital_evidence.own_mets&&!current.digitalUrls.length){const hint=document.createElement('p');hint.textContent='METS-Metadaten vorhanden, aber kein ausdrücklicher DIMES-Link im Katalog. Beschreibung öffnen, um die Quelle zu prüfen.';currentInfo.append(hint);}}
+  if(!rows.length&&current)detail.textContent=`${current.title} · ${current.aid} · ${current.level}`;
+ }catch(e){if(token===generation){toggle.checked=digitalOnly;status.textContent='Archivhierarchie konnte nicht geladen werden: '+String(e.message||e);}}}
  function navigate(next){return act('archive-visual',()=>load(next));}
  function openSelected(){if(selected&&!disabled())navigate([...path,selected]);}
+ toggle.onchange=()=>act('archive-visual',()=>load(path,toggle.checked));openDetail.onclick=()=>{if(current&&!disabled())showDetail(current.id);};
  $('archiveTreemap').onclick=()=>{mode='treemap';draw();};$('archiveSunburst').onclick=()=>{mode='sunburst';draw();};$('archiveRoot').onclick=()=>navigate([]);picker.onchange=()=>select(Number(picker.value));$('archiveOpen').onclick=openSelected;
  // A failed automatic load can be retried through the navigation link.
  $('visualNav').addEventListener('click',()=>{if(!loaded&&!disabled())navigate([]);});

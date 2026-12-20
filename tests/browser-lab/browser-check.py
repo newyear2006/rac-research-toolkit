@@ -26,6 +26,7 @@ def fixture(site,tmp):
   add(4,2,'component','sibling','file','Fixture neighbour',None,'')
   c.executemany('INSERT INTO containers VALUES(1,1,?,?)',[('box','13'),('folder','197')])
   c.execute('INSERT INTO digital_objects VALUES (?,?,?,?,?,?,?,?,?)',('mets/fixture.xml','e'*40,'fixture-digital','FA057.xml','fixture','FA057','Fixture digital','exact',1))
+  c.execute('UPDATE nodes SET dimes_links=? WHERE id=1',(json.dumps(['/objects/Fixture123']),))
   c.execute("INSERT INTO catalogue_fts(catalogue_fts) VALUES('rebuild')")
  with zipfile.ZipFile(z,'w',compression=zipfile.ZIP_DEFLATED) as zz:zz.write(db,'catalogue.sqlite')
  m={'tag':'catalogue-fixture-v1','schema_version':'1','source_commit':'a'*40,'status':'complete','node_rows':4,'database':{'bytes':db.stat().st_size,'sha256':digest(db)},'assets':{'catalogue.sqlite.zip':{'bytes':z.stat().st_size,'sha256':digest(z)}}};(site/'catalogue-manifest.json').write_text(json.dumps(m));bad=tmp/'bad.zip';shutil.copyfile(z,bad);f=bytearray(bad.read_bytes());f[len(f)//2]^=1;bad.write_bytes(f);# Second version is synthetic and served on the same origin. Never publish it.
@@ -208,6 +209,42 @@ def check_archive_root(page,ev,full):
   visual_evidence(page,ev,'#archive-visual','ibec-2937-sunburst')
   page.locator('#archiveRoot').click();page.wait_for_function("!document.querySelector('#archiveControls').disabled && document.querySelector('#archivePath').children.length===1",timeout=120000)
  ev.log('archive-root-passed',rootCount=expected,withoutSearch=True,drillDown=True,chartSwitch=True)
+ check_discovery(page,ev,full,expected)
+
+def check_discovery(page,ev,full,expected):
+ ev.stage='digital-discovery'
+ toggle=page.locator('#archiveDigitalOnly');assert not toggle.is_checked()
+ info=page.locator('#archiveCurrentDigital');shapes=page.locator('#archiveChart [data-archive-id]')
+ def ready():page.wait_for_function("!document.querySelector('#archiveControls').disabled && !document.querySelector('#archiveStatus').textContent.includes('wird geladen')",timeout=120000)
+ root_linked=int(info.get_attribute('data-linked'));root_mets=int(info.get_attribute('data-mets'));root_ms=int(info.get_attribute('data-ms'));index_ms=int(info.get_attribute('data-index-ms'))
+ assert root_mets==(23083 if full else 1),(root_mets,full)
+ assert root_linked>=(22809 if full else 1),root_linked
+ toggle.check();ready();filtered=shapes.count();assert 0<filtered<=expected
+ assert int(info.get_attribute('data-linked'))==root_linked and int(info.get_attribute('data-mets'))==root_mets
+ assert shapes.evaluate_all('es=>es.every(e=>Number(e.dataset.archiveLinked)>0)')
+ assert 'ausgeblendet' in page.locator('#archiveStatus').inner_text()
+ warm_ms=int(info.get_attribute('data-ms'))
+ if full:
+  page.locator('#archiveTreemap').click();visual_evidence(page,ev,'#archive-visual','digital-discovery-treemap')
+  page.locator('#archiveSunburst').click();visual_evidence(page,ev,'#archive-visual','digital-discovery-sunburst')
+ # Follow actual filtered path to a leaf, rather than assuming a title is unique.
+ depth=0
+ while shapes.count():
+  assert depth<40,'Discovery path unexpectedly deep'
+  assert shapes.evaluate_all('es=>es.every(e=>Number(e.dataset.archiveLinked)>0)')
+  key=shapes.first.get_attribute('data-archive-id');page.locator('#archiveNode').select_option(key);page.locator('#archiveOpen').click();ready();depth+=1
+ assert 'eigener Digitalisat-Verweis' in info.inner_text() and page.locator('#archiveOpenDetail').is_enabled()
+ if not full:
+  assert depth==3 and '1 METS' in info.inner_text()
+  assert info.locator('a').get_attribute('href')=='https://dimes.rockarch.org/objects/Fixture123'
+  page.locator('#archiveOpenDetail').click();page.wait_for_function("document.querySelector('#explorerStatus').textContent==='Details geladen.' && !document.querySelector('#explorerControls').disabled")
+  assert 'fixture-digital' in page.locator('#detail').text_content()
+  assert page.locator('#detail a[href="https://dimes.rockarch.org/objects/Fixture123"]').count()==1
+ if full:visual_evidence(page,ev,'#archive-visual','digital-discovery-leaf')
+ page.locator('#archiveRoot').click();ready();toggle.uncheck();ready()
+ assert shapes.count()==expected and not toggle.is_checked()
+ ev.log('digital-discovery-passed',fullCatalogue=full,offline=page.evaluate('!navigator.onLine'),rootLinkedDescriptions=root_linked,rootMetsObjects=root_mets,filteredRoots=filtered,indexBuildMs=index_ms,rootLoadMs=root_ms,filteredRootMs=warm_ms,leafDepth=depth)
+
 
 def check_visual(page,ev,expected):
  ev.stage='visual-explorer'
@@ -229,10 +266,11 @@ def check_visual(page,ev,expected):
 
 def check_explorer(page,ev,tmp):
  # Reference result is one known leaf, already shown by the normal smoke test.
- ev.stage='explorer-detail';page.locator('#results button').first.click();page.wait_for_function("document.querySelector('#explorerStatus').textContent==='Details geladen.' && !document.querySelector('#explorerControls').disabled")
+ ev.stage='explorer-detail';assert page.locator('#results [data-digital-state=own]').count()==1;page.locator('#results button').first.click();page.wait_for_function("document.querySelector('#explorerStatus').textContent==='Details geladen.' && !document.querySelector('#explorerControls').disabled")
  assert 'Fixture series' in page.locator('#detail').text_content() and 'fixture-digital' in page.locator('#detail').text_content()
  check_copy(page,'#detail .copy-panel:last-child pre')
  page.get_by_role('button',name='Benachbarte Archivalien',exact=True).click();page.wait_for_function("document.querySelector('#gridCount').textContent.startsWith('2 von 2') && !document.querySelector('#explorerControls').disabled")
+ assert page.locator('#results [data-digital-state=own]').count()==1 and page.locator('#results [data-digital-state=none]').count()==1
  check_visual(page,ev,2)
  page.locator('#gridFilter').fill('neighbour');assert page.locator('#results tr').count()==1
  assert page.locator('#visualChart [data-node-key^="node:"]').count()==1

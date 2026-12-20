@@ -7,7 +7,7 @@ import {corsTests,directURL} from './cors.mjs';
 import {registry,downloadRoutes} from './versions.mjs';
 const $=id=>document.getElementById(id),pretty=o=>JSON.stringify(o,null,2);
 let manifest,worker,ready=false,opened=false,busy=false,assetURL=null,seq=0,mirror=null,versions=[],activeTag=null,defaultTag=null,currentAction=null;
-const APP_VERSION='0.3.3b';
+const APP_VERSION='0.3.3c';
 let statsQuery=null;
 const pending=new Map(), report={lab:APP_VERSION,startedAt:new Date().toISOString(),origin:location.origin,browser:navigator.userAgent,secureContext:isSecureContext,crossOriginIsolated,events:[]};
 function event(name,data){report.events.push({time:new Date().toISOString(),name,...data});$('events').textContent=pretty(report.events);}
@@ -23,7 +23,7 @@ $('version').onchange=()=>act('select',async()=>{const r=await rpc('select',$('v
 $('auto').onclick=()=>act('auto-download',async()=>{if(!versions.find(v=>v.tag===manifest.tag)?.installed){const r=await corsTests(manifest.tag,pagesURL());assetURL=r.assetURL;event('cors',r);}await installResult(await rpc('autoDownload',assetURL));});
 $('verify').onclick=()=>act('verify-stored',async()=>{const r=await rpc('verifyStored');if(!r.hashRecomputed){versions=r.versions;if(r.invalidatedActive){resetStats();opened=false;activeTag=null;$('status').textContent='SQLite und FTS5 bereit – Katalog gesperrt';explorer.reset(null);archiveVisual.reset();timeline.reset(false);$('searchStatus').textContent='';}drawVersions();throw Error(r.error);}$('progress').value=100;$('phase').textContent='Gespeicherte Datenbank: SHA-256 bestätigt.';event('stored-hash',r);});
 const explorer=createExplorer(rpc,act);
-const archiveVisual=createArchiveVisual(rpc,act);
+const archiveVisual=createArchiveVisual(rpc,act,id=>explorer.showDetail(id));
 const timeline=createTimeline(rpc,act,q=>{for(const id of ['from','to','aid','box','folder','level'])$(id).value='';$('mets').value='any';$('unknownDates').checked=false;$('query').value=q.query;$('searchScope').value=q.search_scope||'legacy';$('phrase').checked=q.phrase;$('includeResources').checked=q.include_resources;$('dateFrom').value=q.from;$('dateTo').value=q.to;$('dateMatch').value=q.mode;location.hash='research';$('queryForm').requestSubmit();});
 function resetStats(){statsQuery=null;$('researchStats').hidden=true;$('researchStats').open=false;$('statsStatus').textContent='';$('statsTables').replaceChildren();$('statsJson').textContent='';}
 function statsTable(title,headers,data){const section=document.createElement('section'),heading=document.createElement('h3'),table=document.createElement('table'),head=table.createTHead(),body=table.createTBody();heading.textContent=title;section.append(heading);const tr=head.insertRow();for(const h of headers){const th=document.createElement('th');th.scope='col';th.textContent=h;tr.append(th);}for(const values of data){const row=body.insertRow();for(const v of values)row.insertCell().textContent=typeof v==='number'?v.toLocaleString('de-DE'):v;}const wrap=document.createElement('div');wrap.style.overflowX='auto';wrap.append(table);section.append(wrap);return section;}

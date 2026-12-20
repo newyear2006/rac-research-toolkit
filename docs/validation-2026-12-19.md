@@ -153,3 +153,10 @@ Run 50602679802: supplied Chromium, Firefox and Pages-CORS ZIPs passed CRC; twel
 ### Research Statistics deployment attempt
 
 Run 50605430926 (build 786ca7a): both supplied browser ZIPs passed CRC. Chromium and Firefox fixture reports failed at `navigate-first` in `assert_research_first`: the test expected 0.3.3a while both DOM diagnostics reported 0.3.3b. No full-catalogue or Pages-CORS report was supplied. Statistics browser integration and deployment are not confirmed by this run. Both initial and offline-restart version assertions now use the expected APP_VERSION extracted from the checked-out application source (not from the served page); mismatch remains a hard failure with explicit expected/actual values. No production application or database changes. Local syntax and isolated version-check regression probes passed; actual browser/OPFS rerun pending.
+
+
+### 2026-12-20 — Digital Discovery preview
+
+Run 50606331221 (public build `ff124063b7455df74258a791f82fd65259ca204d`): rechecked the three supplied ZIPs, all CRCs passed; Chromium fixture/full and Firefox fixture JSON reports say passed including offline restart; Pages-CORS report completed; 14 full-catalogue visual PNGs present. This confirms v0.3.3b deployment, not new discovery features.
+
+v0.3.3c adds optional known-link browsing, own/descendant indicators in the result table, safe explicit DIMES paths and endpoint detail navigation. It keeps existing weights and exact-METS statistics unchanged. The in-memory roll-up deduplicates descriptions and does not change either database schema, any release, or original metadata. Local Node/WASM suite 58/58 passed (two new discovery/link regressions); changed JavaScript and browser test Python syntax checked. Actual PWA integration with the full catalogue, timing, visual acceptance and publication remain pending. See [visual explorer documentation](visual-archive-explorer.md#v033c--digital-discovery-browser-validation-pending).
