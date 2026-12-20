@@ -11,7 +11,7 @@ import {corsTests,directURL} from './cors.mjs';
 import {registry,downloadRoutes} from './versions.mjs';
 const $=id=>document.getElementById(id),pretty=o=>JSON.stringify(o,null,2);
 let manifest,worker,ready=false,opened=false,busy=false,assetURL=null,seq=0,mirror=null,versions=[],activeTag=null,defaultTag=null,currentAction=null;
-const APP_VERSION='0.3.3f.3b';
+const APP_VERSION='0.3.3f.3c';
 let statsQuery=null, pendingLink=null, linkTarget=null;
 const searchFields={q:'query',scope:'searchScope',from:'dateFrom',to:'dateTo',dateMatch:'dateMatch',yearFrom:'from',yearTo:'to',aid:'aid',box:'box',folder:'folder',level:'level',limit:'limit',phrase:'phrase',unknown:'unknownDates',resources:'includeResources',mets:'mets',digital:'digitalOnly'};
 const timelineFields={q:'timelineQuery',scope:'timelineScope',event:'timelineEvent',before:'timelineBefore',after:'timelineAfter',phrase:'timelinePhrase',resources:'timelineResources',digital:'timelineDigitalOnly',dateMatch:'timelineMatch'};

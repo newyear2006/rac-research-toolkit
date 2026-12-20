@@ -239,6 +239,8 @@ def check_discovery(page,ev,full,expected):
   assert shapes.evaluate_all('es=>es.every(e=>Number(e.dataset.archiveLinked)>0)')
   key=shapes.first.get_attribute('data-archive-id');page.locator('#archiveNode').select_option(key);page.locator('#archiveOpen').click();ready();depth+=1
  assert 'eigener Digitalisat-Verweis' in info.inner_text() and page.locator('#archiveOpenDetail').is_enabled()
+ assert not page.locator('#archiveDiagramControls').is_visible() and page.locator('#archiveRoot').is_visible()
+ assert '0 Beschreibungen mit bekannten Digitalisat-Verweisen in den sichtbaren Teilbäumen' not in info.inner_text()
  if not full:
   assert depth==3 and '1 METS' in info.inner_text()
   assert info.locator('a').get_attribute('href')=='https://dimes.rockarch.org/objects/Fixture123'
@@ -258,7 +260,7 @@ def check_discovery(page,ev,full,expected):
    media.click();assert 'Offline:' in page.locator('#detail .source-panel').inner_text()
   ev.log('media-link-passed',offline=page.evaluate('!navigator.onLine'),fixture=True)
  if full:visual_evidence(page,ev,'#archive-visual','digital-discovery-leaf')
- page.locator('#archiveRoot').click();ready();toggle.uncheck();ready()
+ page.locator('#archiveRoot').click();ready();assert page.locator('#archiveDiagramControls').is_visible();toggle.uncheck();ready()
  assert shapes.count()==expected and not toggle.is_checked()
  # Weighting changes geometry, not catalogue counts or available picker entries.
  weight=page.locator('#archiveWeight');options=page.locator('#archiveNode option');assert options.count()==expected+1
@@ -338,8 +340,8 @@ def check_full_explorer(page,ev):
 def wait_shell(page):
  page.wait_for_function("navigator.serviceWorker.controller && document.querySelector('#pwaStatus').textContent==='Offline-Anwendung bereit.'",timeout=120000)
 
-def visual_evidence(page,ev,section,name):
- if not page.evaluate('navigator.onLine'):return
+def visual_evidence(page,ev,section,name,allow_offline=False):
+ if not allow_offline and not page.evaluate('navigator.onLine'):return
  folder=ev.out/'visual';folder.mkdir(exist_ok=True)
  old=page.viewport_size
  try:
@@ -554,13 +556,32 @@ def check_discovery_links(browser_type,profile,site_url,ev,full):
     info=second.locator('#archiveCurrentDigital');assert info.locator('a[href="https://iiif.rockarch.org/pdfs/DjzRLg9zn6HqHRG2JuT29D"]').count()==1
     assert 'Manueller Zugriff gemeldet am 2026-12-20' in info.inner_text()
     assert info.locator('a[href="https://dimes.rockarch.org/objects/DjzRLg9zn6HqHRG2JuT29D"]').count()==1
+    assert info.locator('a[data-source-kind="viewer"]').get_attribute('href')=='https://dimes.rockarch.org/objects/DjzRLg9zn6HqHRG2JuT29D/view'
+    assert info.locator('a').first.get_attribute('data-source-kind')=='viewer'
+    assert info.locator('a[data-source-kind="candidate"]').count()==0
+    assert not second.locator('#archiveDiagramControls').is_visible()
+    second.locator('#archiveOpenDetail').click();second.wait_for_function("document.querySelector('#explorerStatus').textContent==='Details geladen.' && !document.querySelector('#explorerControls').disabled")
+    assert second.locator('#detail .source-panel a[data-source-kind="viewer"]').get_attribute('href')=='https://dimes.rockarch.org/objects/DjzRLg9zn6HqHRG2JuT29D/view'
+    # Resolve reference identities from the exact cached sidecar, not titles or guessed node IDs.
+    konig,candidate=second.evaluate("""async()=>{const d=await (await fetch('./online-discovery.json')).json();return [d.records.find(r=>r[1]==='/objects/PCPDtFVVkCFKq2zze7F6mr')?.[0],d.records.find(r=>r[1]?.startsWith('/objects/')&&r[1]!=='/objects/PCPDtFVVkCFKq2zze7F6mr'&&!d.media[String(r[0])])?.[0]];}""")
+    assert konig and candidate
+    assert open_link(second,'visual','online',node=str(konig)).startswith('Recherchelink angewendet')
+    info=second.locator('#archiveCurrentDigital');assert info.locator('a[data-source-kind="viewer"]').get_attribute('href')=='https://dimes.rockarch.org/objects/PCPDtFVVkCFKq2zze7F6mr/view'
+    assert info.locator('a[data-source-kind="pdf"]').get_attribute('href')=='https://iiif.rockarch.org/pdfs/PCPDtFVVkCFKq2zze7F6mr'
+    assert 'separate Beobachtung' in info.inner_text()
+    visual_evidence(second,ev,'#archive-visual','direct-media-endpoint',allow_offline=True)
+    assert open_link(second,'visual','online',node=str(candidate)).startswith('Recherchelink angewendet')
+    info=second.locator('#archiveCurrentDigital');assert info.locator('a[data-source-kind="viewer"]').is_visible()
+    assert info.locator('a[data-source-kind="candidate"]').count()==1 and not info.locator('a[data-source-kind="candidate"]').is_visible()
+    info.locator('.discovery-actions details summary').click();assert info.locator('a[data-source-kind="candidate"]').is_visible()
+    assert 'unbestätigt' in info.locator('a[data-source-kind="candidate"]').inner_text()
     assert page.locator('#searchStatus').inner_text()=='23.902 Treffer insgesamt · 30 geladen'
    second.close()
    assert open_link(page,'timeline','online',zoom='day',anchor='1963-11-22',event='1963-11-22',resources='true').startswith('Recherchelink angewendet')
    assert page.locator('#timelineDigitalOnlyMode').input_value()=='online'
    page.locator('#timelineUseBin').click();page.wait_for_function("document.querySelector('#searchStatus').textContent.includes('Treffer insgesamt') && !document.querySelector('#search').disabled",timeout=120000)
    assert page.locator('#digitalOnlyMode').input_value()=='online'
-   assert not any('catalogue.sqlite.zip' in r or 'api.rockarch.org' in r or 'iiif.rockarch.org' in r for r in requests)
+   assert not any('catalogue.sqlite.zip' in r or 'api.rockarch.org' in r or 'iiif.rockarch.org' in r or 'dimes.rockarch.org' in r for r in requests)
    ev.log('discovery-register-deep-links-passed',offline=True,fullCatalogue=True,searchTotal=23902,sharedTabs=True,explicitPdf=True,timelineTransfer=True)
 
 def check_shared_offline(browser_type,profile,site_url,ev,full,reference,second_reference):

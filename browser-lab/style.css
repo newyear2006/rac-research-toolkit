@@ -33,3 +33,15 @@ body{background:Canvas;color:CanvasText}header,main,footer{max-width:1180px}head
 .discovery-mode select {max-width:100%; min-width:0;}
 .discovery-mode[hidden] {display:none;}
 #archiveWeight {max-width:100%;}
+
+/* A source-first endpoint; filters and breadcrumbs remain available. */
+#archiveDiagramControls[hidden]{display:none}
+#archiveCurrentDigital h3{margin:.4rem 0;font-size:1.15rem;overflow-wrap:anywhere}
+.discovery-actions{display:flex;flex-direction:column;align-items:flex-start;gap:.2rem;margin:.5rem 0}
+.discovery-actions .source-action{box-sizing:border-box;max-width:100%;overflow-wrap:anywhere}
+.discovery-actions .source-primary{font-size:1.1rem;padding:.8rem 1rem}
+.discovery-actions .source-secondary{background:transparent;color:CanvasText!important;border:1px solid var(--border)}
+.discovery-actions small{display:block;max-width:100%;overflow-wrap:anywhere}
+.discovery-actions details{max-width:100%}
+.discovery-actions details a{display:block;width:fit-content}
+@media(max-width:600px){.discovery-actions .source-primary{width:100%;text-align:center;min-height:44px}}
