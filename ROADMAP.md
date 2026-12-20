@@ -146,3 +146,9 @@ Retain Playwright as the browser automation framework. Add success screenshots a
 - v0.3.3f.1: offline analysis of all 23,106 pinned METS XML blobs, metadata classifications, per-file and distinct-address counts, source hashes and a separate reusable register. Implemented; full tree workflow pending. No new catalogue or media endpoint requests.
 - v0.3.3f.2: review evidence and permitted official current metadata mechanisms before any live probes; previous direct-asset 403 pause remains in effect. Separate availability observations (timestamp, source, status, scope) from the immutable catalogue. Do not equate historical hosts with verified failures. Unknown/blocked/failed/not checked are distinct states.
 - Later: optional last-confirmed online filter and prominent verified-source actions, with no silent URL substitution; retain known-link discovery and OCR/negative-search scope.
+
+### 20 December follow-up — current media identity preview
+
+- Media inventory run 50641078001: all 23,106 pinned METS XML files verified and parsed; 23,078 historical Fedora/Storage references, 14 explicit IIIF candidates, 23,098 recognized identities. Zero direct media/API calls; availability not checked. Compact report checksums verified; full register retained separately.
+- v0.3.3f.2a: bounded [identity preview](docs/media-identity-preview.md) using 16 existing METS samples, pinned EAD and the saved 23,902-record online inventory. Explicit opt-in for at most eight public API detail GETs (10-second spacing, no retries, stop on failure). Match typed ArchivesSpace URI rather than titles; preserve ambiguity and advertised files as metadata only. Implemented; live evidence pending. Direct-media 403 pause remains.
+- v0.3.3f.2b/f.3: separate register and discovery integration only after evidence review; no catalogue or PWA changes in this preview.

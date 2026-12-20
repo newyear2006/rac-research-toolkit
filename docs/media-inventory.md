@@ -18,3 +18,7 @@ Each METS `FLocat` occurrence is classified from the literal address and declare
 ## Access policy and next stage
 
 No RAC API requests, DNS checks, HEAD/GET of advertised addresses, PDF/image/audio/video downloads, OCR or automatic retries against media servers. The previous direct asset probe remains paused after HTTP 403 (see [historical record](digital-asset-inventory-preview.md)). After reviewing this inventory, separately review the official current metadata/availability interface, access conditions and approved bounded request policy before designing live verification. Explicitly record `not_checked`, unknown, restricted, transport failure, or observed accessibility with date and method. Never replace a storage hostname by guessing. Even a successful metadata or HEAD response is not proof of readable content or OCR coverage. The eventual availability register should be independently versioned, without modifying an immutable catalogue release. A last-confirmed availability filter should preserve ordinary known-link discovery as a separate option.
+
+## Inventory result (20 December 2026)
+
+Run 50641078001 completed with 23,106/23,106 files, zero XML errors, 23,078 historical Fedora/Storage references, 14 explicit IIIF candidates and 23,098 recognized identities. The next stage is the [bounded media identity preview](media-identity-preview.md), not a direct asset probe.

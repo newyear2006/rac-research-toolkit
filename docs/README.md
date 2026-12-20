@@ -19,6 +19,7 @@ Current guide as of 2026-12-19. [Project overview](../README.md) · [Roadmap](..
 | [Visual Archive Explorer](visual-archive-explorer.md) | v0.3.1a loaded-row Treemap/Sunburst preview; CI pending |
 | [Historical Date Explorer](historical-date-explorer.md) | Date inventory, precision semantics, planned date queries and timeline |
 | [METS media inventory](media-inventory.md) | Pinned media addresses, provenance, coverage and access-policy boundaries |
+| [Media identity preview](media-identity-preview.md) | Bounded public detail metadata experiment and evidence levels |
 | [Visual reporting](visual-reporting.md) | Dated immutable SVGs and reproducibility |
 | [Action runtime maintenance](action-runtime-maintenance.md) | Reviewed runtime baseline, dependency upgrade rules |
 

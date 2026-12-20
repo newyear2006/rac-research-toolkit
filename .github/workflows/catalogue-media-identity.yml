@@ -1,0 +1,84 @@
+name: '03 📦 Data – Media Identity Preview'
+on:
+  workflow_dispatch:
+    inputs:
+      live_metadata:
+        description: 'Allow at most 8 public RAC detail GETs (no media requests)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: rac-monitor-default-branch
+  cancel-in-progress: false
+  queue: max
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Offline tests and Action runtime audit
+        run: |
+          python tools/ci/check_action_runtime.py
+          python -m unittest discover -s tests -p test_media_identity_preview.py
+          python -m unittest discover -s tests -p test_ead_crosswalk.py
+      - name: Prepare bounded candidate plan from pinned public Git metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/media_identity_preview.py prepare
+      - name: Observe public detail metadata (explicit opt-in)
+        if: inputs.live_metadata
+        shell: pwsh
+        run: ./scripts/Measure-MediaIdentity.ps1
+      - name: Analyze and preserve evidence
+        if: always()
+        env:
+          LIVE: ${{ inputs.live_metadata }}
+        run: |
+          if [[ -f media-identity-evidence/plan.json ]]; then
+            args=()
+            if [[ "$LIVE" == true ]]; then args+=(--live); fi
+            python scripts/media_identity_preview.py analyze "${args[@]}"
+          else
+            echo 'No complete plan; see job logs.'
+            exit 1
+          fi
+      - name: Upload full raw evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: rac-media-identity-raw-${{ github.run_id }}-${{ github.run_attempt }}
+          path: media-identity-evidence/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Upload compact evidence
+        if: always()
+        id: evidence
+        uses: actions/upload-artifact@v6
+        with:
+          name: rac-media-identity-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            media-identity-evidence/plan.json
+            media-identity-evidence/summary.json
+            media-identity-evidence/report.md
+            media-identity-evidence/identity-observations.json
+            media-identity-evidence/artifact-sha256.json
+            media-identity-evidence/rac-requests.jsonl
+            media-identity-evidence/requests.jsonl
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Summary
+        if: always()
+        env:
+          ARTIFACT_URL: ${{ steps.evidence.outputs.artifact-url }}
+        run: |
+          if [[ -f media-identity-evidence/report.md ]]; then
+            cat media-identity-evidence/report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          printf '\n[Identity preview evidence](%s)\n\nToolkit commit: `%s`\n' "$ARTIFACT_URL" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
