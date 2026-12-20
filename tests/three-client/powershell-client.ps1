@@ -16,14 +16,14 @@ try {
     if ($Mode -eq 'collect') {
         $queries=Get-Content (Join-Path $PSScriptRoot 'queries.json') -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
         $schema=(Get-RacCatalogueInfo).Schema
-        if ($schema -eq '2') { $queries+=@(Get-Content (Join-Path $PSScriptRoot 'date-queries.json') -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable) }
-        $map=@{date='Date';date_from='DateFrom';date_to='DateTo';date_match='DateMatch';query='Query';phrase='Phrase';aid='FindingAid';level='Level';aspace_uri='AspaceUri';year_from='YearFrom';year_to='YearTo';include_unknown_dates='IncludeUnknownDates';box='Box';folder='Folder';mets='Mets';include_resources='IncludeResources';limit='Limit'}
+        if ($schema -eq '2') { $queries+=@(Get-Content (Join-Path $PSScriptRoot 'date-queries.json') -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable); $queries+=@(Get-Content (Join-Path $PSScriptRoot 'global-queries.json') -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable) }
+        $map=@{search_scope='SearchScope';date='Date';date_from='DateFrom';date_to='DateTo';date_match='DateMatch';query='Query';phrase='Phrase';aid='FindingAid';level='Level';aspace_uri='AspaceUri';year_from='YearFrom';year_to='YearTo';include_unknown_dates='IncludeUnknownDates';box='Box';folder='Folder';mets='Mets';include_resources='IncludeResources';limit='Limit'}
         $results=[ordered]@{}; $dateTotals=[ordered]@{}; $dateDetail=@()
         foreach ($q in $queries) {
             $params=@{};foreach ($k in $q.Keys) { if ($map.ContainsKey($k)) { $params[$map[$k]]=$q[$k] } }
             foreach ($k in @('Date','DateFrom','DateTo')) { if ($params.ContainsKey($k)) { $params[$k]=[datetime]::ParseExact($params[$k],'yyyy-MM-dd',[Globalization.CultureInfo]::InvariantCulture) } }
             $results[$q.name]=@(Search-RacCatalogue @params)
-            if ($q.name.StartsWith('date-')) { $dateTotals[$q.name]=Search-RacCatalogue @params -CountOnly }
+            if ($q.name.StartsWith('date-') -or $q.name.StartsWith('global-')) { $dateTotals[$q.name]=Search-RacCatalogue @params -CountOnly }
             if ($q.name -eq 'date-exact' -and $results[$q.name].Count) {
                 $dateDetail=@(foreach($d in @($results[$q.name][0] | Get-RacCatalogueDate)) {
                     if ($null -ne $d.LowerBound -and ($d.LowerBound -isnot [datetime] -or $d.UpperBound -isnot [datetime])) { throw 'Date bounds must be native DateTime' }
@@ -35,6 +35,10 @@ try {
                     @{node_id=$d.node_id;ordinal=$d.ordinal;classification=$d.classification;lower_bound=$lower;upper_bound=$upper;start_precision=$d.start_precision;end_precision=$d.end_precision;certainty=$d.certainty;date_type=$d.date_type;original_text=$d.original_text;original_attributes=$d.original_attributes}
                 })
             }
+        }
+        if ($schema -eq '2') {
+            $aliasCount=Search-RacCatalogue 'Kennedy' -AllFields -IncludeResources -CountOnly
+            if ($aliasCount -ne $dateTotals['global-kennedy']) { throw 'AllFields alias count differs' }
         }
         $badCases=if($schema -eq '2'){@(@{Date=[datetime]'1963-11-22';YearFrom=1963},@{Date=[datetime]'1963-11-22';DateFrom=[datetime]'1963-11-21'},@{DateFrom=[datetime]'1964-01-01';DateTo=[datetime]'1963-01-01'},@{Query='Kennedy';DateMatch='Exact'})}else{@(@{Date=[datetime]'1963-11-22'})}
         foreach ($bad in $badCases) {

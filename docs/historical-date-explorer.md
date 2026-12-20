@@ -91,3 +91,26 @@ Each visible bin counts distinct nodes with a valid own date field overlapping t
 The optional literal query uses exactly the existing six-field FTS semantics, including phrase mode; resources are included by default (toggle available). It is not the planned expanded global search or document/OCR search. The timeline runs read-only in the existing worker with the existing catalogue and uses no RAC network calls or persistent query logs. Selecting a bin or event window transfers text, resources, phrase and inclusive bounds to normal research, with overlap/contained/exact mode and other filters cleared (display limit retained). The normal result table, source details and loaded-row visualizations then work as before. Full-archive match-weighted hierarchy is a later increment; no claim that the loaded-row chart represents all matches.
 
 The two new modules are included by the existing content-addressed service-worker shell generator. CI adds calendar-boundary and real SQLite-WASM tests, counts against the normal date search, zero bins, duplicates/gaps, mixed fields, unknown dates, text and resource scope. The existing browser workflow exercises actual initial display, event and daily zoom, panning, transfer, negative control, schema switching and offline reopen; on the complete catalogue it checks 31,678 overlaps and 3 single-day descriptions at 1963-11-22. No new release or database download is necessary for users with V2 already installed. Native full-catalogue timeline performance and end-device UX remain to be measured.
+
+## v0.3.3a — Global and direct metadata search (preview)
+
+Uses the existing published schema-2 indexes without changing the catalogue. `Legacy` (default) retains the six-field index and BM25 ranking. `Global` searches the six existing fields, three additional fields and exact-linked METS titles; `Direct` excludes the hierarchy and all METS titles and searches the other five legacy fields plus the three additional fields. Unlinked METS are not assigned to a node or counted as node hits. The expanded modes have stable `aid,id` order, not a fabricated common BM25 score. Use `IncludeResources` to include finding-aid roots in any mode; the PWA checks this option when Global is selected. Existing filters remain composable and counts exclude the display limit. The PWA uses legacy mode for a date-only search, regardless of the visible text-scope selector. Explicit expanded queries require nonempty text and schema 2. Schema 1 stays readable and keeps legacy search.
+
+Literal Unicode words, up to 32 in the expanded modes, are intersected by distinct node ID; words can occur in different indexed columns or linked METS records. Phrase mode must match within one indexed field of one record. Raw FTS grammar, substring/trigram, field statistics, finding-aid distributions, unlinked METS result view, document/OCR content and exhaustive raw XML search are not implemented here. A zero is scoped to the selected indexes and filters. No new persistent logging.
+
+Examples:
+
+```powershell
+Search-RacCatalogue 'Kennedy' -AllFields -IncludeResources -CountOnly
+Search-RacCatalogue 'Kennedy' -SearchScope Direct -IncludeResources
+Search-RacCatalogue 'Kennedy' -AllFields -Date ([datetime]'1963-11-22')
+```
+
+```sh
+python scripts/search_catalogue.py --db catalogue.sqlite Kennedy --all-fields --include-resources --count-only
+python scripts/search_catalogue.py --db catalogue.sqlite Kennedy --search-scope direct --include-resources --json
+```
+
+The timeline uses the same search scopes and transfers the applied scope, phrase setting, resources and selected dates into ordinary research; bins remain counts of distinct nodes per bin. This does not yet weight the entire archive hierarchy by matches.
+
+Validation: run Three-Client Integration Tests on main against the existing published V2, then Deploy Production only after native parity succeeds. The existing browser tests include expanded totals, negative control, scope transfer from timeline, fixture direct/METS distinction, schema-1 disabled scope control and offline operation. On the full online Chromium run, successful desktop and narrow viewport PNGs are saved to `full/visual/` in its normal artifact (archive root Treemap/Sunburst, IBEC Microforms, daily timeline, global search/results). They are evidence for review, not screenshot-diff gates or actual mobile hardware. No data repo changes or new download for installed V2.

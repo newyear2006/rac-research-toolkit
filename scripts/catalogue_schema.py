@@ -59,7 +59,7 @@ def validate_readable(db, schema):
             db.execute(f'SELECT rowid FROM {table} WHERE {table} MATCH ? LIMIT 1', ('"zzracnonexistenttokenzz"',)).fetchone()
 
 
-def global_probe(query, phrase=False):
+def global_probe(query, phrase=False, scope="global"):
     """Literal words across all indexes; AND across terms, phrases never cross fields/records.
 
     Return SQL and bindings for distinct archival node IDs. Non-exact METS
@@ -74,6 +74,13 @@ def global_probe(query, phrase=False):
       UNION SELECT d.node_id FROM catalogue_mets_fts f
         JOIN catalogue_mets_titles t ON t.id=f.rowid JOIN digital_objects d ON d.path=t.path
         WHERE catalogue_mets_fts MATCH ? AND d.status='exact' AND d.node_id IS NOT NULL'''
+    if scope == 'direct':
+        union = "SELECT rowid AS node_id FROM catalogue_fts WHERE catalogue_fts MATCH ? UNION SELECT rowid FROM catalogue_extra_fts WHERE catalogue_extra_fts MATCH ?"
+        binds = tuple(value for term in terms for value in ('{title description terms signature date_text} : '+term,term))
+    elif scope == 'global':
+        binds = tuple(term for term in terms for _ in range(3))
+    else:
+        raise ValueError('Invalid search scope')
     ctes = ', '.join(f'term{i} AS ({union})' for i in range(len(terms)))
     sql = 'WITH '+ctes+' '+ ' INTERSECT '.join(f'SELECT node_id FROM term{i}' for i in range(len(terms)))
-    return sql, tuple(term for term in terms for _ in range(3))
+    return sql, binds

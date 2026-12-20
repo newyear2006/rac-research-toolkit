@@ -6,7 +6,7 @@ Independent research software for exploring the public metadata of the [Rockefel
 
 [**Open the Archive Explorer**](https://newyear2006.github.io/rac-research-toolkit/) · [Latest monitor report](reports/latest.md) · [Roadmap](ROADMAP.md) · [Documentation](docs/README.md) · [Data releases](https://github.com/newyear2006/rac-research-data/releases)
 
-**Development status (19 December 2026):** v0.3.1a.1 visual explorer UX accepted after production deployment; v0.3.1b standalone archive browsing deployed and usable; v0.3.1b.1 dense-chart refinement deployed, maintainer reports improved Sunburst; v0.3.2a full date inventory validated; v0.3.2b full date model and FTS benchmark validated; schema-2 candidate and legacy three-client checks validated; v0.3.2c precise date search and schema-2 release deployed in run 50541797370; maintainer confirmed the existing V1 search and explicit V2 installation/search; v0.3.2d historical timeline implemented (full browser validation pending); v0.3.0f research-first interface and three-client compatibility validated; Pages deployment and the corrected public compatibility probe passed; monitor visual edition v4 published and all eight practical acceptance checks passed; the full public installation of the latest UX and controlled PWA update remain separate checks. [Evidence and remaining checks](docs/validation-2026-12-19.md).
+**Development status (19 December 2026):** v0.3.1a.1 visual explorer UX accepted after production deployment; v0.3.1b standalone archive browsing deployed and usable; v0.3.1b.1 dense-chart refinement deployed, maintainer reports improved Sunburst; v0.3.2a full date inventory validated; v0.3.2b full date model and FTS benchmark validated; schema-2 candidate and legacy three-client checks validated; v0.3.2c precise date search and schema-2 release deployed in run 50541797370; maintainer confirmed the existing V1 search and explicit V2 installation/search; v0.3.2d historical timeline deployed in run 50595508544; maintainer reports good basic appearance, minor UX review open; v0.3.3a global/direct search preview implemented (full CI pending); v0.3.0f research-first interface and three-client compatibility validated; Pages deployment and the corrected public compatibility probe passed; monitor visual edition v4 published and all eight practical acceptance checks passed; the full public installation of the latest UX and controlled PWA update remain separate checks. [Evidence and remaining checks](docs/validation-2026-12-19.md).
 
 ## What can I do today?
 
@@ -19,7 +19,7 @@ Independent research software for exploring the public metadata of the [Rockefel
 | 📊 | Monitor | Consult dated measurements and reproducible SVG reports with native RF drill-down and links to live DIMES. |
 | 🔗 | Trace sources | Retain exact archival identifiers, historical metadata versions and source references. |
 
-The catalogue contains **metadata, not a full-text corpus of archival documents**. It represents a fixed historical export, not live access or digitization status. The first download is about 212 MB; allow more than 1.22 GB of local storage plus temporary space. Browser storage varies by device. Personal lists stay local; export them for backup, and do not clear site data casually.
+The catalogue contains **metadata, not a full-text corpus of archival documents**. It represents a fixed historical export, not live access or digitization status. The current V2 download is about 207 MB; allow more than 1.31 GB of local storage plus temporary space (and 1.22 GB more if retaining V1). Browser storage varies by device. Personal lists stay local; export them for backup, and do not clear site data casually.
 
 ### Start researching
 
@@ -29,6 +29,8 @@ The catalogue contains **metadata, not a full-text corpus of archival documents*
 4. For offline use, wait for the offline application to be ready and optionally install it through your browser's app menu. Reopen using the same profile. Source websites and live availability checks require connectivity.
 
 The v0.3.1a [visual explorer preview](docs/visual-archive-explorer.md) is validated in browser CI and deployed with the accepted UX correction v0.3.1a.1: paired Treemap/Sunburst views of loaded, filtered descriptions grouped by finding aid. The v0.3.1b preview adds an independent archive-root entry and on-demand EAD drill-down with subtree description counts; required browser CI is pending.
+
+The v0.3.3a preview adds global/direct search scopes, count-only results and matching timeline filters on schema 2; see [Historical Date Explorer and metadata search](docs/historical-date-explorer.md). Legacy queries remain unchanged.
 
 Technical diagnostics are available on demand; they are not the starting point for research. See [user and developer guides](docs/README.md) for PowerShell, Python and browser details.
 

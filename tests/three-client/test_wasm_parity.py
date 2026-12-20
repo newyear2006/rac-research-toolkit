@@ -3,7 +3,7 @@ import json,sqlite3,subprocess,tempfile
 from types import SimpleNamespace
 from pathlib import Path
 from test_selection import fixture
-from compare import ROOT,DATE_QUERIES,queries_for,python_args,python_queries,project,same
+from compare import ROOT,DATE_QUERIES,GLOBAL_QUERIES,queries_for,python_args,python_queries,project,same
 from search_catalogue import search
 from research_selection import catalogue,make_selection,read_selection
 from catalogue_schema import add_schema2,global_probe
@@ -31,7 +31,7 @@ with tempfile.TemporaryDirectory() as t:
             subprocess.run(['node',str(Path(__file__).with_name('wasm-fixture.mjs')),str(path),str(inp),str(out)],cwd=ROOT,check=True)
             result=json.loads(out.read_text());
             for name,rows in py.items():same(project(result['results'][name]),project(rows),name)
-            if schema=='2': same(result['totals'],{q['name']:search(db,SimpleNamespace(**python_args(q,i),count_only=True)) for q in DATE_QUERIES},'full date counts')
+            if schema=='2': same(result['totals'],{q['name']:search(db,SimpleNamespace(**python_args(q,i),count_only=True)) for q in DATE_QUERIES+GLOBAL_QUERIES},'full date counts')
             same(read_selection(db,i,result['selection']),read_selection(db,i,doc),'Selection identity round trip')
             same(result['probes'],expected,'schema2 date/global query parity')
             print(f'Schema {schema}: {len(queries_for(schema))} query contracts, {len(probes)} new model probes and bidirectional research-list exchange passed (Python vs SQLite WASM {result["sqlite"]}).')

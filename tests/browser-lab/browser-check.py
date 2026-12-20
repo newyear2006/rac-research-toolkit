@@ -55,7 +55,7 @@ def assert_research_first(page):
  for id in ('environment','localVersions','corsResult','events','installation'):
   assert not page.locator('#'+id).is_visible(),id
  assert not page.locator('#advancedFilters').evaluate('e=>e.open')
- assert page.locator('#appVersion').inner_text()=='0.3.2d'
+ assert page.locator('#appVersion').inner_text()=='0.3.3a'
  assert page.locator('#catalogueReady').get_attribute('data-state')!='ready'
  assert page.locator('#visualNav').is_visible() and page.locator('#visualNav').get_attribute('href')=='#archive-visual'
  # Playwright's is_disabled() does not recognize fieldset itself.
@@ -171,6 +171,18 @@ def check_archive_root(page,ev,full):
  assert page.locator('#archiveChart .visual-selection-outline').count()==1
  assert page.locator('#archiveChart .visual-selection-outline').evaluate("e=>getComputedStyle(e).pointerEvents==='none'")
  page.locator('#archiveNode').select_option('')
+ if full and page.evaluate('navigator.onLine'):
+  visual_evidence(page,ev,'#archive-visual','archive-root-sunburst')
+  page.locator('#archiveTreemap').click();visual_evidence(page,ev,'#archive-visual','archive-root-treemap');page.locator('#archiveSunburst').click()
+  # Reproduce the actual dense hierarchy reported by the maintainer on this pinned catalogue.
+  for depth,title in [(2,'International Basic Economy Corporation (IBEC) records'),(3,'IBEC Microforms')]:
+   matches=page.locator('#archiveNode option').evaluate_all('(opts,title)=>opts.filter(o=>o.textContent.startsWith(title+" · ")).map(o=>o.value)',title)
+   assert len(matches)==1,(title,matches)
+   page.locator('#archiveNode').select_option(matches[0]);page.locator('#archiveOpen').click()
+   page.wait_for_function("n=>!document.querySelector('#archiveControls').disabled && document.querySelector('#archivePath').children.length===n",arg=depth,timeout=120000)
+  assert page.locator('#archiveChart path[data-archive-id]').count()==2937
+  visual_evidence(page,ev,'#archive-visual','ibec-2937-sunburst')
+  page.locator('#archiveRoot').click();page.wait_for_function("!document.querySelector('#archiveControls').disabled && document.querySelector('#archivePath').children.length===1",timeout=120000)
  ev.log('archive-root-passed',rootCount=expected,withoutSearch=True,drillDown=True,chartSwitch=True)
 
 def check_visual(page,ev,expected):
@@ -225,6 +237,40 @@ def check_full_explorer(page,ev):
 def wait_shell(page):
  page.wait_for_function("navigator.serviceWorker.controller && document.querySelector('#pwaStatus').textContent==='Offline-Anwendung bereit.'",timeout=120000)
 
+def visual_evidence(page,ev,section,name):
+ if not page.evaluate('navigator.onLine'):return
+ folder=ev.out/'visual';folder.mkdir(exist_ok=True)
+ old=page.viewport_size
+ try:
+  for width,height,label in [(1440,1000,'desktop'),(390,844,'mobile')]:
+   page.set_viewport_size({'width':width,'height':height})
+   page.locator(section).scroll_into_view_if_needed()
+   page.evaluate("id=>document.querySelector(id).scrollIntoView({block:'start'})",section)
+   page.screenshot(path=str(folder/f'{name}-{label}.png'),animations='disabled',timeout=30000)
+   ev.log('visual-evidence',scene=name,width=width,height=height,file=f'visual/{name}-{label}.png')
+ finally:
+  if old:page.set_viewport_size(old)
+
+def check_global(page,ev,full):
+ ev.stage='global-search'
+ page.locator('#searchScope').select_option('global')
+ query='Kennedy' if full else 'Nelson digital'
+ page.locator('#query').fill(query);page.locator('#search').click()
+ total=831 if full else 1
+ expected=f'{total} Treffer insgesamt · {min(total,30)} geladen'
+ page.wait_for_function("s=>document.querySelector('#searchStatus').textContent===s && !document.querySelector('#search').disabled",arg=expected,timeout=120000)
+ if full:
+  visual_evidence(page,ev,'#research','global-search')
+  visual_evidence(page,ev,'#results','global-results')
+ else:
+  page.locator('#searchScope').select_option('direct');page.locator('#search').click()
+  page.wait_for_function("document.querySelector('#searchStatus').textContent==='0 Treffer insgesamt · 0 geladen' && !document.querySelector('#search').disabled",timeout=120000)
+  page.locator('#searchScope').select_option('global')
+ page.locator('#query').fill('zzracnonexistenttokenzz');page.locator('#search').click()
+ page.wait_for_function("document.querySelector('#searchStatus').textContent==='0 Treffer insgesamt · 0 geladen' && !document.querySelector('#search').disabled",timeout=120000)
+ page.locator('#searchScope').select_option('legacy');page.locator('#query').fill('');reveal(page,'#includeResources').uncheck()
+ ev.log('global-search-passed',total=total,offline=page.evaluate('!navigator.onLine'))
+
 def check_dates(page,ev,full):
  ev.stage='historical-dates'
  assert page.locator('#dateFrom').is_enabled()
@@ -249,15 +295,19 @@ def check_timeline(page,ev,full):
  event=page.locator('#timelineChart .event-day');assert event.count()==1;event.click()
  detail=page.locator('#timelineDetail').inner_text();assert ('31.678 Treffer insgesamt · 3 Einzeltage' if full else '1 Treffer insgesamt · 1 Einzeltage') in detail,detail
  assert page.locator('#timelineChart .event-window').count()==15
+ if full:visual_evidence(page,ev,'#timeline','timeline-day')
  page.locator('#timelineMatch').select_option('exact');page.locator('#timelineUseBin').click()
  expected=3 if full else 1
  page.wait_for_function("s=>document.querySelector('#searchStatus').textContent===s && !document.querySelector('#search').disabled",arg=f'{expected} Treffer insgesamt · {expected} geladen',timeout=120000)
  assert page.locator('#results tr').count()==expected
- page.locator('#timelineQuery').fill('zzracnonexistenttokenzz');page.locator('#timelineApply').click();ready()
+ page.locator('#timelineScope').select_option('global');page.locator('#timelineQuery').fill('zzracnonexistenttokenzz');page.locator('#timelineApply').click();ready()
  assert page.locator('#timelineChart button').count()==24 and '0 Treffer insgesamt' in page.locator('#timelineDetail').inner_text()
+ page.locator('#timelineUseBin').click();page.wait_for_function("document.querySelector('#searchStatus').textContent==='0 Treffer insgesamt · 0 geladen' && !document.querySelector('#search').disabled",timeout=120000)
+ assert page.locator('#searchScope').input_value()=='global'
+ page.locator('#searchScope').select_option('legacy')
  page.locator('#timelineNext').click();ready();assert page.locator('#timelineChart .event-day').count()==0
  # Restore ordinary search filters and the initial timeline query for subsequent tests.
- page.locator('#timelineQuery').fill('');page.locator('#timelineEvent').fill('');page.locator('#timelineScale').select_option('decade');ready()
+ page.locator('#timelineScope').select_option('legacy');page.locator('#timelineQuery').fill('');page.locator('#timelineEvent').fill('');page.locator('#timelineScale').select_option('decade');ready()
  page.locator('#query').fill('');page.locator('#dateFrom').fill('');page.locator('#dateTo').fill('');page.locator('#dateMatch').select_option('overlap');reveal(page,'#includeResources').uncheck()
  ev.log('historical-timeline-passed',fullCatalogue=full,exact=expected,zeroBins=True,transfer=True,offline=page.evaluate('!navigator.onLine'))
 
@@ -269,11 +319,12 @@ def offline_restart(browser_type,profile,site_url,ev,reference,full):
   with ev.watch(page):
    response=page.goto(site_url,timeout=60000);assert response and response.from_service_worker, 'Offline navigation was not served by service worker';ev.wait(page,'offline-catalogue-open',"document.querySelector('#status').textContent==='Katalog geöffnet' && !document.querySelector('#auto').disabled",since=0,timeout=300000)
    assert page.evaluate('!navigator.onLine && !!navigator.serviceWorker.controller')
-   check_ready(page);assert page.locator('#appVersion').inner_text()=='0.3.2d'
+   check_ready(page);assert page.locator('#appVersion').inner_text()=='0.3.3a'
    page.wait_for_function("document.querySelector('#appUpdateStatus').textContent.includes('Offline')")
    check_archive_root(page,ev,full)
    check_dates(page,ev,full)
    check_timeline(page,ev,full)
+   check_global(page,ev,full)
    assert ev.reference(page,full)==reference
    page.locator('#selectionLoadLocal').click();page.wait_for_function("document.querySelector('#explorerStatus').textContent.includes('Archividentitäten geprüft und lokal geladen') && !document.querySelector('#explorerControls').disabled",timeout=300000)
    assert page.locator('#selectionLabel').input_value()=='Offline fixture test'
@@ -308,7 +359,7 @@ def check(browser_type,site_url,file,bad,profile,full,ev):
    page.locator('#query').fill('Nelson Rockefeller');page.locator('#search').click();page.wait_for_function("document.querySelector('#searchStatus').textContent.includes('Treffer') && !document.querySelector('#search').disabled");assert page.locator('#results tr').count()>0;page.locator('#query').fill('');first=json.loads(page.locator('#installation').text_content());assert first['nativeReadOnly']==1 and first['fts5'] and not first['reused'];reference=ev.reference(page,full)
    if not full:check_explorer(page,ev,profile.parent)
    else:
-    check_full_explorer(page,ev);check_dates(page,ev,True);check_timeline(page,ev,True)
+    check_full_explorer(page,ev);check_dates(page,ev,True);check_timeline(page,ev,True);check_global(page,ev,True)
    since=ev.event_count(page);page.locator('#reopen').click();ev.wait(page,'reopen',"document.querySelector('#installation').textContent.includes('reopenMs')",timeout=300000,since=since)
    second=ctx.new_page()
    with ev.watch(second):
@@ -337,17 +388,17 @@ def check(browser_type,site_url,file,bad,profile,full,ev):
      since=ev.event_count(page);reveal(page,'#verify').click();ev.wait(page,'stored-hash',f"JSON.parse(document.querySelector('#events').textContent||'[]').slice({since}).some(x=>x.name==='stored-hash'&&x.tag==='{tag}')",timeout=300000,since=since)
     if browser_type.name in ('chromium','firefox'):save_offline_selection(page)
     verify('catalogue-fixture-v1');select('catalogue-fixture-v2')
-    assert page.locator('#dateFrom').is_disabled() and page.locator('#timelineApply').is_disabled()
+    assert page.locator('#dateFrom').is_disabled() and page.locator('#timelineApply').is_disabled() and page.locator('#searchScope').is_disabled()
     assert page.locator('#activeVersion').inner_text()=='catalogue-fixture-v1';assert ev.reference(page,False)==reference
     # Failure while selecting another version must leave the active version intact.
     since=ev.event_count(page);reveal(page,'#file').set_input_files(str(bad));reveal(page,'#install').click();ev.wait(page,'failed-second-import',f"JSON.parse(document.querySelector('#events').textContent||'[]').slice({since}).some(x=>x.name==='import-error'&&(x.error.includes('mismatch')||x.error.includes('Unexpected file size'))) && !document.querySelector('#install').disabled",allow_error=True,since=since)
     assert page.locator('#activeVersion').inner_text()=='catalogue-fixture-v1';assert ev.reference(page,False)==reference
     since=ev.event_count(page);reveal(page,'#pages').click();ev.wait(page,'same-origin-import',"document.querySelector('#activeVersion').textContent==='catalogue-fixture-v2' && !document.querySelector('#version').disabled",timeout=120000,since=since)
     imported=json.loads(page.locator('#installation').text_content());assert imported['transport']=='pages' and imported['downloadedBytes']>0
-    check_dates(page,ev,False);check_timeline(page,ev,False);v2=ev.reference(page,False);assert v2['title'].endswith('v2') and '/'+('b'*40)+'/' in v2['source_url'];verify('catalogue-fixture-v2')
+    check_dates(page,ev,False);check_timeline(page,ev,False);check_global(page,ev,False);v2=ev.reference(page,False);assert v2['title'].endswith('v2') and '/'+('b'*40)+'/' in v2['source_url'];verify('catalogue-fixture-v2')
     before=len([r for r in requests if 'catalogue.sqlite.zip' in r]);select('catalogue-fixture-v1');since=ev.event_count(page);page.locator('#auto').click();ev.wait(page,'cached-version-switch',"document.querySelector('#activeVersion').textContent==='catalogue-fixture-v1' && !document.querySelector('#version').disabled",since=since)
     assert ev.reference(page,False)==reference;assert len([r for r in requests if 'catalogue.sqlite.zip' in r])==before;assert json.loads(page.locator('#installation').text_content())['downloadedBytes']==0
-    assert page.locator('#dateFrom').is_disabled() and page.locator('#timelineApply').is_disabled()
+    assert page.locator('#dateFrom').is_disabled() and page.locator('#timelineApply').is_disabled() and page.locator('#searchScope').is_disabled()
     if browser_type.name in ('chromium','firefox'):
      page.locator('#selectionLoadLocal').click();page.wait_for_function("document.querySelector('#explorerStatus').textContent.includes('Archividentitäten geprüft und lokal geladen') && !document.querySelector('#explorerControls').disabled",timeout=120000);assert page.locator('#selectionLabel').input_value()=='Offline fixture test'
      ev.log('schema1-selection-preserved')

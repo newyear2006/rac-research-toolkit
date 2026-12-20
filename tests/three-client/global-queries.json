@@ -1,0 +1,9 @@
+[
+  {"name":"global-kennedy","query":"Kennedy","search_scope":"global","include_resources":true,"limit":3},
+  {"name":"global-rockefeller","query":"Rockefeller","search_scope":"global","include_resources":true,"limit":3},
+  {"name":"global-direct","query":"Rockefeller","search_scope":"direct","include_resources":true,"limit":3},
+  {"name":"global-cross-index","query":"Nelson digital","search_scope":"global","include_resources":true,"limit":3},
+  {"name":"global-phrase","query":"John F Kennedy","phrase":true,"search_scope":"global","include_resources":true,"limit":3},
+  {"name":"global-day","query":"Nelson","search_scope":"global","date":"1963-11-22","include_resources":true,"limit":3},
+  {"name":"global-negative","query":"zzracnonexistenttokenzz","search_scope":"global","include_resources":true,"limit":3}
+]

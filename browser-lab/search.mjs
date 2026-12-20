@@ -1,11 +1,25 @@
 // Same literal tokenization and ranked query as scripts/search_catalogue.py, limited preview fields.
 export function literalMatch(query,phrase){const value=(query||'').trim();if(!value)return null;const words=value.match(/[\p{L}\p{N}]+/gu);if(!words)throw Error('Search requires letters or digits');return phrase?'"'+words.join(' ')+'"':words.map(w=>'"'+w+'"').join(' AND ');}
+// Each term may occur in a different index; phrases stay within one indexed field/record.
+export function expandedMatch(q,schema){
+  const scope=q.search_scope||'legacy';if(!['legacy','global','direct'].includes(scope))throw Error('Invalid search scope');
+  if(scope==='legacy')return null;
+  if(String(schema)!=='2')throw Error('Global/direct search requires catalogue schema 2');
+  const words=(q.query||'').match(/[\p{L}\p{N}]+/gu);if(!words||words.length>32)throw Error('Expected 1–32 search words');
+  const terms=q.phrase?['"'+words.join(' ')+'"']:words.map(w=>'"'+w+'"');
+  const base='SELECT rowid AS node_id FROM catalogue_fts WHERE catalogue_fts MATCH ? UNION SELECT rowid FROM catalogue_extra_fts WHERE catalogue_extra_fts MATCH ?';
+  const union=base+(scope==='global'?" UNION SELECT d.node_id FROM catalogue_mets_fts f JOIN catalogue_mets_titles t ON t.id=f.rowid JOIN digital_objects d ON d.path=t.path WHERE catalogue_mets_fts MATCH ? AND d.status='exact' AND d.node_id IS NOT NULL":'');
+  const ctes=terms.map((_,i)=>`term${i} AS (${union})`).join(', ');
+  return {sql:'WITH '+ctes+' '+terms.map((_,i)=>`SELECT node_id FROM term${i}`).join(' INTERSECT '),bind:terms.flatMap(t=>scope==='global'?[t,t,t]:['{title description terms signature date_text} : '+t,t])};
+}
 export function querySpec(q,schema='1'){
 
   const where=q.include_resources?[]:["n.kind='component'"], bind=[];
   let join='',score='NULL',order='n.aid,n.id';
   const match=literalMatch(q.query,q.phrase);
-  if(match){join='JOIN catalogue_fts ON catalogue_fts.rowid=n.id';where.push('catalogue_fts MATCH ?');bind.push(match);score='bm25(catalogue_fts,5,1,1,2,2,1)';order='score,n.aid,n.id';}
+  const expanded=expandedMatch(q,schema);
+  if(expanded){where.push('n.id IN ('+expanded.sql+')');bind.push(...expanded.bind);}
+  else if(match){join='JOIN catalogue_fts ON catalogue_fts.rowid=n.id';where.push('catalogue_fts MATCH ?');bind.push(match);score='bm25(catalogue_fts,5,1,1,2,2,1)';order='score,n.aid,n.id';}
   for(const key of ['aid','level','aspace_uri'])if(q[key]){where.push('n.'+key+'=?');bind.push(key==='aid'&&!q[key].endsWith('.xml')?q[key]+'.xml':q[key]);}
   const dates=[];
   for(const [key,expr] of [['year_from','n.year_end>=?'],['year_to','n.year_start<=?']])if(q[key]!==undefined&&q[key]!==null&&q[key]!==''){let v=Number(q[key]);if(!Number.isInteger(v)||v<1||v>9999)throw Error('Invalid year');dates.push(expr);bind.push(v);}

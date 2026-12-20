@@ -17,7 +17,15 @@ def literal_query(text,phrase=False):
 
 def search(db,a):
     where=[]; args=[]; join=''; order='n.aid,n.id'; score='NULL'
-    if a.query:
+    scope=getattr(a,'search_scope','legacy')
+    if scope not in ('legacy','global','direct'): raise ValueError('Invalid search scope')
+    if scope!='legacy':
+        if not a.query: raise ValueError('Global/direct search requires a query')
+        if db.execute("SELECT value FROM meta WHERE key='schema'").fetchone()[0]!='2': raise ValueError('Global/direct search requires catalogue schema 2')
+        from catalogue_schema import global_probe
+        sql,values=global_probe(a.query,a.phrase,scope=scope)
+        where.append('n.id IN ('+sql+')');args.extend(values)
+    elif a.query:
         join='JOIN catalogue_fts ON catalogue_fts.rowid=n.id'; where.append('catalogue_fts MATCH ?'); args.append(literal_query(a.query,a.phrase)); score='bm25(catalogue_fts,5,1,1,2,2,1)'; order='score,n.aid,n.id'
     if not a.include_resources: where.append("n.kind='component'")
     for key in ('aid','level','aspace_uri'):
@@ -61,7 +69,7 @@ def search(db,a):
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__); p.add_argument('--db',type=Path,required=True); p.add_argument('query',nargs='?'); p.add_argument('--phrase',action='store_true'); p.add_argument('--aid'); p.add_argument('--level'); p.add_argument('--aspace-uri'); p.add_argument('--year-from',type=int); p.add_argument('--year-to',type=int); p.add_argument('--include-unknown-dates',action='store_true'); p.add_argument('--box'); p.add_argument('--folder'); p.add_argument('--mets',choices=['any','linked','unlinked'],default='any'); p.add_argument('--include-resources',action='store_true'); p.add_argument('--limit',type=int,default=20); p.add_argument('--json',action='store_true'); p.add_argument('--date'); p.add_argument('--date-from'); p.add_argument('--date-to'); p.add_argument('--date-match',choices=['overlap','contained','exact'],default='overlap'); p.add_argument('--count-only',action='store_true'); a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__); p.add_argument('--db',type=Path,required=True); p.add_argument('query',nargs='?'); p.add_argument('--phrase',action='store_true'); p.add_argument('--aid'); p.add_argument('--level'); p.add_argument('--aspace-uri'); p.add_argument('--year-from',type=int); p.add_argument('--year-to',type=int); p.add_argument('--include-unknown-dates',action='store_true'); p.add_argument('--box'); p.add_argument('--folder'); p.add_argument('--mets',choices=['any','linked','unlinked'],default='any'); p.add_argument('--include-resources',action='store_true'); p.add_argument('--limit',type=int,default=20); p.add_argument('--json',action='store_true'); p.add_argument('--date'); p.add_argument('--date-from'); p.add_argument('--date-to'); p.add_argument('--date-match',choices=['overlap','contained','exact'],default='overlap'); p.add_argument('--count-only',action='store_true'); p.add_argument('--search-scope',choices=['legacy','global','direct'],default='legacy'); p.add_argument('--all-fields',action='store_const',const='global',dest='search_scope'); a=p.parse_args()
     if not 1<=a.limit<=1000: p.error('limit must be 1..1000')
     if any(v is not None and not 1<=v<=9999 for v in (a.year_from,a.year_to)) or a.year_from is not None and a.year_to is not None and a.year_from>a.year_to: p.error('invalid year range')
     try:

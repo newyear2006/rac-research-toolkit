@@ -44,6 +44,21 @@ class Schema2(unittest.TestCase):
             db.execute('VACUUM');model.check_indexes(db)
             self.assertEqual(self.ids(db,'Startmarker second',True),[node])
 
+    def test_direct_and_global_scopes(self):
+        db,node=self.source(':memory:')
+        with closing(db):
+            model.add_schema2(db)
+            sql,args=model.global_probe('Startmarker',scope='direct')
+            self.assertEqual(list(db.execute(sql,args)),[])
+            sql,args=model.global_probe('Kennedy',scope='direct')
+            self.assertIn(node,[r[0] for r in db.execute(sql,args)])
+            self.assertEqual(self.ids(db,'Startmarker'),[node])
+            db.execute("UPDATE nodes SET hierarchy='Hierarchyonly' WHERE id=?",(node,))
+            db.execute("INSERT INTO catalogue_fts(catalogue_fts) VALUES('rebuild')")
+            self.assertEqual(self.ids(db,'Hierarchyonly'),[node])
+            sql,args=model.global_probe('Hierarchyonly',scope='direct')
+            self.assertEqual(list(db.execute(sql,args)),[])
+
     def test_prepare_pinned_source_and_legacy_selection(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp); source=root/'source.sqlite'

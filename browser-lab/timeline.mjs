@@ -1,6 +1,6 @@
 // Calendar-only UTC arithmetic; no timezone or invented historical day precision.
 import {rows} from './sql.mjs';
-import {literalMatch} from './search.mjs';
+import {literalMatch,expandedMatch} from './search.mjs';
 export const SCALES=['decade','year','month','day'];
 export const BIN_COUNT=24;
 const MIN='0001-01-01', MAX='9999-12-31';
@@ -18,7 +18,9 @@ export function eventWindow(day,before,after){if(!validDay(day)||![before,after]
 // A single-day field may be uncertain; "exact" refers to precision only.
 export function timeline(db,schema,q){if(String(schema)!=='2')throw Error('Timeline requires catalogue schema 2');const bins=timelineBins(q.anchor,q.scale), match=literalMatch(q.query,q.phrase);const filters=[],bind=[];
  if(!q.include_resources)filters.push("n.kind='component'");
- if(match){filters.push('n.id IN (SELECT rowid FROM catalogue_fts WHERE catalogue_fts MATCH ?)');bind.push(match);}
+ const expanded=expandedMatch(q,schema);
+ if(expanded){filters.push('n.id IN ('+expanded.sql+')');bind.push(...expanded.bind);}
+ else if(match){filters.push('n.id IN (SELECT rowid FROM catalogue_fts WHERE catalogue_fts MATCH ?)');bind.push(match);}
  const scope=filters.length?' AND '+filters.join(' AND '):'';
  const join=filters.length?' JOIN nodes n ON n.id=d.node_id':'';
  const started=performance.now();

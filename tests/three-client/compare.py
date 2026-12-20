@@ -21,7 +21,8 @@ from search_catalogue import search
 from research_selection import catalogue,entry,make_selection,read_selection,save,load,digest
 QUERIES=json.loads(Path(__file__).with_name('queries.json').read_text(encoding='utf-8'))
 DATE_QUERIES=json.loads(Path(__file__).with_name('date-queries.json').read_text(encoding='utf-8'))
-def queries_for(schema): return QUERIES + (DATE_QUERIES if str(schema)=='2' else [])
+GLOBAL_QUERIES=json.loads(Path(__file__).with_name('global-queries.json').read_text(encoding='utf-8'))
+def queries_for(schema): return QUERIES + (DATE_QUERIES+GLOBAL_QUERIES if str(schema)=='2' else [])
 KEYS=('id','aid','title','level','date_text','signature','component_id','aspace_uri','source_url','online_status')
 
 def project(rows,keys=KEYS):
@@ -71,7 +72,7 @@ def browser_collect(site,db,manifest,work,ids):
             same(installed['sha256'],manifest['database']['sha256'],'OPFS SHA-256');same(installed['nativeReadOnly'],1,'OPFS read-only')
             searches={q['name']:rpc('search',{k:v for k,v in q.items() if k!='name'}) for q in queries_for(manifest['schema_version'])}
             results={name:r['results'] for name,r in searches.items()}
-            date_totals={q['name']:searches[q['name']]['total'] for q in DATE_QUERIES} if str(manifest['schema_version'])=='2' else {}
+            date_totals={q['name']:searches[q['name']]['total'] for q in DATE_QUERIES+GLOBAL_QUERIES} if str(manifest['schema_version'])=='2' else {}
             date_detail=rpc('explore','details',results['date-exact'][0]['id'])['archivalDates'] if results.get('date-exact') else []
             same([x['id'] for x in results['signature']],[ids[0]],'reference')
             detail=rpc('explore','details',ids[0]);children=rpc('explore','children',detail['node']['parent_id'],0,100)
@@ -104,9 +105,10 @@ def run(a,report):
                 same(project(br['queries'][name]),project(rows),f'{name}: Browser vs Python')
                 report['queries'][name]={'returned':len(rows),'ids':[r['id'] for r in rows]}
             if identity['schema']=='2':
-                totals={q['name']:search(db,SimpleNamespace(**python_args(q,identity),count_only=True)) for q in DATE_QUERIES}
-                same(ps['dateTotals'],totals,'PowerShell date counts');same(br['dateTotals'],totals,'Browser date counts')
-                report['historicalDateTotals']=totals
+                totals={q['name']:search(db,SimpleNamespace(**python_args(q,identity),count_only=True)) for q in DATE_QUERIES+GLOBAL_QUERIES}
+                same(ps['dateTotals'],totals,'PowerShell date/global counts');same(br['dateTotals'],totals,'Browser date/global counts')
+                report['historicalDateTotals']={q['name']:totals[q['name']] for q in DATE_QUERIES}
+                report['globalSearchTotals']={q['name']:totals[q['name']] for q in GLOBAL_QUERIES}
                 if py['date-exact']:
                     dates=py['date-exact'][0]['archival_dates']
                     same(br['dateDetail'],dates,'Browser original date fields')

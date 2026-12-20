@@ -14,7 +14,7 @@ function Search-RacCatalogue {
     [CmdletBinding()]
     param(
         [Parameter(Position=0)][ValidateNotNullOrEmpty()][string]$Query,
-        [switch]$Phrase,[Alias('Aid')][ValidateNotNullOrEmpty()][string]$FindingAid,
+        [switch]$Phrase,[ValidateSet('Legacy','Global','Direct')][string]$SearchScope='Legacy',[switch]$AllFields,[Alias('Aid')][ValidateNotNullOrEmpty()][string]$FindingAid,
         [ValidateNotNullOrEmpty()][string]$Level,[ValidateNotNullOrEmpty()][string]$AspaceUri,
         [ValidateRange(1,9999)][int]$YearFrom,[ValidateRange(1,9999)][int]$YearTo,[switch]$IncludeUnknownDates,
         [datetime]$Date,[datetime]$DateFrom,[datetime]$DateTo,
@@ -25,7 +25,28 @@ function Search-RacCatalogue {
     $ErrorActionPreference = 'Stop'
     $where = [System.Collections.Generic.List[string]]::new(); $params = @{}
     $join = ''; $order = 'n.aid,n.id'; $score = 'NULL'
-    if ($Query) {
+    if ($AllFields) {
+        if ($PSBoundParameters.ContainsKey('SearchScope') -and $SearchScope -ne 'Global') { throw 'AllFields conflicts with SearchScope' }
+        $SearchScope='Global'
+    }
+    if ($SearchScope -ne 'Legacy') {
+        if (-not $script:RacMeta -or $script:RacMeta.schema -ne '2') { throw 'Global/direct search requires catalogue schema 2' }
+        $words=@(Get-RacWords $Query)
+        if (-not $words.Count -or $words.Count -gt 32) { throw 'Expected 1-32 search words' }
+        $terms=if ($Phrase) { @('"'+($words -join ' ')+'"') } else { @($words | ForEach-Object {'"'+$_+'"'}) }
+        $ctes=@();$selects=@();$i=0
+        foreach ($term in $terms) {
+            $base="SELECT rowid AS node_id FROM catalogue_fts WHERE catalogue_fts MATCH @base$i UNION SELECT rowid FROM catalogue_extra_fts WHERE catalogue_extra_fts MATCH @extra$i"
+            $params["base$i"]=if($SearchScope -eq 'Direct'){'{title description terms signature date_text} : '+$term}else{$term}
+            $params["extra$i"]=$term
+            if ($SearchScope -eq 'Global') {
+                $base+=" UNION SELECT d.node_id FROM catalogue_mets_fts f JOIN catalogue_mets_titles t ON t.id=f.rowid JOIN digital_objects d ON d.path=t.path WHERE catalogue_mets_fts MATCH @mets$i AND d.status='exact' AND d.node_id IS NOT NULL"
+                $params["mets$i"]=$term
+            }
+            $ctes+="term$i AS ($base)";$selects+="SELECT node_id FROM term$i";$i++
+        }
+        $where.Add("n.id IN (WITH $($ctes -join ', ') $($selects -join ' INTERSECT '))")
+    } elseif ($Query) {
         # Python [^\W_]+ is Unicode letters/numbers, not punctuation or underscores.
         $words = @(Get-RacWords $Query)
         if (-not $words.Count) { throw 'Search must contain letters or digits' }

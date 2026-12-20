@@ -22,3 +22,11 @@ process.on('exit',()=>rmSync(dir,{recursive:true,force:true}));
   for(const q of [{date:'1963-02-29'},{date:'0000-01-01'},{date:'1963-1-01'},{date:'1963-11-22',year_from:1963},{date_from:'1964-01-01',date_to:'1963-01-01'},{date:'1963-11-22',date_from:'1963-11-21'},{date_match:'exact',query:'x'}])assert.throws(()=>querySpec(q,'2'));
   assert.doesNotThrow(()=>querySpec({date:'2000-02-29'},'2'));
  });
+
+test('expanded scopes preserve literal binds and reject schema 1',()=>{
+ const s=querySpec({query:'Nelson digital',search_scope:'global',limit:1},2);
+ assert.deepEqual(s.countBind,['"Nelson"','"Nelson"','"Nelson"','"digital"','"digital"','"digital"']);assert.match(s.sql,/INTERSECT/);
+ const d=querySpec({query:'Nelson',search_scope:'direct'},2);assert.match(d.countBind[0],/title description terms signature date_text/);assert.ok(!d.sql.includes('catalogue_mets_fts'));
+ assert.throws(()=>querySpec({query:'Nelson',search_scope:'global'},1),/schema 2/);
+ assert.throws(()=>querySpec({query:'x '.repeat(33),search_scope:'global'},2),/32/);
+});
