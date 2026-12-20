@@ -8,6 +8,10 @@ Independent research software for exploring the public metadata of the [Rockefel
 
 **Development status (20 December 2026):** v0.3.3f.3c Direct Media Access passed full Chromium and Chromium/Firefox fixture browser tests (run 50674943552, build 3ff1961). The maintainer has practically confirmed multi-tab research, deep links, the DIMES viewer and selected PDF access. v0.3.3g.1 completed the offline photo candidate inventory; v0.3.3g.1a is a local diagnostic inspector, not a PWA release. Next: synthetic-image Historical Image Treemap prototype, followed by a separate cache and access review. No automatic external image retrieval is enabled. See the [current development checkpoint](docs/development-handoff-2026-12-20.md) for precise evidence, version pins, open issues and continuation instructions. Earlier validation is preserved in [the dated record](docs/validation-2026-12-19.md).
 
+## Licensing
+
+Project software and original technical documentation: **AGPL-3.0-only** ([license](LICENSE)), with separately agreed alternative commercial licensing available from `newyear2006`. [Licensing scope](LICENSING.md) · [Contributions](CONTRIBUTING.md) · [Third-party notices](THIRD-PARTY-NOTICES.md) · [OpenTimestamps](docs/timestamping.md). RAC metadata remains CC0; original archival media rights are separate.
+
 ## What can I do today?
 
 | | Research task | Available now |

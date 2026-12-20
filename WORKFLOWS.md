@@ -64,3 +64,7 @@ Ordinary CI also checks Python/WASM parity on identical synthetic database bytes
 ## If production verification fails
 
 Inspect the failed job before rerunning. The `deploy` job publishes before `live-cors` checks the public origin; failure of that final check does not roll back Pages. Inspect `pages-cors.json` (stage, error, probes) and `public-build.txt`. A closed diagnostic panel must be opened by the browser test; do not make JSON visible by default or weaken the mirror check. If deployment succeeded, a manual [Browser and CORS Compatibility](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/browser-compatibility-monitor.yml) run can measure current public reachability without a second deployment or full download. A separate [Public Installation Test](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/browser-public-installation.yml) verifies the full download and offline restart. For the dated evidence and remaining limits see [Roadmap](ROADMAP.md).
+
+## Licensing checkpoint evidence
+
+Manual [OpenTimestamps checkpoint](.github/workflows/timestamp-checkpoint.yml): read-only job; requires the exact public data-repository commit, emits a deterministic manifest of both Git trees and a calendar receipt if successful. See [timestamping](docs/timestamping.md). No scheduled run or auto-push.
