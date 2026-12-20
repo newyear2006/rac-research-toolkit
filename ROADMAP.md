@@ -157,3 +157,9 @@ Retain Playwright as the browser automation framework. Add success screenshots a
 
 - Identity run 50650012949: eight successful detail GETs; seven exact archival description matches, one incorrect same-title candidate rejected, fourteen explicit IIIF PDF/manifest addresses. Maintainer opened all three tested PDFs; selectable text and poor handwriting recognition observed. No automated media requests; no general OCR coverage claim.
 - v0.3.3f.2b: [offline register preview](docs/media-availability-register.md) reuses the pinned raw identity artifact and exact V2 catalogue, measures explicit DIMES link coverage and preserves separate manual access evidence. No new RAC queries or deployment. Full catalogue join pending CI; seek supported bulk current metadata before scaling. v0.3.3f.3 discovery integration remains pending.
+
+### 20 December follow-up — deterministic offline identity hypothesis
+
+- Run 50657017109: seven exact V2 joins, fourteen current advertised links, three manual PDF observations; zero explicit DIMES links found by the existing extraction. Full archive coverage remains unresolved.
+- v0.3.3f.2c: [offline identity crosswalk](docs/media-offline-crosswalk.md). Discovered UUIDv5 (DNS namespace, exact ArchivesSpace URI) + base57 encoding on seven reviewed object pairs; one wrong same-title pair rejected. Independent 27/27 saved collection response hashes and ID pairs reproduced locally. Full catalogue, saved online index and pinned original METS reconciliation pending CI. No generated media URLs, new RAC queries or deployment.
+- Maintainer prefers offline analysis first, a separately persisted, bounded and policy-compliant metadata experiment only if needed, institutional contact last unless access clarification is necessary. Reusable archive-specific adapters, typed evidence and checkpointing for future archives; direct automated media access pause remains. v0.3.3f.3 integration after crosswalk evidence review.

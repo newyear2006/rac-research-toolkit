@@ -1,0 +1,66 @@
+name: '03 📦 Data – Media Offline Identity Crosswalk'
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: rac-media-offline-crosswalk
+  cancel-in-progress: false
+jobs:
+  crosswalk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Offline tests and runtime audit
+        run: |
+          python tools/ci/check_action_runtime.py
+          python -m unittest discover -s tests -p 'test_media*.py'
+      - name: Retrieve reviewed raw evidence and pinned public catalogue (GitHub only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 50650012949 --repo "$GITHUB_REPOSITORY" --name rac-media-identity-raw-50650012949-1 --dir "$RUNNER_TEMP/identity-raw"
+          gh release download catalogue-2026-12-19-v2 --repo newyear2006/rac-research-data --pattern catalogue.sqlite.zip --dir "$RUNNER_TEMP"
+      - name: Reconcile saved public online index and original METS (GitHub only)
+        run: |
+          python scripts/media_offline_crosswalk.py --raw "$RUNNER_TEMP/identity-raw" --zip "$RUNNER_TEMP/catalogue.sqlite.zip" --db "$RUNNER_TEMP/catalogue.sqlite" --checkout "$RUNNER_TEMP/rac-mets-crosswalk" --out offline-crosswalk
+      - name: Upload full derived crosswalk evidence
+        if: success()
+        uses: actions/upload-artifact@v6
+        with:
+          name: rac-media-offline-crosswalk-full-${{ github.run_id }}-${{ github.run_attempt }}
+          path: offline-crosswalk/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload compact evidence
+        if: success()
+        id: evidence
+        uses: actions/upload-artifact@v6
+        with:
+          name: rac-media-offline-crosswalk-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            offline-crosswalk/summary.json
+            offline-crosswalk/controls.json
+            offline-crosswalk/saved-child-links.json
+            offline-crosswalk/report.md
+            offline-crosswalk/artifact-sha256.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Summary
+        if: always()
+        env:
+          ARTIFACT_URL: ${{ steps.evidence.outputs.artifact-url }}
+        run: |
+          if [[ -f offline-crosswalk/report.md ]]; then
+            cat offline-crosswalk/report.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            printf 'Crosswalk did not finish; see job logs. No candidates published.\n' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          printf '\n[Compact evidence](%s)\n\nToolkit commit: `%s`\n' "$ARTIFACT_URL" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
