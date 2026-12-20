@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Actual browser smoke on synthetic SQLite (never deploy fixture), optional full immutable release."""
-import argparse, contextlib, traceback, hashlib, http.server, json, shutil, sqlite3, tempfile, threading, time, urllib.request, zipfile
+import argparse, contextlib, traceback, hashlib, http.server, json, re, shutil, sqlite3, tempfile, threading, time, urllib.request, zipfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from wait_conditions import wait_expression
@@ -46,7 +46,17 @@ def reveal(page, selector):
  target.evaluate("e=>{for(let p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}")
  return target
 
-def assert_research_first(page):
+def expected_app_version(source):
+ # Read the checked-out source, never the served page: stale builds must still fail.
+ versions=re.findall(r"^const APP_VERSION='([^'\r\n]+)';$",source.read_text(encoding='utf-8'),re.MULTILINE)
+ if len(versions)!=1:raise AssertionError(f'Expected exactly one APP_VERSION in {source}, found {len(versions)}')
+ return versions[0]
+
+def assert_app_version(page,expected):
+ actual=page.locator('#appVersion').inner_text()
+ assert actual==expected,f'App version mismatch: expected {expected!r}, got {actual!r}'
+
+def assert_research_first(page,expected_version):
  assert page.locator('#query').is_visible() and page.locator('#query').input_value()==''
  assert page.locator('#dateFrom').is_disabled() and page.locator('#dateTo').is_disabled()
  assert page.locator('#timelineApply').is_disabled() and page.locator('#timelineNav').get_attribute('href')=='#timeline'
@@ -55,7 +65,7 @@ def assert_research_first(page):
  for id in ('environment','localVersions','corsResult','events','installation'):
   assert not page.locator('#'+id).is_visible(),id
  assert not page.locator('#advancedFilters').evaluate('e=>e.open')
- assert page.locator('#appVersion').inner_text()=='0.3.3a'
+ assert_app_version(page,expected_version)
  assert page.locator('#catalogueReady').get_attribute('data-state')!='ready'
  assert page.locator('#visualNav').is_visible() and page.locator('#visualNav').get_attribute('href')=='#archive-visual'
  # Playwright's is_disabled() does not recognize fieldset itself.
@@ -331,7 +341,7 @@ def check_timeline(page,ev,full):
  page.locator('#query').fill('');page.locator('#dateFrom').fill('');page.locator('#dateTo').fill('');page.locator('#dateMatch').select_option('overlap');reveal(page,'#includeResources').uncheck()
  ev.log('historical-timeline-passed',fullCatalogue=full,exact=expected,zeroBins=True,transfer=True,offline=page.evaluate('!navigator.onLine'))
 
-def offline_restart(browser_type,profile,site_url,ev,reference,full):
+def offline_restart(browser_type,profile,site_url,ev,reference,full,expected_version):
  ev.stage='offline-restart'
  with browser_type.launch_persistent_context(str(profile),headless=True,accept_downloads=True) as ctx:
   ctx.set_offline(True)
@@ -339,7 +349,7 @@ def offline_restart(browser_type,profile,site_url,ev,reference,full):
   with ev.watch(page):
    response=page.goto(site_url,timeout=60000);assert response and response.from_service_worker, 'Offline navigation was not served by service worker';ev.wait(page,'offline-catalogue-open',"document.querySelector('#status').textContent==='Katalog geöffnet' && !document.querySelector('#auto').disabled",since=0,timeout=300000)
    assert page.evaluate('!navigator.onLine && !!navigator.serviceWorker.controller')
-   check_ready(page);assert page.locator('#appVersion').inner_text()=='0.3.3a'
+   check_ready(page);assert_app_version(page,expected_version)
    page.wait_for_function("document.querySelector('#appUpdateStatus').textContent.includes('Offline')")
    check_archive_root(page,ev,full)
    check_dates(page,ev,full)
@@ -363,12 +373,12 @@ def save_offline_selection(page):
  page.locator('#clearSelection').click();page.locator('#selectVisible').click();page.locator('#selectionLabel').fill('Offline fixture test');page.locator('#selectionSaveLocal').click()
  page.wait_for_function("document.querySelector('#explorerStatus').textContent==='1 Archivalien lokal gesichert.' && !document.querySelector('#explorerControls').disabled",timeout=300000)
 
-def check(browser_type,site_url,file,bad,profile,full,ev):
+def check(browser_type,site_url,file,bad,profile,full,ev,expected_version):
  ev.stage='launch-first-profile'
  with browser_type.launch_persistent_context(str(profile),headless=True,accept_downloads=True) as ctx:
   page=ctx.pages[0] if ctx.pages else ctx.new_page()
   with ev.watch(page):
-   ev.stage='navigate-first';page.goto(site_url);assert_research_first(page);ev.log('page-capabilities',**page.evaluate('()=>({secureContext:isSecureContext,storage:typeof navigator.storage,getDirectory:typeof navigator.storage?.getDirectory,locks:typeof navigator.locks,userAgent:navigator.userAgent})'));ev.wait(page,'initialize',"document.querySelector('#status').textContent.includes('bereit')",since=0)
+   ev.stage='navigate-first';page.goto(site_url);assert_research_first(page,expected_version);ev.log('page-capabilities',**page.evaluate('()=>({secureContext:isSecureContext,storage:typeof navigator.storage,getDirectory:typeof navigator.storage?.getDirectory,locks:typeof navigator.locks,userAgent:navigator.userAgent})'));ev.wait(page,'initialize',"document.querySelector('#status').textContent.includes('bereit')",since=0)
    if bad:
     since=ev.event_count(page);reveal(page,'#file').set_input_files(str(bad));reveal(page,'#install').click();ev.wait(page,'reject-mutated-zip',f"JSON.parse(document.querySelector('#events').textContent||'[]').slice({since}).some(x=>x.name==='import-error'&&x.error.includes('mismatch')) && !document.querySelector('#install').disabled",timeout=30000,allow_error=True,since=since)
    since=ev.event_count(page);reveal(page,'#file').set_input_files(str(file));reveal(page,'#install').click();ev.wait(page,'import-catalogue',"document.querySelector('#status').textContent==='Katalog geöffnet'",timeout=600000,since=since)
@@ -437,13 +447,15 @@ def check(browser_type,site_url,file,bad,profile,full,ev):
     assert ev.reference(page,False)==multi['secondReference'];assert not any('catalogue.sqlite.zip' in r for r in req);assert sum(v['installed'] for v in json.loads(page.locator('#localVersions').text_content()))==2
     multi['restartActiveVersion']='catalogue-fixture-v2';multi['restartDownloadRequests']=0
     if browser_type.name in ('chromium','firefox'):save_offline_selection(page)
- offline=offline_restart(browser_type,profile,site_url,ev,reference if full else multi['secondReference'],full) if browser_type.name in ('chromium','firefox') else {'status':'not-tested','reason':'Diagnostic WebKit; offline emulation not required'}
+ offline=offline_restart(browser_type,profile,site_url,ev,reference if full else multi['secondReference'],full,expected_version) if browser_type.name in ('chromium','firefox') else {'status':'not-tested','reason':'Diagnostic WebKit; offline emulation not required'}
  return {'offline':offline,'multiVersion':multi,'status':'passed','fullCatalogue':full,'first':first,'restart':second,'restartEvidence':evidence,'networkRequestsOnRestart':requests}
 
 def main():
  p=argparse.ArgumentParser();p.add_argument('--site',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--full',action='store_true');p.add_argument('--browser',choices=['chromium','firefox','webkit'],default='chromium');a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
  diagnostics=a.out/('full' if a.full else 'fixture');diagnostics.mkdir(exist_ok=True);ev=Evidence(diagnostics);ev.stage='prepare-fixture'
  try:
+  expected_version=expected_app_version(Path(__file__).resolve().parents[2]/'browser-lab'/'app.mjs')
+  ev.log('expected-app-version',version=expected_version)
   with tempfile.TemporaryDirectory() as t:
    tmp=Path(t);site=tmp/'site';shutil.copytree(a.site,site)
    if a.full:
@@ -457,7 +469,7 @@ def main():
     def __init__(self,*args,**kwargs):super().__init__(*args,directory=str(site),**kwargs)
    server=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler);threading.Thread(target=server.serve_forever,daemon=True).start()
    try:
-    with sync_playwright() as pw:r=check(getattr(pw,a.browser),f'http://127.0.0.1:{server.server_port}/',file,bad,tmp/'profile',a.full,ev)
+    with sync_playwright() as pw:r=check(getattr(pw,a.browser),f'http://127.0.0.1:{server.server_port}/',file,bad,tmp/'profile',a.full,ev,expected_version)
    finally:server.shutdown();server.server_close()
   r['browser']=a.browser
  except Exception as e:

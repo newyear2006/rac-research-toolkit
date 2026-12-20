@@ -148,3 +148,8 @@ Run 50601232785 (build bfdc352): supplied Chromium and Firefox ZIPs passed CRC. 
 ### 2026-12-20 — Research Statistics preview
 
 Run 50602679802: supplied Chromium, Firefox and Pages-CORS ZIPs passed CRC; twelve success screenshots in full Chromium. v0.3.3b adds optional full-result statistics, exact linked-description and linked METS object counts, field contribution counts and complete finding-aid distributions; no new DB or schema. Local 2 independent fixture regression tests and 56 existing Node/WASM tests passed. Python/WASM parity passed on both schema fixtures (11 and 26 existing query contracts and 1/9 new statistics comparisons respectively). PowerShell, full OPFS timings and actual browser interaction remain CI checks; new screenshot and statistics tests prepared for browser deployment. Deep-link requirements recorded; digital discovery, individual indicators, descendant counts and weighting remain separate planned features.
+
+
+### Research Statistics deployment attempt
+
+Run 50605430926 (build 786ca7a): both supplied browser ZIPs passed CRC. Chromium and Firefox fixture reports failed at `navigate-first` in `assert_research_first`: the test expected 0.3.3a while both DOM diagnostics reported 0.3.3b. No full-catalogue or Pages-CORS report was supplied. Statistics browser integration and deployment are not confirmed by this run. Both initial and offline-restart version assertions now use the expected APP_VERSION extracted from the checked-out application source (not from the served page); mismatch remains a hard failure with explicit expected/actual values. No production application or database changes. Local syntax and isolated version-check regression probes passed; actual browser/OPFS rerun pending.
