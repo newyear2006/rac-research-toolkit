@@ -15,6 +15,13 @@ export function visualModel(rows){
  for(const group of sorted)group.children.sort((a,b)=>a.id-b.id);
  return {value:seen.size,children:sorted};
 }
+// Keep original subtree counts separate from the layout measure. Zero weights
+// have no area/angle, but remain navigable through the unweighted picker.
+export function archiveWeights(nodes,measure='descriptions'){
+ if(!['descriptions','mets','ratio'].includes(measure))throw Error('Invalid archive weight');
+ const weighted=nodes.map(n=>({...n,value:measure==='mets'?n.digital_evidence.mets_objects:measure==='ratio'?(n.value?n.digital_evidence.linked_descriptions/n.value:0):n.value}));
+ return weighted.filter(n=>n.value>0).sort((a,b)=>b.value-a.value||a.id-b.id);
+}
 // Adapted from the monitor's longest-side binary partition; no monitor data is reused.
 export function partition(nodes,x,y,w,h){
  if(!nodes.length)return [];

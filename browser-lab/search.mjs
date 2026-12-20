@@ -12,6 +12,10 @@ export function expandedMatch(q,schema){
   const ctes=terms.map((_,i)=>`term${i} AS (${union})`).join(', ');
   return {sql:'WITH '+ctes+' '+terms.map((_,i)=>`SELECT node_id FROM term${i}`).join(' INTERSECT '),bind:terms.flatMap(t=>scope==='global'?[t,t,t]:['{title description terms signature date_text} : '+t,t])};
 }
+// Browser-only optional filter: own exact METS or explicit DIMES evidence,
+// never inherited descendant evidence. Same predicate in search and timeline.
+export const digitalIdsSql="SELECT node_id FROM digital_objects WHERE status='exact' AND node_id IS NOT NULL UNION SELECT id FROM nodes WHERE dimes_links<>'[]' AND json_array_length(dimes_links)>0";
+export const digitalMatch=`n.id IN (${digitalIdsSql})`;
 export function querySpec(q,schema='1'){
 
   const where=q.include_resources?[]:["n.kind='component'"], bind=[];
@@ -44,6 +48,7 @@ export function querySpec(q,schema='1'){
     where.push('(n.id IN (SELECT d.node_id FROM archival_date_fields d WHERE '+parts.join(' AND ')+')'+(q.include_unknown_dates?' OR NOT EXISTS (SELECT 1 FROM archival_date_fields d WHERE d.node_id=n.id AND d.lower_bound IS NOT NULL)':'')+')');
   }else if(mode!=='overlap')throw Error('Date match requires date bounds');
   for(const typ of ['box','folder'])if(q[typ]){where.push('EXISTS (SELECT 1 FROM containers c WHERE c.node_id=n.id AND c.type=? AND c.value=?)');bind.push(typ,String(q[typ]));}
+  if(q.digital_only)where.push(digitalMatch);
   if(['linked','unlinked'].includes(q.mets))where.push((q.mets==='unlinked'?'NOT ':'')+'EXISTS (SELECT 1 FROM digital_objects d WHERE d.node_id=n.id)');
   if(where.length===(q.include_resources?0:1))throw Error('At least one search/filter required');
   const limit=Number(q.limit||30);if(!Number.isInteger(limit)||limit<1||limit>1000)throw Error('Limit 1..1000');const countSql=`SELECT count(*) AS total FROM nodes n ${join} WHERE ${where.join(' AND ')}`,countBind=[...bind];bind.push(limit);

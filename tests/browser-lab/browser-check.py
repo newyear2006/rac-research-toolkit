@@ -243,6 +243,17 @@ def check_discovery(page,ev,full,expected):
  if full:visual_evidence(page,ev,'#archive-visual','digital-discovery-leaf')
  page.locator('#archiveRoot').click();ready();toggle.uncheck();ready()
  assert shapes.count()==expected and not toggle.is_checked()
+ # Weighting changes geometry, not catalogue counts or available picker entries.
+ weight=page.locator('#archiveWeight');options=page.locator('#archiveNode option');assert options.count()==expected+1
+ weight.select_option('mets');assert shapes.count()>0 and options.count()==expected+1
+ assert shapes.evaluate_all('es=>es.every(e=>Number(e.dataset.archiveWeight)>0)')
+ assert sum(shapes.evaluate_all('es=>es.map(e=>Number(e.dataset.archiveWeight))'))==root_mets
+ if full:visual_evidence(page,ev,'#archive-visual','archive-mets-weight')
+ weight.select_option('ratio');assert shapes.count()==filtered and options.count()==expected+1
+ assert shapes.evaluate_all('es=>es.every(e=>Number(e.dataset.archiveWeight)>0 && Number(e.dataset.archiveWeight)<=1)')
+ if full:visual_evidence(page,ev,'#archive-visual','archive-ratio-weight')
+ weight.select_option('descriptions');assert shapes.count()==expected
+ ev.log('archive-weighting-passed',fullCatalogue=full,offline=page.evaluate('!navigator.onLine'),rootMets=root_mets,ratioBranches=filtered)
  ev.log('digital-discovery-passed',fullCatalogue=full,offline=page.evaluate('!navigator.onLine'),rootLinkedDescriptions=root_linked,rootMetsObjects=root_mets,filteredRoots=filtered,indexBuildMs=index_ms,rootLoadMs=root_ms,filteredRootMs=warm_ms,leafDepth=depth)
 
 
@@ -374,6 +385,31 @@ def check_timeline(page,ev,full):
  assert page.locator('#searchScope').input_value()=='global'
  page.locator('#searchScope').select_option('legacy')
  page.locator('#timelineNext').click();ready();assert page.locator('#timelineChart .event-day').count()==0
+ # Drill into exact calendar children; a double click and the explicit button
+ # are both exercised. The active event is cleared for exploratory navigation.
+ page.locator('#timelineScope').select_option('legacy');page.locator('#timelineQuery').fill('');page.locator('#timelineEvent').fill('');page.locator('#timelineRoot').click();ready()
+ def bin_at(day):return page.locator(f'#timelineChart button[data-from="{day}"]')
+ bin_at('1960-01-01').dblclick();ready();assert page.locator('#timelineChart button').count()==10
+ bin_at('1963-01-01').click();page.locator('#timelineZoom').click();ready();assert page.locator('#timelineChart button').count()==12
+ bin_at('1963-11-01').dblclick();ready();assert page.locator('#timelineChart button').count()==30
+ assert page.locator('#timelinePath button').count()==4 and page.locator('#timelinePath button').last.inner_text()=='1963-11'
+ bin_at('1963-11-22').click();assert page.locator('#timelineZoom').is_disabled()
+ assert ('31.678 Treffer insgesamt · 3 Einzeltage' if full else '1 Treffer insgesamt · 1 Einzeltage') in page.locator('#timelineDetail').inner_text()
+ if full:visual_evidence(page,ev,'#timeline','timeline-drill-day')
+ page.locator('#timelineUp').click();ready();assert page.locator('#timelineChart button').count()==12
+ bin_at('1963-11-01').dblclick();ready();page.locator('#timelineDigitalOnly').check();page.locator('#timelineApply').click();ready()
+ assert page.locator('#timelineChart button').count()==30
+ bin_at('1963-11-22').click();digital_detail=page.locator('#timelineDetail').inner_text();match=re.search(r'([\d.]+) Einzeltage',digital_detail);assert match,digital_detail
+ exact_digital=int(match.group(1).replace('.',''));assert 0<=exact_digital<=expected
+ if not full:assert exact_digital==1
+ page.locator('#timelineMatch').select_option('exact');page.locator('#timelineUseBin').click()
+ page.wait_for_function("s=>document.querySelector('#searchStatus').textContent===s && !document.querySelector('#search').disabled",arg=f'{exact_digital} Treffer insgesamt · {exact_digital} geladen',timeout=120000)
+ assert page.locator('#digitalOnly').is_checked()
+ if full:visual_evidence(page,ev,'#timeline','timeline-digital-day')
+ page.locator('#timelinePath button').nth(1).click();ready();assert page.locator('#timelineChart button').count()==10
+ page.locator('#timelineDigitalOnly').uncheck();page.locator('#timelineRoot').click();ready();assert page.locator('#timelineChart button').count()==24
+ reveal(page,'#digitalOnly').uncheck()
+ ev.log('timeline-drill-passed',fullCatalogue=full,offline=page.evaluate('!navigator.onLine'),exactDigital=exact_digital,digitalTransfer=True,calendarChildren=True,breadcrumbs=True)
  # Restore ordinary search filters and the initial timeline query for subsequent tests.
  page.locator('#timelineScope').select_option('legacy');page.locator('#timelineQuery').fill('');page.locator('#timelineEvent').fill('');page.locator('#timelineScale').select_option('decade');ready()
  page.locator('#query').fill('');page.locator('#dateFrom').fill('');page.locator('#dateTo').fill('');page.locator('#dateMatch').select_option('overlap');reveal(page,'#includeResources').uncheck()

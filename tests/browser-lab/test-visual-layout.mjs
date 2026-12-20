@@ -33,3 +33,9 @@ test('treemap labels keep short readable prefixes, not forced initials',()=>{
  assert.equal(treemapLabel('Boli',70,32),'Boli');assert.equal(treemapLabel('Count Sola',70,40),'Count…');
  assert.equal(treemapLabel('Count Sola',120,40),'Count Sola');
 });
+
+import {archiveWeights} from '../../browser-lab/visual-layout.mjs';
+test('archive weights preserve source counts, zero-weight navigation and non-additive ratios',()=>{
+ const n=[{id:1,value:100,digital_evidence:{linked_descriptions:10,mets_objects:20}},{id:2,value:2,digital_evidence:{linked_descriptions:1,mets_objects:0}},{id:3,value:10,digital_evidence:{linked_descriptions:0,mets_objects:0}}];
+ assert.deepEqual(archiveWeights(n,'descriptions').map(x=>x.id),[1,3,2]);assert.deepEqual(archiveWeights(n,'mets').map(x=>[x.id,x.value]),[[1,20]]);assert.deepEqual(archiveWeights(n,'ratio').map(x=>[x.id,x.value]),[[2,.5],[1,.1]]);assert.equal(n[0].value,100);assert.deepEqual(archiveWeights([n[2]],'mets'),[]);assert.throws(()=>archiveWeights(n,'invalid'));
+});
