@@ -1,0 +1,68 @@
+name: '03 📦 Data – Online Discovery Register Candidate'
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: rac-online-discovery-register
+  cancel-in-progress: false
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Offline tests and runtime audit
+        run: |
+          python tools/ci/check_action_runtime.py
+          python -m unittest discover -s tests -p 'test_media*.py'
+          python -m unittest discover -s tests -p test_online_discovery_register.py
+      - name: Retrieve reviewed compact evidence and pinned V2 catalogue (GitHub only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 50662087979 --repo "$GITHUB_REPOSITORY" --name rac-media-offline-crosswalk-50662087979-1 --dir "$RUNNER_TEMP/crosswalk"
+          gh run download 50657017109 --repo "$GITHUB_REPOSITORY" --name rac-media-availability-register-50657017109-1 --dir "$RUNNER_TEMP/register"
+          gh release download catalogue-2026-12-19-v2 --repo newyear2006/rac-research-data --pattern catalogue.sqlite.zip --dir "$RUNNER_TEMP"
+      - name: Recompute and package the catalogue-bound discovery sidecar
+        run: |
+          python scripts/online_discovery_register.py --crosswalk "$RUNNER_TEMP/crosswalk" --register "$RUNNER_TEMP/register" --zip "$RUNNER_TEMP/catalogue.sqlite.zip" --db "$RUNNER_TEMP/catalogue.sqlite" --out online-discovery
+      - name: Upload unpublished candidate
+        if: success()
+        uses: actions/upload-artifact@v6
+        id: candidate
+        with:
+          name: rac-online-discovery-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: online-discovery/candidate/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload compact evidence
+        if: success()
+        uses: actions/upload-artifact@v6
+        id: evidence
+        with:
+          name: rac-online-discovery-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            online-discovery/summary.json
+            online-discovery/report.md
+            online-discovery/artifact-sha256.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Summary
+        if: always()
+        env:
+          CANDIDATE_URL: ${{ steps.candidate.outputs.artifact-url }}
+          EVIDENCE_URL: ${{ steps.evidence.outputs.artifact-url }}
+        run: |
+          if [[ -f online-discovery/report.md ]]; then
+            cat online-discovery/report.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            printf 'Candidate not built; see job logs. Nothing published.\n' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          printf '\n[Unpublished candidate](%s) · [Compact evidence](%s)\n\nToolkit commit: `%s`\n' "$CANDIDATE_URL" "$EVIDENCE_URL" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

@@ -22,6 +22,7 @@ Current guide as of 2026-12-19. [Project overview](../README.md) · [Roadmap](..
 | [Media identity preview](media-identity-preview.md) | Bounded public detail metadata experiment and evidence levels |
 | [Media availability register preview](media-availability-register.md) | Offline exact catalogue join, manual media evidence and bulk coverage assessment |
 | [Offline identity crosswalk](media-offline-crosswalk.md) | Deterministic RAC identity hypothesis, full offline reconciliation and reusable evidence boundaries |
+| [Online discovery register candidate](online-discovery-register.md) | Catalogue-bound compact sidecar, evidence states and future activation contract |
 | [Visual reporting](visual-reporting.md) | Dated immutable SVGs and reproducibility |
 | [Action runtime maintenance](action-runtime-maintenance.md) | Reviewed runtime baseline, dependency upgrade rules |
 
