@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>RAC – IIIF Manifest &amp; Cache Inspector</title>
+<style>
+:root{color-scheme:light dark;font:16px/1.5 system-ui,sans-serif}body{max-width:900px;margin:2rem auto;padding:0 1rem}fieldset{margin:1rem 0;border:1px solid #8888;border-radius:8px;padding:1rem}label{display:block;font-weight:600;margin:.6rem 0 .2rem}input,select,textarea,button{font:inherit;box-sizing:border-box;max-width:100%}input:not([type=file]),select,textarea{width:100%;padding:.4rem}textarea{min-height:8rem}button{padding:.5rem .9rem;margin:.5rem .4rem .5rem 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #8888;padding:1rem;border-radius:8px}small{display:block}h1{line-height:1.2}.note{border-left:4px solid #888;padding-left:1rem}</style></head>
+<body><h1>IIIF Manifest &amp; Cache Inspector</h1><p>v0.3.3g.1a · lokale Auswertung · keine Netzwerkzugriffe</p>
+<p class="note">Nur bereits beim normalen Betrachten erhaltene öffentliche Daten verwenden. Keine Zugangsdaten, Cookies, HAR-Dateien, privaten oder signierten URLs einfügen. Bei 403/429 keine erneuten Abrufe. Das Werkzeug ruft keine Links auf, lädt keine Bilder und prüft keine Rechte automatisch.</p>
+<fieldset><legend>1 · Beobachtung</legend><label for="object">DIMES-ID</label><input id="object" placeholder="dQjdFHwXz5JPZZjhTiMGbq" autocomplete="off">
+<label for="view">Viewer-Ergebnis</label><select id="view"><option value="unknown">Unbekannt</option><option value="displayed">Bild sichtbar</option><option value="error">Viewer geöffnet, Bildfehler</option></select>
+<label for="file">Gespeichertes IIIF-Manifest (JSON, optional)</label><input id="file" type="file" accept=".json,application/json,.txt">
+<label for="manifest">Oder Manifest-JSON einfügen</label><textarea id="manifest" spellcheck="false" placeholder="Nur die öffentliche JSON-Antwort, kein HAR"></textarea></fieldset>
+<fieldset><legend>2 · Bereits beobachtete HTTP-Antwort (optional)</legend><label for="stage">Antwort gehört zu</label><select id="stage"><option value="unknown">Nicht erfasst</option><option value="manifest">Manifest</option><option value="image">Bild / Thumbnail</option><option value="info">Image Service info.json</option></select>
+<label for="url">Öffentliche Antwort-URL ohne Query/Fragment</label><input id="url" autocomplete="off" placeholder="https://…">
+<label for="status">HTTP-Status (leer = unbekannt)</label><input id="status" type="number" min="100" max="599" placeholder="200">
+<label for="headers">Nur ausgewählte öffentliche Response-Header (Name: Wert)</label><textarea id="headers" spellcheck="false" placeholder="Content-Type: image/jpeg&#10;Cache-Control: max-age=3600&#10;ETag: &quot;…&quot;&#10;Access-Control-Allow-Origin: *"></textarea><small>Ausgewertet werden nur Cache-, CORS-, Content- und ausgewählte CDN-Header. Der Wert von ETag wird nicht exportiert, nur seine Existenz.</small></fieldset>
+<button id="run">Offline auswerten</button><button id="save" disabled>Bericht speichern</button><p id="message" role="status"></p><pre id="result" aria-label="Auswertungsbericht">Noch keine Auswertung.</pre>
+<script>
+'use strict';
+const list = x => x == null ? [] : Array.isArray(x) ? x : [x];
+const obj = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+const id = x => typeof x === 'string' ? x : obj(x) ? (x.id ?? x['@id']) : null;
+function publicUrl(x) {
+  if (typeof x !== 'string' || /[\s\u0000-\u001f\\]/.test(x) || x.includes('?') || x.includes('#')) return null;
+  try { const u=new URL(x); return u.protocol==='https:' && !u.username && !u.password && !u.port ? u.href : null; } catch { return null; }
+}
+function typeOf(x){return obj(x) ? x.type ?? x['@type'] : null;}
+function imageType(x){return ['Image','dctypes:Image'].includes(typeOf(x)) || (typeof x?.format==='string' && /^image\//i.test(x.format));}
+function services(x){return list(x?.service).filter(obj).map(s=>({url:publicUrl(id(s)),type:typeof typeOf(s)==='string'?typeOf(s):null,profile:typeof s.profile==='string'?s.profile:null})).filter(s=>s.url);}
+function inspectManifest(m){
+  if(!obj(m)) throw Error('Manifest muss ein JSON-Objekt sein.');
+  const t=typeOf(m), v=t==='Manifest'?3:t==='sc:Manifest'?2:null;
+  if(!v) throw Error('Kein unterstütztes IIIF Presentation 2/3 Manifest (type/@type fehlt oder unbekannt).');
+  const canvases=v===3?list(m.items).filter(c=>typeOf(c)==='Canvas'):list(m.sequences).flatMap(s=>list(s?.canvases)).filter(c=>typeOf(c)==='sc:Canvas');
+  const previews=[], seen=new Set();
+  function record(x,source,canvas,declared){
+    const url=publicUrl(id(x));
+    if(!url || (!declared && !imageType(x))) return;
+    const key=JSON.stringify([source,canvas,url]); if(seen.has(key))return;seen.add(key);
+    previews.push({source,canvas,url,width:Number.isSafeInteger(x?.width)&&x.width>0?x.width:null,height:Number.isSafeInteger(x?.height)&&x.height>0?x.height:null,format:typeof x?.format==='string'&&/^image\/[a-z0-9.+-]+$/i.test(x.format)?x.format:null,services:services(x)});
+  }
+  for(const x of list(m.thumbnail)) record(x,'manifest_thumbnail',null,true);
+  for(const c of canvases){
+    const cid=publicUrl(id(c));
+    for(const x of list(c.thumbnail))record(x,'canvas_thumbnail',cid,true);
+    const annotations=v===3?list(c.items).filter(p=>typeOf(p)==='AnnotationPage').flatMap(p=>list(p.items)):list(c.images);
+    for(const a of annotations){
+      if(!obj(a)||!list(a.motivation).some(t=>t==='painting'||t==='sc:painting'))continue;
+      for(const b of list(v===3?a.body:a.resource))record(b,'painting_image_not_thumbnail',cid,false);
+    }
+  }
+  const rights=list(v===3?m.rights:m.license).map(x=>publicUrl(id(x))).filter(Boolean);
+  return {version:v,manifest_url:publicUrl(id(m)),canvas_count:canvases.length,rights,attribution_present:Boolean(v===3?m.requiredStatement:m.attribution),previews,declared_thumbnail_count:previews.filter(x=>x.source!=='painting_image_not_thumbnail').length,notes:['Only literal public HTTPS references; no size URL derived.','Painting images may be full size. Rights not evaluated.']};
+}
+function inspectHeaders(raw, status, stage, url){
+  const names=new Set(['cache-control','expires','last-modified','content-type','content-length','vary','access-control-allow-origin','access-control-expose-headers','retry-after','age','via','x-cache','server']);
+  const headers={};let etag=false;
+  for(const line of raw.split(/\r?\n/)){const at=line.indexOf(':');if(at<1)continue;const k=line.slice(0,at).trim().toLowerCase(),val=line.slice(at+1).trim();if(k==='etag'){etag=Boolean(val);continue;}if(names.has(k)&&val.length<=1024)headers[k]=headers[k]?headers[k]+', '+val:val;}
+  const cc=(headers['cache-control']??'').toLowerCase().split(',').map(s=>s.trim());
+  const has=k=>cc.some(x=>x===k||x.startsWith(k+'='));
+  const origin=headers['access-control-allow-origin'];
+  const cors=origin==='*'||origin==='https://newyear2006.github.io'?'header_compatible_without_credentials':origin?'different_or_multiple_origin':'unknown';
+  const exposed=(headers['access-control-expose-headers']??'').toLowerCase().split(',').map(x=>x.trim());
+  return {stage,url:publicUrl(url),status,headers,etag_present:etag,cors_header_assessment:cors,etag_potentially_exposed:etag&&cors==='header_compatible_without_credentials'&&(exposed.includes('etag')||exposed.includes('*')),policy:status===403||status===429?'stop_external_requests':status===401?'access_restricted':has('no-store')?'do_not_store':has('private')?'private_review_required':has('no-cache')?'revalidation_required':'review_before_persistence',notes:['Manual observation, not a CORS test from toolkit origin.','No permission or actual cache hit inferred.']};
+}
+function makeReport({object,view,manifest,stage,url,status,headers}){
+  if(!/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz]{22}$/.test(object))throw Error('Bitte eine gültige 22-stellige DIMES-ID eingeben.');
+  if(!['unknown','displayed','error'].includes(view)||!['unknown','manifest','image','info'].includes(stage))throw Error('Ungültiger Beobachtungstyp.');
+  if(status!==null&&(!Number.isInteger(status)||status<100||status>599))throw Error('Ungültiger HTTP-Status.');
+  if(url&&!publicUrl(url))throw Error('Antwort-URL muss öffentliches HTTPS ohne Query/Fragment sein.');
+  const output={schema:'rac-iiif-inspector-observation-v1',observed_by:'manual_user_capture',report_created_utc:new Date().toISOString(),dimes_id:object,viewer_observation:view,manifest:null,manifest_error:null,http:inspectHeaders(headers,status,stage,url),external_requests:0};
+  if(manifest.trim()){try{output.manifest=inspectManifest(JSON.parse(manifest));}catch(e){output.manifest_error=e instanceof SyntaxError?'JSON konnte nicht gelesen werden.':String(e.message);}}
+  return output;
+}
+// DOM wiring intentionally separate from pure analysis; no fetch, remote links or rendered external assets.
+if(typeof document!=='undefined'){
+  const $=x=>document.getElementById(x);let report=null;
+  $('file').addEventListener('change',async()=>{const f=$('file').files[0];if(!f)return;if(f.size>20*1024*1024){$('message').textContent='Datei zu groß (maximal 20 MiB).';return;}$('manifest').value=await f.text();});
+  $('run').addEventListener('click',()=>{report=null;$('save').disabled=true;try{report=makeReport({object:$('object').value.trim(),view:$('view').value,manifest:$('manifest').value,stage:$('stage').value,url:$('url').value.trim(),status:$('status').value===''?null:Number($('status').value),headers:$('headers').value});$('result').textContent=JSON.stringify(report,null,2);$('message').textContent='Auswertung abgeschlossen. Vor dem Teilen bitte Bericht auf private Angaben prüfen.';$('save').disabled=false;}catch(e){$('message').textContent=e.message;$('result').textContent='Keine Auswertung.';}});
+  $('save').addEventListener('click',()=>{if(!report)return;const u=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)+'\n'],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='iiif-observation-'+report.dimes_id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});
+}
+</script></body></html>

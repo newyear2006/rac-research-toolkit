@@ -1,0 +1,18 @@
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+const html=readFileSync(new URL('../../docs/iiif-manifest-inspector.html',import.meta.url),'utf8');
+const api=runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1]+'\n;({publicUrl,inspectManifest,inspectHeaders,makeReport})',{URL});
+const base='https://example.org/iiif/';
+const image={id:base+'image.jpg',type:'Image',width:1000,service:[{id:base+'service',type:'ImageService3',profile:'level2'}]};
+const v3={id:base+'manifest',type:'Manifest',rights:'https://creativecommons.org/licenses/by/4.0/',thumbnail:[{id:base+'thumb.jpg',type:'Image',width:128}],items:[{id:base+'canvas',type:'Canvas',items:[{type:'AnnotationPage',items:[{motivation:'painting',body:image},{motivation:'commenting',body:{...image,id:base+'not-painting.jpg'}}]}]}]};
+const v2={'@id':base+'manifest2','@type':'sc:Manifest',sequences:[{canvases:[{'@id':base+'canvas2','@type':'sc:Canvas',thumbnail:{'@id':base+'thumb2.jpg'},images:[{motivation:'sc:painting',resource:{'@id':base+'full2.jpg','@type':'dctypes:Image',service:{'@id':base+'service2',profile:'http://iiif.io/api/image/2/level2.json'}}}]}]}]};
+test('v3 literal thumbnails and painting references separated',()=>{const r=api.inspectManifest(v3);assert.equal(r.version,3);assert.equal(r.canvas_count,1);assert.equal(r.declared_thumbnail_count,1);assert.equal(r.previews.length,2);assert.equal(r.previews[1].services[0].url,base+'service');assert.equal(r.rights.length,1);});
+test('v2 canvas thumbnails and painting image',()=>{const r=api.inspectManifest(v2);assert.equal(r.version,2);assert.equal(r.declared_thumbnail_count,1);assert.equal(r.previews[1].source,'painting_image_not_thumbnail');});
+test('unsafe or signed URLs rejected',()=>{for(const u of ['http://example.org/x','https://user:pw@example.org/x','https://example.org/x?token=abc','https://example.org/x#y','javascript:alert(1)','/relative','https://example.org\\x'])assert.equal(api.publicUrl(u),null);});
+test('non-manifest rejected; no image inferred from nonpainting body',()=>{assert.throws(()=>api.inspectManifest({type:'Collection'}));assert.equal(api.inspectManifest({...v3,thumbnail:[],items:[]}).previews.length,0);});
+test('no-store, CORS and ETag separated',()=>{const r=api.inspectHeaders('Cache-Control: no-store\nETag: secret\nAccess-Control-Allow-Origin: *\nAccess-Control-Expose-Headers: ETag\nSet-Cookie: private',200,'image',base+'thumb.jpg');assert.equal(r.policy,'do_not_store');assert.equal(r.etag_potentially_exposed,true);assert.ok(!JSON.stringify(r).includes('secret'));assert.ok(!JSON.stringify(r).includes('private'));});
+test('403 and 429 stop; ETag not assumed accessible',()=>{for(const s of [403,429])assert.equal(api.inspectHeaders('Cache-Control: max-age=60',s,'image',null).policy,'stop_external_requests');assert.equal(api.inspectHeaders('ETag: abc\nAccess-Control-Allow-Origin: *',200,'image',null).etag_potentially_exposed,false);});
+test('viewer failure without manifest preserved; malformed JSON explicit',()=>{const data={object:'dQjdFHwXz5JPZZjhTiMGbq',view:'error',manifest:'',stage:'unknown',url:'',status:null,headers:''};let r=api.makeReport(data);assert.equal(r.viewer_observation,'error');assert.equal(r.manifest,null);assert.equal(r.external_requests,0);r=api.makeReport({...data,manifest:'<html>error</html>'});assert.ok(r.manifest_error);assert.throws(()=>api.makeReport({...data,object:'bad'}));});
+test('CSP blocks networking',()=>{assert.match(html,/connect-src 'none'/);assert.doesNotMatch(html,/\bfetch\s*\(|XMLHttpRequest|<script[^>]+src=/);});
