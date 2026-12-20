@@ -1,5 +1,6 @@
 import {details,children,findingAids,hierarchy,makeSelection,readSelection} from './explorer-data.mjs';
 import {catalogueStream} from './zip.mjs';
+import {timeline} from './timeline.mjs';
 import {querySpec} from './search.mjs';
 import {rows,one} from './sql.mjs';
 import {validateManifest,pathFor,markerFor,registry,matchingRecord,downloadRoutes} from './versions.mjs';
@@ -94,7 +95,8 @@ async function autoDownload(assetURL){
   step('download-'+route.kind);try{return {...await download(route.url),attemptFailures:failures};}catch(e){failures.push({kind:route.kind,error:String(e.message||e)});postMessage({diagnostic:{stage:'download-fallback',...failures.at(-1)}});}
  }throw Error('Kein Downloadweg erfolgreich. Lokale ZIP/SQLite-Datei auswählen. '+JSON.stringify(failures));
 }
+function timelineQuery(q){step('timeline');check(db,'Open verified catalogue first');return timeline(db,activeManifest.schema_version,q);}
 function search(q){step('search');check(db,'Open verified catalogue first');const t=now(),s=querySpec(q,activeManifest.schema_version),result=q.count_only?[]:rows(db,s.sql,s.bind),total=(q.date||q.date_from||q.date_to||q.count_only)?rows(db,s.countSql,s.countBind)[0].total:null;return {query:q,total,returned:result.length,ms:Math.round(now()-t),results:result.map(r=>({...r,source_url:`https://github.com/RockefellerArchiveCenter/data/blob/${activeManifest.source_commit}/ead/${r.aid}`,online_status:'not_verified'}))};}
 function explore(op,...args){step('explorer-'+op);check(db&&activeManifest,'Open verified catalogue first');const fn={details,children,findingAids,hierarchy}[op];check(fn,'Unknown explorer operation');return fn(db,activeManifest,...args);}
 async function selection(op,input,label){step('selection-'+op);check(db&&activeManifest,'Open verified catalogue first');const result=op==='export'?makeSelection(db,activeManifest,input,label):op==='import'?readSelection(db,activeManifest,input):null;check(result,'Unknown selection operation');await hashStored(db,hashFactory,activeManifest.database,(n,total)=>progress('OPFS SHA-256',n,total));return result;}
-let chain=Promise.resolve();onmessage=({data:{id,op,args=[]}})=>{chain=chain.then(async()=>{try{const fn={init,install,reopen,download,autoDownload,search,list,select,verifyStored,explore,selection}[op];check(fn,'Unknown operation');postMessage({id,ok:true,result:await fn(...args)});}catch(e){postMessage({id,ok:false,error:`${stage}: ${String(e.message||e)}`,stack:String(e.stack||'')});}});};
+let chain=Promise.resolve();onmessage=({data:{id,op,args=[]}})=>{chain=chain.then(async()=>{try{const fn={init,install,reopen,download,autoDownload,search,list,select,verifyStored,explore,selection,timelineQuery}[op];check(fn,'Unknown operation');postMessage({id,ok:true,result:await fn(...args)});}catch(e){postMessage({id,ok:false,error:`${stage}: ${String(e.message||e)}`,stack:String(e.stack||'')});}});};

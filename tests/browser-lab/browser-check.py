@@ -49,12 +49,13 @@ def reveal(page, selector):
 def assert_research_first(page):
  assert page.locator('#query').is_visible() and page.locator('#query').input_value()==''
  assert page.locator('#dateFrom').is_disabled() and page.locator('#dateTo').is_disabled()
+ assert page.locator('#timelineApply').is_disabled() and page.locator('#timelineNav').get_attribute('href')=='#timeline'
  assert page.locator('#from').input_value()=='' and page.locator('#to').input_value()==''
  assert page.evaluate("document.querySelector('#research').compareDocumentPosition(document.querySelector('#catalogue-manager')) & Node.DOCUMENT_POSITION_FOLLOWING")
  for id in ('environment','localVersions','corsResult','events','installation'):
   assert not page.locator('#'+id).is_visible(),id
  assert not page.locator('#advancedFilters').evaluate('e=>e.open')
- assert page.locator('#appVersion').inner_text()=='0.3.2c'
+ assert page.locator('#appVersion').inner_text()=='0.3.2d'
  assert page.locator('#catalogueReady').get_attribute('data-state')!='ready'
  assert page.locator('#visualNav').is_visible() and page.locator('#visualNav').get_attribute('href')=='#archive-visual'
  # Playwright's is_disabled() does not recognize fieldset itself.
@@ -236,6 +237,30 @@ def check_dates(page,ev,full):
  page.locator('#dateFrom').fill('');page.locator('#dateTo').fill('');page.locator('#dateMatch').select_option('overlap');reveal(page,'#includeResources').uncheck()
  ev.log('historical-dates-passed',fullCatalogue=full,overlap=31678 if full else 1,exact=3 if full else 1)
 
+def check_timeline(page,ev,full):
+ ev.stage='historical-timeline'
+ assert page.locator('#timelineApply').is_enabled()
+ def ready():
+  page.wait_for_function("document.querySelector('#timelineStatus').textContent.startsWith('Zeitachse bereit') && !document.querySelector('#timelineApply').disabled",timeout=120000)
+ ready();assert page.locator('#timelineChart button').count()==24
+ assert ('137.092' if full else '3') in page.locator('#timelineUnknown').inner_text()
+ page.locator('#timelineEvent').fill('1963-11-22');page.locator('#timelineApply').click();ready()
+ page.locator('#timelineScale').select_option('day');ready()
+ event=page.locator('#timelineChart .event-day');assert event.count()==1;event.click()
+ detail=page.locator('#timelineDetail').inner_text();assert ('31.678 Treffer insgesamt · 3 Einzeltage' if full else '1 Treffer insgesamt · 1 Einzeltage') in detail,detail
+ assert page.locator('#timelineChart .event-window').count()==15
+ page.locator('#timelineMatch').select_option('exact');page.locator('#timelineUseBin').click()
+ expected=3 if full else 1
+ page.wait_for_function("s=>document.querySelector('#searchStatus').textContent===s && !document.querySelector('#search').disabled",arg=f'{expected} Treffer insgesamt · {expected} geladen',timeout=120000)
+ assert page.locator('#results tr').count()==expected
+ page.locator('#timelineQuery').fill('zzracnonexistenttokenzz');page.locator('#timelineApply').click();ready()
+ assert page.locator('#timelineChart button').count()==24 and '0 Treffer insgesamt' in page.locator('#timelineDetail').inner_text()
+ page.locator('#timelineNext').click();ready();assert page.locator('#timelineChart .event-day').count()==0
+ # Restore ordinary search filters and the initial timeline query for subsequent tests.
+ page.locator('#timelineQuery').fill('');page.locator('#timelineEvent').fill('');page.locator('#timelineScale').select_option('decade');ready()
+ page.locator('#query').fill('');page.locator('#dateFrom').fill('');page.locator('#dateTo').fill('');page.locator('#dateMatch').select_option('overlap');reveal(page,'#includeResources').uncheck()
+ ev.log('historical-timeline-passed',fullCatalogue=full,exact=expected,zeroBins=True,transfer=True,offline=page.evaluate('!navigator.onLine'))
+
 def offline_restart(browser_type,profile,site_url,ev,reference,full):
  ev.stage='offline-restart'
  with browser_type.launch_persistent_context(str(profile),headless=True,accept_downloads=True) as ctx:
@@ -244,10 +269,11 @@ def offline_restart(browser_type,profile,site_url,ev,reference,full):
   with ev.watch(page):
    response=page.goto(site_url,timeout=60000);assert response and response.from_service_worker, 'Offline navigation was not served by service worker';ev.wait(page,'offline-catalogue-open',"document.querySelector('#status').textContent==='Katalog geöffnet' && !document.querySelector('#auto').disabled",since=0,timeout=300000)
    assert page.evaluate('!navigator.onLine && !!navigator.serviceWorker.controller')
-   check_ready(page);assert page.locator('#appVersion').inner_text()=='0.3.2c'
+   check_ready(page);assert page.locator('#appVersion').inner_text()=='0.3.2d'
    page.wait_for_function("document.querySelector('#appUpdateStatus').textContent.includes('Offline')")
    check_archive_root(page,ev,full)
    check_dates(page,ev,full)
+   check_timeline(page,ev,full)
    assert ev.reference(page,full)==reference
    page.locator('#selectionLoadLocal').click();page.wait_for_function("document.querySelector('#explorerStatus').textContent.includes('Archividentitäten geprüft und lokal geladen') && !document.querySelector('#explorerControls').disabled",timeout=300000)
    assert page.locator('#selectionLabel').input_value()=='Offline fixture test'
@@ -255,6 +281,7 @@ def offline_restart(browser_type,profile,site_url,ev,reference,full):
    check_visual(page,ev,1)
    keys=page.evaluate("async()=>{const p='rac-shell-v1:'+new URL('./',location.href).href+':';const a=(await caches.keys()).filter(k=>k.startsWith(p));return (await Promise.all(a.map(async k=>(await (await caches.open(k)).keys()).map(r=>r.url)))).flat()}")
    assert any(k.endswith('/visual-layout.mjs') for k in keys) and any(k.endswith('/visual-ui.mjs') for k in keys) and any(k.endswith('/archive-visual.mjs') for k in keys)
+   assert any(k.endswith('/timeline.mjs') for k in keys) and any(k.endswith('/timeline-ui.mjs') for k in keys)
    assert keys and not any('catalogues/' in k or k.endswith('.zip') or k.endswith('.sqlite') for k in keys)
    assert not any('catalogue.sqlite.zip' in r or '/releases/assets/' in r for r in requests)
    assert json.loads(page.locator('#installation').text_content())['downloadedBytes']==0
@@ -281,7 +308,7 @@ def check(browser_type,site_url,file,bad,profile,full,ev):
    page.locator('#query').fill('Nelson Rockefeller');page.locator('#search').click();page.wait_for_function("document.querySelector('#searchStatus').textContent.includes('Treffer') && !document.querySelector('#search').disabled");assert page.locator('#results tr').count()>0;page.locator('#query').fill('');first=json.loads(page.locator('#installation').text_content());assert first['nativeReadOnly']==1 and first['fts5'] and not first['reused'];reference=ev.reference(page,full)
    if not full:check_explorer(page,ev,profile.parent)
    else:
-    check_full_explorer(page,ev);check_dates(page,ev,True)
+    check_full_explorer(page,ev);check_dates(page,ev,True);check_timeline(page,ev,True)
    since=ev.event_count(page);page.locator('#reopen').click();ev.wait(page,'reopen',"document.querySelector('#installation').textContent.includes('reopenMs')",timeout=300000,since=since)
    second=ctx.new_page()
    with ev.watch(second):
@@ -310,17 +337,17 @@ def check(browser_type,site_url,file,bad,profile,full,ev):
      since=ev.event_count(page);reveal(page,'#verify').click();ev.wait(page,'stored-hash',f"JSON.parse(document.querySelector('#events').textContent||'[]').slice({since}).some(x=>x.name==='stored-hash'&&x.tag==='{tag}')",timeout=300000,since=since)
     if browser_type.name in ('chromium','firefox'):save_offline_selection(page)
     verify('catalogue-fixture-v1');select('catalogue-fixture-v2')
-    assert page.locator('#dateFrom').is_disabled()
+    assert page.locator('#dateFrom').is_disabled() and page.locator('#timelineApply').is_disabled()
     assert page.locator('#activeVersion').inner_text()=='catalogue-fixture-v1';assert ev.reference(page,False)==reference
     # Failure while selecting another version must leave the active version intact.
     since=ev.event_count(page);reveal(page,'#file').set_input_files(str(bad));reveal(page,'#install').click();ev.wait(page,'failed-second-import',f"JSON.parse(document.querySelector('#events').textContent||'[]').slice({since}).some(x=>x.name==='import-error'&&(x.error.includes('mismatch')||x.error.includes('Unexpected file size'))) && !document.querySelector('#install').disabled",allow_error=True,since=since)
     assert page.locator('#activeVersion').inner_text()=='catalogue-fixture-v1';assert ev.reference(page,False)==reference
     since=ev.event_count(page);reveal(page,'#pages').click();ev.wait(page,'same-origin-import',"document.querySelector('#activeVersion').textContent==='catalogue-fixture-v2' && !document.querySelector('#version').disabled",timeout=120000,since=since)
     imported=json.loads(page.locator('#installation').text_content());assert imported['transport']=='pages' and imported['downloadedBytes']>0
-    check_dates(page,ev,False);v2=ev.reference(page,False);assert v2['title'].endswith('v2') and '/'+('b'*40)+'/' in v2['source_url'];verify('catalogue-fixture-v2')
+    check_dates(page,ev,False);check_timeline(page,ev,False);v2=ev.reference(page,False);assert v2['title'].endswith('v2') and '/'+('b'*40)+'/' in v2['source_url'];verify('catalogue-fixture-v2')
     before=len([r for r in requests if 'catalogue.sqlite.zip' in r]);select('catalogue-fixture-v1');since=ev.event_count(page);page.locator('#auto').click();ev.wait(page,'cached-version-switch',"document.querySelector('#activeVersion').textContent==='catalogue-fixture-v1' && !document.querySelector('#version').disabled",since=since)
     assert ev.reference(page,False)==reference;assert len([r for r in requests if 'catalogue.sqlite.zip' in r])==before;assert json.loads(page.locator('#installation').text_content())['downloadedBytes']==0
-    assert page.locator('#dateFrom').is_disabled()
+    assert page.locator('#dateFrom').is_disabled() and page.locator('#timelineApply').is_disabled()
     if browser_type.name in ('chromium','firefox'):
      page.locator('#selectionLoadLocal').click();page.wait_for_function("document.querySelector('#explorerStatus').textContent.includes('Archividentitäten geprüft und lokal geladen') && !document.querySelector('#explorerControls').disabled",timeout=120000);assert page.locator('#selectionLabel').input_value()=='Offline fixture test'
      ev.log('schema1-selection-preserved')

@@ -1,10 +1,11 @@
 // Same literal tokenization and ranked query as scripts/search_catalogue.py, limited preview fields.
+export function literalMatch(query,phrase){const value=(query||'').trim();if(!value)return null;const words=value.match(/[\p{L}\p{N}]+/gu);if(!words)throw Error('Search requires letters or digits');return phrase?'"'+words.join(' ')+'"':words.map(w=>'"'+w+'"').join(' AND ');}
 export function querySpec(q,schema='1'){
 
   const where=q.include_resources?[]:["n.kind='component'"], bind=[];
   let join='',score='NULL',order='n.aid,n.id';
-  const query=(q.query||'').trim();
-  if(query){const words=query.match(/[\p{L}\p{N}]+/gu);if(!words)throw Error('Search requires letters or digits');join='JOIN catalogue_fts ON catalogue_fts.rowid=n.id';where.push('catalogue_fts MATCH ?');bind.push(q.phrase?'"'+words.join(' ')+'"':words.map(w=>'"'+w+'"').join(' AND '));score='bm25(catalogue_fts,5,1,1,2,2,1)';order='score,n.aid,n.id';}
+  const match=literalMatch(q.query,q.phrase);
+  if(match){join='JOIN catalogue_fts ON catalogue_fts.rowid=n.id';where.push('catalogue_fts MATCH ?');bind.push(match);score='bm25(catalogue_fts,5,1,1,2,2,1)';order='score,n.aid,n.id';}
   for(const key of ['aid','level','aspace_uri'])if(q[key]){where.push('n.'+key+'=?');bind.push(key==='aid'&&!q[key].endsWith('.xml')?q[key]+'.xml':q[key]);}
   const dates=[];
   for(const [key,expr] of [['year_from','n.year_end>=?'],['year_to','n.year_start<=?']])if(q[key]!==undefined&&q[key]!==null&&q[key]!==''){let v=Number(q[key]);if(!Number.isInteger(v)||v<1||v>9999)throw Error('Invalid year');dates.push(expr);bind.push(v);}
