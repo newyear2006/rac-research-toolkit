@@ -18,12 +18,13 @@ try {
         $schema=(Get-RacCatalogueInfo).Schema
         if ($schema -eq '2') { $queries+=@(Get-Content (Join-Path $PSScriptRoot 'date-queries.json') -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable); $queries+=@(Get-Content (Join-Path $PSScriptRoot 'global-queries.json') -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable) }
         $map=@{search_scope='SearchScope';date='Date';date_from='DateFrom';date_to='DateTo';date_match='DateMatch';query='Query';phrase='Phrase';aid='FindingAid';level='Level';aspace_uri='AspaceUri';year_from='YearFrom';year_to='YearTo';include_unknown_dates='IncludeUnknownDates';box='Box';folder='Folder';mets='Mets';include_resources='IncludeResources';limit='Limit'}
-        $results=[ordered]@{}; $dateTotals=[ordered]@{}; $dateDetail=@()
+        $results=[ordered]@{}; $dateTotals=[ordered]@{}; $dateDetail=@(); $statistics=[ordered]@{}
         foreach ($q in $queries) {
             $params=@{};foreach ($k in $q.Keys) { if ($map.ContainsKey($k)) { $params[$map[$k]]=$q[$k] } }
             foreach ($k in @('Date','DateFrom','DateTo')) { if ($params.ContainsKey($k)) { $params[$k]=[datetime]::ParseExact($params[$k],'yyyy-MM-dd',[Globalization.CultureInfo]::InvariantCulture) } }
             $results[$q.name]=@(Search-RacCatalogue @params)
             if ($q.name.StartsWith('date-') -or $q.name.StartsWith('global-')) { $dateTotals[$q.name]=Search-RacCatalogue @params -CountOnly }
+            if ($q.name -eq 'signature' -or $q.name.StartsWith('global-') -or $q.name -eq 'date-exact') { $statistics[$q.name]=@(Search-RacCatalogue @params -Statistics) }
             if ($q.name -eq 'date-exact' -and $results[$q.name].Count) {
                 $dateDetail=@(foreach($d in @($results[$q.name][0] | Get-RacCatalogueDate)) {
                     if ($null -ne $d.LowerBound -and ($d.LowerBound -isnot [datetime] -or $d.UpperBound -isnot [datetime])) { throw 'Date bounds must be native DateTime' }
@@ -49,7 +50,7 @@ try {
         $r=$results.signature[0];$anc=@($r | Get-RacCatalogueAncestor);$parent=$r.parent_id
         $children=@(Get-RacCatalogueChild -Id $parent -Limit 100)
         $null=@($r,$anc[0]) | Export-RacResearchSelection -Path (Join-Path $Work 'powershell-selection.json') -Label 'Public CI reference selection'
-        Save-Json @{queries=$results;dateTotals=$dateTotals;dateDetail=$dateDetail;ancestors=@($anc);children=$children;reference=$r;version=$PSVersionTable.PSVersion.ToString();sqlite=(Get-RacCatalogueInfo).SQLiteVersion} 'powershell.json'
+        Save-Json @{queries=$results;statistics=$statistics;dateTotals=$dateTotals;dateDetail=$dateDetail;ancestors=@($anc);children=$children;reference=$r;version=$PSVersionTable.PSVersion.ToString();sqlite=(Get-RacCatalogueInfo).SQLiteVersion} 'powershell.json'
     } else {
         $results=[ordered]@{}
         foreach ($name in @('python','browser')) {

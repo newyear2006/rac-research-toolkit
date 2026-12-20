@@ -19,6 +19,8 @@ jobs:
           python-version: '3.12'
       - name: Validate runtime baseline
         run: python tools/ci/check_action_runtime.py
+      - name: Test full-result statistics on fixtures
+        run: python -m unittest discover -s tests -p test_research_statistics.py
       - name: Build exact browser dependencies
         run: python tools/browser-lab/build.py --out site
       - name: Install pinned Chromium

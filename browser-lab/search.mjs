@@ -47,5 +47,23 @@ export function querySpec(q,schema='1'){
   if(['linked','unlinked'].includes(q.mets))where.push((q.mets==='unlinked'?'NOT ':'')+'EXISTS (SELECT 1 FROM digital_objects d WHERE d.node_id=n.id)');
   if(where.length===(q.include_resources?0:1))throw Error('At least one search/filter required');
   const limit=Number(q.limit||30);if(!Number.isInteger(limit)||limit<1||limit>1000)throw Error('Limit 1..1000');const countSql=`SELECT count(*) AS total FROM nodes n ${join} WHERE ${where.join(' AND ')}`,countBind=[...bind];bind.push(limit);
-  return {countSql,countBind,sql:`SELECT n.id,n.aid,n.title,n.level,n.date_text,n.signature,n.component_id,n.aspace_uri,${score} AS score FROM nodes n ${join} WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ?`,bind};
+  return {countSql,countBind,matchedSql:`SELECT n.id,n.aid FROM nodes n ${join} WHERE ${where.join(' AND ')}`,sql:`SELECT n.id,n.aid,n.title,n.level,n.date_text,n.signature,n.component_id,n.aspace_uri,${score} AS score FROM nodes n ${join} WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ?`,bind};
+}
+
+// Full-result statistics, never based on the displayed LIMIT. Field counts are non-additive.
+export function statisticsSpec(q,schema='1'){
+  const s=querySpec(q,schema),scope=q.search_scope||'legacy',bind=[...s.countBind];
+  const fields=['title','hierarchy','description','terms','signature','date_text'].filter(f=>scope!=='direct'||f!=='hierarchy').map(f=>[f,'catalogue_fts']);
+  if(scope!=='legacy')fields.push(...['access_notes','use_notes','aspace_uri'].map(f=>[f,'catalogue_extra_fts']));
+  if(scope==='global')fields.push(['mets_title','catalogue_mets_fts']);
+  const parts=[`SELECT 'finding_aid' AS kind,m.aid AS key,count(*) AS total,count(d.node_id) AS linked_descriptions,coalesce(sum(d.objects),0) AS digital_objects FROM matched m LEFT JOIN digital d ON d.node_id=m.id GROUP BY m.aid`];
+  const words=(q.query||'').match(/[\p{L}\p{N}]+/gu);
+  if(words){const term=q.phrase?'"'+words.join(' ')+'"':words.map(w=>'"'+w+'"').join(' OR ');
+    for(const [field,table] of fields){
+      const ids=field==='mets_title'?`SELECT d.node_id FROM catalogue_mets_fts f JOIN catalogue_mets_titles t ON t.id=f.rowid JOIN digital_objects d ON d.path=t.path WHERE catalogue_mets_fts MATCH ? AND d.status='exact' AND d.node_id IS NOT NULL`:`SELECT rowid FROM ${table} WHERE ${table} MATCH ?`;
+      bind.push(field==='mets_title'?term:`${field} : (${term})`);
+      parts.push(`SELECT 'field' AS kind,'${field}' AS key,count(*) AS total,NULL AS linked_descriptions,NULL AS digital_objects FROM matched WHERE id IN (${ids})`);
+    }
+  }
+  return {sql:`WITH matched AS MATERIALIZED (${s.matchedSql}), digital AS MATERIALIZED (SELECT node_id,count(*) AS objects FROM digital_objects WHERE status='exact' AND node_id IS NOT NULL GROUP BY node_id) ${parts.join(' UNION ALL ')} ORDER BY kind,total DESC,key`,bind};
 }

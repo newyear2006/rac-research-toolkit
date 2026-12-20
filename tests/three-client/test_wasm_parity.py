@@ -32,6 +32,7 @@ with tempfile.TemporaryDirectory() as t:
             result=json.loads(out.read_text());
             for name,rows in py.items():same(project(result['results'][name]),project(rows),name)
             if schema=='2': same(result['totals'],{q['name']:search(db,SimpleNamespace(**python_args(q,i),count_only=True)) for q in DATE_QUERIES+GLOBAL_QUERIES},'full date counts')
+            same(result['statistics'],{q['name']:search(db,SimpleNamespace(**python_args(q,i),statistics=True)) for q in queries_for(schema) if q['name']=='signature' or q['name'].startswith('global-') or q['name']=='date-exact'},'statistics parity')
             same(read_selection(db,i,result['selection']),read_selection(db,i,doc),'Selection identity round trip')
             same(result['probes'],expected,'schema2 date/global query parity')
             print(f'Schema {schema}: {len(queries_for(schema))} query contracts, {len(probes)} new model probes and bidirectional research-list exchange passed (Python vs SQLite WASM {result["sqlite"]}).')

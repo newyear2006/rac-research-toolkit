@@ -275,7 +275,11 @@ def check_global(page,ev,full):
  total=831 if full else 1
  expected=f'{total} Treffer insgesamt · {min(total,30)} geladen'
  page.wait_for_function("s=>document.querySelector('#searchStatus').textContent===s && !document.querySelector('#search').disabled",arg=expected,timeout=120000)
+ page.locator('#researchStats > summary').click();page.locator('#calculateStats').click()
+ page.wait_for_function("n=>document.querySelector('#statsStatus').textContent.startsWith(n+' Treffer ·') && !document.querySelector('#calculateStats').disabled",arg=str(total),timeout=120000)
+ stats=page.locator('#statsStatus').inner_text();ev.log('research-statistics-passed',summary=stats,offline=page.evaluate('!navigator.onLine'))
  if full:
+  visual_evidence(page,ev,'#researchStats','research-statistics')
   visual_evidence(page,ev,'#research','global-search')
   visual_evidence(page,ev,'#results','global-results')
  else:

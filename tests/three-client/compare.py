@@ -73,6 +73,7 @@ def browser_collect(site,db,manifest,work,ids):
             searches={q['name']:rpc('search',{k:v for k,v in q.items() if k!='name'}) for q in queries_for(manifest['schema_version'])}
             results={name:r['results'] for name,r in searches.items()}
             date_totals={q['name']:searches[q['name']]['total'] for q in DATE_QUERIES+GLOBAL_QUERIES} if str(manifest['schema_version'])=='2' else {}
+            stats={q['name']:rpc('searchStatistics',{k:v for k,v in q.items() if k!='name'}) for q in queries_for(manifest['schema_version']) if q['name']=='signature' or q['name'].startswith('global-') or q['name']=='date-exact'}
             date_detail=rpc('explore','details',results['date-exact'][0]['id'])['archivalDates'] if results.get('date-exact') else []
             same([x['id'] for x in results['signature']],[ids[0]],'reference')
             detail=rpc('explore','details',ids[0]);children=rpc('explore','children',detail['node']['parent_id'],0,100)
@@ -83,7 +84,7 @@ def browser_collect(site,db,manifest,work,ids):
             except Exception as e:
                 if 'identity mismatch' not in str(e): raise
             else:raise AssertionError('Browser accepted tampered identity')
-            return {'queries':results,'dateTotals':date_totals,'dateDetail':date_detail,'detail':detail,'children':children['results'],'imports':imports,'installed':installed,'sqlite':env['sqlite'],'browser':pw.chromium.name}
+            return {'queries':results,'statistics':stats,'dateTotals':date_totals,'dateDetail':date_detail,'detail':detail,'children':children['results'],'imports':imports,'installed':installed,'sqlite':env['sqlite'],'browser':pw.chromium.name}
 
 def run(a,report):
     manifest=json.loads((a.site/'catalogue-manifest.json').read_text());same(digest(a.db),manifest['database']['sha256'],'input SHA-256')
@@ -104,6 +105,9 @@ def run(a,report):
                 same(project(ps['queries'][name]),project(rows),f'{name}: PowerShell vs Python')
                 same(project(br['queries'][name]),project(rows),f'{name}: Browser vs Python')
                 report['queries'][name]={'returned':len(rows),'ids':[r['id'] for r in rows]}
+            stats={q['name']:search(db,SimpleNamespace(**python_args(q,identity),statistics=True)) for q in queries_for(identity['schema']) if q['name']=='signature' or q['name'].startswith('global-') or q['name']=='date-exact'}
+            same(ps['statistics'],stats,'PowerShell statistics');same({k:v['rows'] for k,v in br['statistics'].items()},stats,'Browser statistics')
+            report['statistics']={k:{'rows':v,'browserMs':br['statistics'][k]['ms']} for k,v in stats.items()}
             if identity['schema']=='2':
                 totals={q['name']:search(db,SimpleNamespace(**python_args(q,identity),count_only=True)) for q in DATE_QUERIES+GLOBAL_QUERIES}
                 same(ps['dateTotals'],totals,'PowerShell date/global counts');same(br['dateTotals'],totals,'Browser date/global counts')

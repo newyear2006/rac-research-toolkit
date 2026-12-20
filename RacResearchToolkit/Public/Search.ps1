@@ -18,7 +18,7 @@ function Search-RacCatalogue {
         [ValidateNotNullOrEmpty()][string]$Level,[ValidateNotNullOrEmpty()][string]$AspaceUri,
         [ValidateRange(1,9999)][int]$YearFrom,[ValidateRange(1,9999)][int]$YearTo,[switch]$IncludeUnknownDates,
         [datetime]$Date,[datetime]$DateFrom,[datetime]$DateTo,
-        [ValidateSet('Overlap','Contained','Exact')][string]$DateMatch='Overlap',[switch]$CountOnly,
+        [ValidateSet('Overlap','Contained','Exact')][string]$DateMatch='Overlap',[switch]$CountOnly,[switch]$Statistics,
         [ValidateNotNullOrEmpty()][string]$Box,[ValidateNotNullOrEmpty()][string]$Folder,
         [ValidateSet('Any','Linked','Unlinked')][string]$Mets='Any',[switch]$IncludeResources,[ValidateRange(1,1000)][int]$Limit=20
     )
@@ -88,6 +88,32 @@ function Search-RacCatalogue {
     if ($Mets -ne 'Any') { $prefix = if ($Mets -eq 'Unlinked') {'NOT '} else {''}; $where.Add("${prefix}EXISTS (SELECT 1 FROM digital_objects d WHERE d.node_id=n.id)") }
     if (-not $where.Count) { throw 'At least one search/filter required' }
     if (-not $IncludeResources) { $where.Add("n.kind='component'") }
+    if ($Statistics) {
+        if ($CountOnly) { throw 'Statistics and CountOnly are mutually exclusive' }
+        $parts=@("SELECT 'finding_aid' AS kind,m.aid AS key,count(*) AS total,count(d.node_id) AS linked_descriptions,coalesce(sum(d.objects),0) AS digital_objects FROM matched m LEFT JOIN digital d ON d.node_id=m.id GROUP BY m.aid")
+        if ($Query) {
+            $term=if($Phrase){'"'+($words -join ' ')+'"'}else{($words | ForEach-Object {'"'+$_+'"'}) -join ' OR '}
+            $fields=@('title','hierarchy','description','terms','signature','date_text')
+            if ($SearchScope -eq 'Direct') {$fields=@($fields | Where-Object {$_ -ne 'hierarchy'})}
+            if ($SearchScope -ne 'Legacy') {$fields+=@('access_notes','use_notes','aspace_uri')}
+            if ($SearchScope -eq 'Global') {$fields+='mets_title'}
+            foreach ($field in $fields) {
+                $table=if($field -in @('access_notes','use_notes','aspace_uri')){'catalogue_extra_fts'}else{'catalogue_fts'}
+                $param="stat_$field"
+                if ($field -eq 'mets_title') {
+                    $ids="SELECT d.node_id FROM catalogue_mets_fts f JOIN catalogue_mets_titles t ON t.id=f.rowid JOIN digital_objects d ON d.path=t.path WHERE catalogue_mets_fts MATCH @$param AND d.status='exact' AND d.node_id IS NOT NULL"
+                    $params[$param]=$term
+                } else {
+                    $ids="SELECT rowid FROM $table WHERE $table MATCH @$param"
+                    $params[$param]="${field} : ($term)"
+                }
+                $parts+="SELECT 'field' AS kind,'$field' AS key,count(*) AS total,NULL AS linked_descriptions,NULL AS digital_objects FROM matched WHERE id IN ($ids)"
+            }
+        }
+        $sql="WITH matched AS MATERIALIZED (SELECT n.id,n.aid FROM nodes n $join WHERE $($where -join ' AND ')), digital AS MATERIALIZED (SELECT node_id,count(*) AS objects FROM digital_objects WHERE status='exact' AND node_id IS NOT NULL GROUP BY node_id) $($parts -join ' UNION ALL ') ORDER BY kind,total DESC,key"
+        Invoke-RacSql $sql $params
+        return
+    }
     if ($CountOnly) { $count=Invoke-RacSql "SELECT count(*) AS total FROM nodes n $join WHERE $($where -join ' AND ')" $params; return [long]$count.total }
     $params.limit = $Limit
     $sql = "SELECT n.*, $score AS score, f.blob, f.xml_status, f.header_status FROM nodes n JOIN findings f ON f.aid=n.aid $join WHERE $($where -join ' AND ') ORDER BY $order LIMIT @limit"

@@ -49,6 +49,9 @@ def search(db,a):
     if a.mets!='any': where.append(('NOT ' if a.mets=='unlinked' else '')+'EXISTS (SELECT 1 FROM digital_objects d WHERE d.node_id=n.id)')
     if not where: raise ValueError('At least one search/filter required')
     if not (clause or a.query or any(getattr(a,k) is not None for k in ('aid','level','aspace_uri','year_from','year_to','box','folder')) or a.mets!='any'): raise ValueError('At least one search/filter required')
+    if getattr(a,'statistics',False):
+        if getattr(a,'count_only',False): raise ValueError('Statistics and count-only are mutually exclusive')
+        return statistics(db,a,f"SELECT n.id,n.aid FROM nodes n {join} WHERE "+' AND '.join(where),args)
     if getattr(a,'count_only',False):
         return db.execute(f'SELECT count(*) FROM nodes n {join} WHERE '+ ' AND '.join(where),args).fetchone()[0]
     sql=f'SELECT n.*, {score} AS score, f.blob, f.xml_status, f.header_status FROM nodes n JOIN findings f ON f.aid=n.aid {join} WHERE '+ ' AND '.join(where)+f' ORDER BY {order} LIMIT ?'
@@ -68,8 +71,25 @@ def search(db,a):
     return rows
 
 
+def statistics(db,a,matched,args):
+    scope=getattr(a,'search_scope','legacy')
+    fields=[(f,'catalogue_fts') for f in ('title','hierarchy','description','terms','signature','date_text') if scope!='direct' or f!='hierarchy']
+    if scope!='legacy': fields.extend((f,'catalogue_extra_fts') for f in ('access_notes','use_notes','aspace_uri'))
+    if scope=='global': fields.append(('mets_title','catalogue_mets_fts'))
+    parts=["SELECT 'finding_aid' AS kind,m.aid AS key,count(*) AS total,count(d.node_id) AS linked_descriptions,coalesce(sum(d.objects),0) AS digital_objects FROM matched m LEFT JOIN digital d ON d.node_id=m.id GROUP BY m.aid"]
+    bind=list(args)
+    if a.query:
+        term=literal_query(a.query,True) if a.phrase else ' OR '.join('"'+w+'"' for w in re.findall(r'[^\W_]+',a.query))
+        for field,table in fields:
+            ids="SELECT d.node_id FROM catalogue_mets_fts f JOIN catalogue_mets_titles t ON t.id=f.rowid JOIN digital_objects d ON d.path=t.path WHERE catalogue_mets_fts MATCH ? AND d.status='exact' AND d.node_id IS NOT NULL" if field=='mets_title' else f'SELECT rowid FROM {table} WHERE {table} MATCH ?'
+            bind.append(term if field=='mets_title' else f'{field} : ({term})')
+            parts.append(f"SELECT 'field' AS kind,'{field}' AS key,count(*) AS total,NULL AS linked_descriptions,NULL AS digital_objects FROM matched WHERE id IN ({ids})")
+    sql=f"WITH matched AS MATERIALIZED ({matched}), digital AS MATERIALIZED (SELECT node_id,count(*) AS objects FROM digital_objects WHERE status='exact' AND node_id IS NOT NULL GROUP BY node_id) "+' UNION ALL '.join(parts)+' ORDER BY kind,total DESC,key'
+    return [dict(r) for r in db.execute(sql,bind)]
+
+
 def main():
-    p=argparse.ArgumentParser(description=__doc__); p.add_argument('--db',type=Path,required=True); p.add_argument('query',nargs='?'); p.add_argument('--phrase',action='store_true'); p.add_argument('--aid'); p.add_argument('--level'); p.add_argument('--aspace-uri'); p.add_argument('--year-from',type=int); p.add_argument('--year-to',type=int); p.add_argument('--include-unknown-dates',action='store_true'); p.add_argument('--box'); p.add_argument('--folder'); p.add_argument('--mets',choices=['any','linked','unlinked'],default='any'); p.add_argument('--include-resources',action='store_true'); p.add_argument('--limit',type=int,default=20); p.add_argument('--json',action='store_true'); p.add_argument('--date'); p.add_argument('--date-from'); p.add_argument('--date-to'); p.add_argument('--date-match',choices=['overlap','contained','exact'],default='overlap'); p.add_argument('--count-only',action='store_true'); p.add_argument('--search-scope',choices=['legacy','global','direct'],default='legacy'); p.add_argument('--all-fields',action='store_const',const='global',dest='search_scope'); a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__); p.add_argument('--db',type=Path,required=True); p.add_argument('query',nargs='?'); p.add_argument('--phrase',action='store_true'); p.add_argument('--aid'); p.add_argument('--level'); p.add_argument('--aspace-uri'); p.add_argument('--year-from',type=int); p.add_argument('--year-to',type=int); p.add_argument('--include-unknown-dates',action='store_true'); p.add_argument('--box'); p.add_argument('--folder'); p.add_argument('--mets',choices=['any','linked','unlinked'],default='any'); p.add_argument('--include-resources',action='store_true'); p.add_argument('--limit',type=int,default=20); p.add_argument('--json',action='store_true'); p.add_argument('--date'); p.add_argument('--date-from'); p.add_argument('--date-to'); p.add_argument('--date-match',choices=['overlap','contained','exact'],default='overlap'); p.add_argument('--count-only',action='store_true'); p.add_argument('--search-scope',choices=['legacy','global','direct'],default='legacy'); p.add_argument('--all-fields',action='store_const',const='global',dest='search_scope'); p.add_argument('--statistics',action='store_true'); a=p.parse_args()
     if not 1<=a.limit<=1000: p.error('limit must be 1..1000')
     if any(v is not None and not 1<=v<=9999 for v in (a.year_from,a.year_to)) or a.year_from is not None and a.year_to is not None and a.year_from>a.year_to: p.error('invalid year range')
     try:
@@ -80,6 +100,9 @@ def main():
             from catalogue_schema import validate_readable
             validate_readable(db,meta['schema'])
             a.commit=meta['source_commit']; rows=search(db,a)
+        if a.statistics:
+            print(json.dumps({'source_commit':a.commit,'statistics':rows},ensure_ascii=False,indent=2))
+            return 0
         if a.count_only:
             print(json.dumps({'source_commit':a.commit,'total_matches':rows}) if a.json else rows)
             return 0
