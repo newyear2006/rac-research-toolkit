@@ -461,7 +461,10 @@ def offline_restart(browser_type,profile,site_url,ev,reference,full,expected_ver
 
 def save_offline_selection(page):
  wait_shell(page)
- page.locator('#clearSelection').click();page.locator('#selectVisible').click();page.locator('#selectionLabel').fill('Offline fixture test');page.locator('#selectionSaveLocal').click()
+ assert page.locator('#results tr').count()==1, 'Expected one visible reference row before saving offline selection'
+ page.locator('#clearSelection').click();page.locator('#selectVisible').click()
+ assert page.locator('#results tr input[type=checkbox]:checked').count()==1, 'Expected one selected reference row'
+ page.locator('#selectionLabel').fill('Offline fixture test');page.locator('#selectionSaveLocal').click()
  page.wait_for_function("document.querySelector('#explorerStatus').textContent==='1 Archivalien lokal gesichert.' && !document.querySelector('#explorerControls').disabled",timeout=300000)
 
 def check_deep_links(browser_type,profile,site_url,ev,full):
@@ -559,6 +562,10 @@ def check(browser_type,site_url,file,bad,profile,full,ev,expected_version):
     page.evaluate("async()=>{const r=await (await navigator.storage.getDirectory()).getDirectoryHandle('rac-browser-lab-v1');const files=JSON.parse(document.querySelector('#localVersions').textContent);const v=files.find(v=>v.active);const h=await r.getFileHandle('verified-'+v.tag+'-'+v.sha256+'.json');const marker=JSON.parse(await (await h.getFile()).text());delete marker.integrity;const w=await h.createWritable();await w.write(JSON.stringify(marker));await w.close();}")
     since=ev.event_count(page);page.locator('#reopen').click();ev.wait(page,'legacy-marker-full-recheck',"JSON.parse(document.querySelector('#installation').textContent).validationMode==='full' && !document.querySelector('#reopen').disabled",timeout=300000,since=since)
     repaired=json.loads(page.locator('#installation').text_content());assert repaired['hashRecomputed'] and repaired['record']['integrity']=='ok' and repaired['record']['foreignKeys']=='ok';ev.log('legacy-marker-full-recheck-passed')
+    # Reopening resets the visible result list, including when the same catalogue is verified again.
+    # Restore the reference search before saving a nonempty selection; verify its identity again.
+    assert ev.reference(page,False)==reference
+    ev.log('reference-after-full-recheck-passed')
    if full:
     since=ev.event_count(page);reveal(page,'#verify').click();ev.wait(page,'full-stored-hash',f"JSON.parse(document.querySelector('#events').textContent||'[]').slice({since}).some(x=>x.name==='stored-hash')",timeout=600000,since=since)
    if not full:
