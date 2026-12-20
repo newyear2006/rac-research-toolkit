@@ -6,6 +6,8 @@ import {rows,one} from './sql.mjs';
 import {validateManifest,pathFor,markerFor,registry,matchingRecord,hasFullVerification,validateCatalogueDb,downloadRoutes} from './versions.mjs';
 import {hashStored} from './hash-pages.mjs';
 let sqlite,pool,root,db,manifest,hashFactory,record,lockReady,versions,activeManifest,mirror;
+const connections=new Map();
+let initialized=false,configIdentity=null;
 let stage='worker-loaded';
 function step(name){stage=name;postMessage({diagnostic:{stage:name}});}
 step(stage);
@@ -20,11 +22,18 @@ const readRecord=()=>readJson(markerKey());
 const writeRecord=r=>writeJson(markerKey(),r);
 async function list(){const files=pool.getFileNames(), result=[];for(const m of versions.values()){const r=await readJson(markerFor(m));result.push({tag:m.tag,schema_version:m.schema_version,bytes:m.database.bytes,sha256:m.database.sha256,installed:matchingRecord(m,r,files),active:activeManifest?.tag===m.tag,unverified:files.includes(pathFor(m))&&!matchingRecord(m,r,files)});}return result;}
 async function select(tag){check(versions.has(tag),'Unknown version');manifest=versions.get(tag);record=await readRecord();return {manifest,installed:matchingRecord(manifest,record,pool.getFileNames()),versions:await list()};}
+async function environment(){
+ const active=await readJson('active-catalogue.json');
+ if(active&&versions.get(active.tag)?.database.sha256===active.sha256)manifest=versions.get(active.tag);
+ record=await readRecord();
+ return {sqlite:sqlite.version.libVersion,fts5:true,crossOriginIsolated:globalThis.crossOriginIsolated,files:pool.getFileNames(),installed:matchingRecord(manifest,record,pool.getFileNames()),selected:manifest.tag,versions:await list(),quota:await navigator.storage.estimate()};
+}
 async function init(m,history=[],mirrorInfo=null){
   step('validate-manifest');versions=registry(m,history);manifest=m;mirror=mirrorInfo;
   step('web-lock');check(navigator.locks,'Web Locks API unavailable; refusing uncoordinated OPFS access');
   // Hold a single origin-wide lab lock for the worker lifetime. No concurrent SAH pool initialization.
-  lockReady=new Promise((resolve,reject)=>{navigator.locks.request('rac-research-toolkit-browser-lab-v1',{ifAvailable:true},async lock=>{if(!lock){reject(Error('Another lab tab is open; close it first'));return;}resolve();await new Promise(()=>{});}).catch(reject);});await lockReady;
+  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),8000);
+  lockReady=new Promise((resolve,reject)=>{navigator.locks.request('rac-research-toolkit-browser-lab-v1',{signal:abort.signal},async()=>{clearTimeout(timer);resolve();await new Promise(()=>{});}).catch(()=>reject(Error('Another lab tab owns OPFS; close older app windows and reload.')));});try{await lockReady;}finally{clearTimeout(timer);}
   step('opfs-directory');
   const capabilities={secureContext:globalThis.isSecureContext,storage:typeof navigator.storage,getDirectory:typeof navigator.storage?.getDirectory,estimate:typeof navigator.storage?.estimate,locks:typeof navigator.locks,userAgent:navigator.userAgent};
   postMessage({diagnostic:{stage:'opfs-capabilities',...capabilities}});
@@ -33,36 +42,37 @@ async function init(m,history=[],mirrorInfo=null){
   step('import-vendor-modules');const [{default:initSqlite},{createSHA256}]=await Promise.all([import('./vendor/sqlite/dist/index.mjs'),import('./vendor/hash/dist/index.esm.js')]);hashFactory=createSHA256;step('initialize-wasm');sqlite=await initSqlite();
   step('initialize-sah-pool');pool=await sqlite.installOpfsSAHPoolVfs({name:'rac-lab-v1',directory:'/rac-browser-lab-v1/sahpool',preserveOnInitFailure:true});
   step('fts5-smoke');const scratch=new sqlite.oo1.DB(':memory:','c');try{scratch.exec("CREATE VIRTUAL TABLE f USING fts5(t); INSERT INTO f VALUES('Nelson Rockefeller');");check(one(scratch,"SELECT count(*) FROM f WHERE f MATCH 'Nelson'")===1,'FTS5 failed');}finally{scratch.close();}
-  step('read-verification-marker');const active=await readJson('active-catalogue.json');if(active&&versions.get(active.tag)?.database.sha256===active.sha256)manifest=versions.get(active.tag);record=await readRecord();
-  step('storage-estimate');return {sqlite:sqlite.version.libVersion,fts5:true,crossOriginIsolated:globalThis.crossOriginIsolated,files:pool.getFileNames(),installed:matchingRecord(manifest,record,pool.getFileNames()),selected:manifest.tag,versions:await list(),quota:await navigator.storage.estimate()};
+  step('read-verification-marker');return environment();
 }
 async function digest(blob,expected,phase){const h=await hashFactory(),reader=blob.stream().getReader();let size=0,last=0;try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;check(size<=expected.bytes,'File too large');h.update(value);if(size-last>=8*1024*1024||size===expected.bytes){progress(phase,size,expected.bytes);last=size;}}const sha=h.digest();check(size===expected.bytes&&sha===expected.sha256,'SHA-256 or size mismatch: '+phase);return sha;}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}}
 function validateDb(candidate,full,record=null){return validateCatalogueDb(candidate,manifest,sqlite.capi.sqlite3_db_readonly(candidate.pointer,'main'),full,record);}
 function openReadOnly(path){check(pool.getFileNames().includes(path),'Verified OPFS file missing');return new sqlite.oo1.DB({filename:path,flags:'r',vfs:pool.vfsName});}
-async function activate(candidate){await writeJson('active-catalogue.json',{tag:manifest.tag,sha256:manifest.database.sha256});if(db)db.close();db=candidate;activeManifest=manifest;}
+async function activate(candidate){await writeJson('active-catalogue.json',{tag:manifest.tag,sha256:manifest.database.sha256});connections.set(manifest.tag,candidate);db=candidate;activeManifest=manifest;}
 async function reopen(){
  step('reopen');const t=now();record=await readRecord();check(matchingRecord(manifest,record,pool.getFileNames()),'No matching verified installation');
- const same=!!db&&activeManifest?.tag===manifest.tag,candidate=same?db:openReadOnly(record.path);
+ const cached=connections.get(manifest.tag),same=!!cached,candidate=cached??openReadOnly(record.path);
  try{
   const full=!hasFullVerification(manifest,record);
   if(full){step('verify-stored-hash');await hashStored(candidate,hashFactory,manifest.database,(n,total)=>progress('OPFS SHA-256',n,total));step('validate-imported-database');}
   const result=validateDb(candidate,full,record);
   if(full){record={...record,...result,verifiedAt:new Date().toISOString()};await writeRecord(record);}
-  if(!same)await activate(candidate);
+  if(!same||activeManifest?.tag!==manifest.tag)await activate(candidate);else db=candidate;
   return {...result,connectionReused:same,reopenMs:Math.round(now()-t),record,tag:manifest.tag,downloadedBytes:0,hashRecomputed:full};
- }catch(e){if(!same)candidate.close();throw e;}
+ }catch(e){candidate.close();connections.delete(manifest.tag);if(db===candidate){db=null;activeManifest=null;}throw e;}
 }
 async function verifyStored(){
  step('verify-stored-hash');const r=await readRecord();check(matchingRecord(manifest,r,pool.getFileNames()),'No matching verified installation');
- const same=!!db&&activeManifest?.tag===manifest.tag,candidate=same?db:openReadOnly(pathKey());let validating=false;
+ const cached=connections.get(manifest.tag),same=!!cached,candidate=cached??openReadOnly(pathKey());let validating=false;
  try{
   const sha256=await hashStored(candidate,hashFactory,manifest.database,(n,total)=>progress('OPFS SHA-256',n,total));
   validating=true;step('validate-imported-database');const validation=validateDb(candidate,true);validating=false;await writeRecord({...r,...validation,verifiedAt:new Date().toISOString()});
   return {...validation,tag:manifest.tag,sha256,bytes:manifest.database.bytes,hashRecomputed:true};
  }catch(e){
   if(!validating&&!/Stored database (SHA-256|size) mismatch/.test(String(e.message)))throw e;
-  if(same){db.close();db=null;activeManifest=null;}
-  await writeRecord({...r,invalid:true,invalidAt:new Date().toISOString()});return {hashRecomputed:false,error:String(e.message),invalidatedActive:same,versions:await list()};
+  const invalidatedActive=activeManifest?.tag===manifest.tag;
+  if(same){candidate.close();connections.delete(manifest.tag);}
+  if(invalidatedActive){db=null;activeManifest=null;}
+  await writeRecord({...r,invalid:true,invalidAt:new Date().toISOString()});return {hashRecomputed:false,error:String(e.message),invalidatedActive,invalidatedTag:manifest.tag,versions:await list()};
  }finally{if(!same)candidate.close();}
 }
 async function install(file,downloadedBytes=0){
@@ -108,4 +118,36 @@ function search(q){step('search');check(db,'Open verified catalogue first');cons
 function explore(op,...args){step('explorer-'+op);check(db&&activeManifest,'Open verified catalogue first');const fn={details,resolveArchive,children,findingAids,hierarchy}[op];check(fn,'Unknown explorer operation');return fn(db,activeManifest,...args);}
 async function selection(op,input,label){step('selection-'+op);check(db&&activeManifest,'Open verified catalogue first');const result=op==='export'?makeSelection(db,activeManifest,input,label):op==='import'?readSelection(db,activeManifest,input):null;check(result,'Unknown selection operation');await hashStored(db,hashFactory,activeManifest.database,(n,total)=>progress('OPFS SHA-256',n,total));return result;}
 function searchStatistics(q){step('search-statistics');check(db,'Open verified catalogue first');const t=now(),s=statisticsSpec(q,activeManifest.schema_version);return {rows:rows(db,s.sql,s.bind),ms:Math.round(now()-t)};}
-let chain=Promise.resolve();onmessage=({data:{id,op,args=[]}})=>{chain=chain.then(async()=>{try{const fn={init,install,reopen,download,autoDownload,search,list,select,verifyStored,explore,selection,timelineQuery,searchStatistics}[op];check(fn,'Unknown operation');postMessage({id,ok:true,result:await fn(...args)});}catch(e){postMessage({id,ok:false,error:`${stage}: ${String(e.message||e)}`,stack:String(e.stack||'')});}});};
+// Request context is supplied by the calling tab, never inherited from the previous request.
+async function attachActive(tag){
+ if(!tag)return;
+ check(versions.has(tag),'Unknown active catalogue');
+ const selected=manifest;manifest=versions.get(tag);
+ try{
+  let candidate=connections.get(tag);
+  if(!candidate){
+   const r=await readRecord();check(matchingRecord(manifest,r,pool.getFileNames()),'Catalogue no longer verified; reopen or reinstall');
+   candidate=openReadOnly(r.path);
+   try{const full=!hasFullVerification(manifest,r);if(full)await hashStored(candidate,hashFactory,manifest.database,(n,total)=>progress('OPFS SHA-256',n,total));const result=validateDb(candidate,full,r);if(full)await writeRecord({...r,...result,verifiedAt:new Date().toISOString()});connections.set(tag,candidate);}catch(e){candidate.close();throw e;}
+  }
+  db=candidate;activeManifest=manifest;
+ }finally{manifest=selected;}
+}
+let chain=Promise.resolve();onmessage=({data:{id,op,args=[],context}})=>{chain=chain.then(async()=>{try{
+ const fn={init,install,reopen,download,autoDownload,search,list,select,verifyStored,explore,selection,timelineQuery,searchStatistics}[op];check(fn,'Unknown operation');
+ check(context&&Array.isArray(context.config),'Missing catalogue service context');
+ const identity=JSON.stringify(context.config);let initialEnv;
+ if(!initialized){initialEnv=await init(...context.config);initialized=true;configIdentity=identity;}
+ check(identity===configIdentity,'Catalogue registry differs between app windows; close older windows and reload');
+ db=null;activeManifest=null;manifest=versions.get(context.selected??context.config[0].tag);check(manifest,'Unknown selected catalogue');
+ let result;
+ if(op==='init'){result=initialEnv??await environment();}
+ else{
+  // Only operations which actually access the active database need to attach it.
+  if(['search','explore','selection','timelineQuery','searchStatistics'].includes(op))await attachActive(context.active);
+  else if(context.active&&connections.has(context.active)){db=connections.get(context.active);activeManifest=versions.get(context.active);}
+  else if(context.active)activeManifest=versions.get(context.active); // list/select retain tab identity after failover
+  result=await fn(...args);
+ }
+ postMessage({id,ok:true,result});
+ }catch(e){postMessage({id,ok:false,error:`${stage}: ${String(e.message||e)}`,stack:String(e.stack||''),initializationFailed:!initialized});if(!initialized)self.close();}});};

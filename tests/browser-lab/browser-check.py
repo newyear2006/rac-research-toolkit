@@ -453,7 +453,7 @@ def offline_restart(browser_type,profile,site_url,ev,reference,full,expected_ver
    check_visual(page,ev,1)
    keys=page.evaluate("async()=>{const p='rac-shell-v1:'+new URL('./',location.href).href+':';const a=(await caches.keys()).filter(k=>k.startsWith(p));return (await Promise.all(a.map(async k=>(await (await caches.open(k)).keys()).map(r=>r.url)))).flat()}")
    assert any(k.endswith('/visual-layout.mjs') for k in keys) and any(k.endswith('/visual-ui.mjs') for k in keys) and any(k.endswith('/archive-visual.mjs') for k in keys)
-   assert any(k.endswith('/timeline.mjs') for k in keys) and any(k.endswith('/timeline-ui.mjs') for k in keys)
+   assert any(k.endswith('/timeline.mjs') for k in keys) and any(k.endswith('/timeline-ui.mjs') for k in keys) and any(k.endswith('/catalogue-service.mjs') for k in keys)
    assert keys and not any('catalogues/' in k or k.endswith('.zip') or k.endswith('.sqlite') for k in keys)
    assert not any('catalogue.sqlite.zip' in r or '/releases/assets/' in r for r in requests)
    assert json.loads(page.locator('#installation').text_content())['downloadedBytes']==0
@@ -510,6 +510,42 @@ def check_deep_links(browser_type,profile,site_url,ev,full):
     assert not any('catalogue.sqlite.zip' in x for x in requests)
     ev.log('deep-link-passed',view=view,offline=True,fullCatalogue=full)
 
+def check_shared_offline(browser_type,profile,site_url,ev,full,reference,second_reference):
+ """Two independent versions, one owner, no network, automatic owner transfer."""
+ primary='catalogue-2026-12-19-v2' if full else 'catalogue-fixture-v1'
+ secondary=primary if full else 'catalogue-fixture-v2'
+ with browser_type.launch_persistent_context(str(profile),headless=True,accept_downloads=True) as ctx:
+  ctx.set_offline(True)
+  owner=ctx.pages[0] if ctx.pages else ctx.new_page();follower=ctx.new_page();third=ctx.new_page()
+  requests=[];workers=[]
+  for p in (owner,follower,third):
+   p.on('request',lambda r:requests.append(r.url));p.on('worker',lambda w:workers.append(w.url))
+  def open_link(p,tag,q):
+   response=p.goto(site_url+'?'+urllib.parse.urlencode({'view':'search','q':q,'catalogue':tag,'autorun':'true'}),timeout=60000)
+   assert response and response.from_service_worker
+   ev.wait(p,'shared-offline-open',"document.querySelector('#researchLinkStatus').textContent.startsWith('Recherchelink angewendet') && document.querySelector('#catalogueReady').dataset.state==='ready'",since=0,timeout=120000)
+   assert p.locator('#activeVersion').inner_text()==tag
+  with ev.watch(owner),ev.watch(follower),ev.watch(third):
+   open_link(owner,primary,'Nelson Rockefeller');open_link(follower,secondary,'Nelson Rockefeller');open_link(third,secondary,'zzracnonexistenttokenzz')
+   assert len([w for w in workers if w.endswith('/worker.mjs')])==1,workers
+   assert ev.reference(owner,full)==reference
+   assert ev.reference(follower,full)==second_reference
+   assert third.locator('#searchStatus').inner_text().startswith('Keine Treffer')
+   # Selecting another catalogue does not change the active database in this tab or other tabs.
+   if not full:
+    reveal(follower,'#version').select_option(primary)
+    follower.wait_for_function("!document.querySelector('#version').disabled")
+    assert follower.locator('#activeVersion').inner_text()==secondary
+    assert ev.reference(follower,False)==second_reference
+   owner.close()
+   # Do not reload or reapply the deep link. The next query must reconnect automatically.
+   assert ev.reference(follower,full)==second_reference
+   assert ev.reference(third,full)==second_reference
+   assert follower.locator('#activeVersion').inner_text()==secondary
+   assert len([w for w in workers if w.endswith('/worker.mjs')])==2,workers
+   assert not any('catalogue.sqlite.zip' in r or '/releases/assets/' in r for r in requests)
+   ev.log('shared-owner-transfer-passed',offline=True,fullCatalogue=full,independentVersions=not full,workers=len(workers),catalogueDownloadRequests=0)
+
 def check(browser_type,site_url,file,bad,profile,full,ev,expected_version):
  ev.stage='launch-first-profile'
  with browser_type.launch_persistent_context(str(profile),headless=True,accept_downloads=True) as ctx:
@@ -540,8 +576,12 @@ def check(browser_type,site_url,file,bad,profile,full,ev,expected_version):
    warm=json.loads(page.locator('#installation').text_content());assert warm['validationMode']=='fast' and warm['connectionReused'] and not warm['hashRecomputed'];assert warm['integrity'] is None and warm['foreignKeys'] is None;ev.log('fast-reopen-passed',sameConnection=True,validationMs=warm['validationMs'],reopenMs=warm['reopenMs'])
    second=ctx.new_page()
    with ev.watch(second):
-    ev.stage='navigate-second-tab';second.goto(site_url);ev.wait(second,'reject-second-tab',"document.querySelector('#status').textContent.includes('Another lab tab')",allow_error=True,since=0)
-   assert second.locator('#catalogueReady').get_attribute('data-state')!='ready'
+    ev.stage='navigate-second-tab';second.goto(site_url+'?view=search&q=zzracnonexistenttokenzz&autorun=true&catalogue='+first['tag']);ev.wait(second,'shared-second-tab',"document.querySelector('#researchLinkStatus').textContent.startsWith('Recherchelink angewendet') && document.querySelector('#catalogueReady').dataset.state==='ready'",since=0,timeout=120000)
+    shared=json.loads(second.locator('#installation').text_content());assert shared['connectionReused'] and shared['validationMode']=='fast' and not shared['hashRecomputed'] and shared['downloadedBytes']==0
+    assert second.locator('#searchStatus').inner_text().startswith('Keine Treffer')
+    assert ev.reference(page,full)==reference
+    assert second.locator('#searchStatus').inner_text().startswith('Keine Treffer')
+    ev.log('shared-second-tab-passed',fullCatalogue=full,reused=True,independentResults=True,reopenMs=shared['reopenMs'])
    second.close();ev.reference(page,full)
    if not full:
     # Simulate the old 0.3.0b profile: marker and SAH file exist but no active pointer.
@@ -605,7 +645,9 @@ def check(browser_type,site_url,file,bad,profile,full,ev,expected_version):
     multi['restartActiveVersion']='catalogue-fixture-v2';multi['restartDownloadRequests']=0
     if browser_type.name in ('chromium','firefox'):save_offline_selection(page)
  offline=offline_restart(browser_type,profile,site_url,ev,reference if full else multi['secondReference'],full,expected_version) if browser_type.name in ('chromium','firefox') else {'status':'not-tested','reason':'Diagnostic WebKit; offline emulation not required'}
- if browser_type.name in ('chromium','firefox'):check_deep_links(browser_type,profile,site_url,ev,full)
+ if browser_type.name in ('chromium','firefox'):
+  check_deep_links(browser_type,profile,site_url,ev,full)
+  check_shared_offline(browser_type,profile,site_url,ev,full,reference,reference if full else multi['secondReference'])
  return {'offline':offline,'multiVersion':multi,'status':'passed','fullCatalogue':full,'first':first,'restart':second,'restartEvidence':evidence,'networkRequestsOnRestart':requests}
 
 def main():
