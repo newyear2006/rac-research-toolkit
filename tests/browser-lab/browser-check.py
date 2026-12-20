@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Actual browser smoke on synthetic SQLite (never deploy fixture), optional full immutable release."""
-import argparse, contextlib, traceback, hashlib, http.server, json, re, shutil, sqlite3, tempfile, threading, time, urllib.request, zipfile
+import argparse, contextlib, traceback, hashlib, http.server, json, re, shutil, sqlite3, tempfile, threading, time, urllib.request, urllib.parse, zipfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from wait_conditions import wait_expression
@@ -9,6 +9,11 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"tools/browser-lab"))
 from pwa import generate
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"scripts"))
 from catalogue_schema import add_schema2
+
+def mets_fixture():
+ return (Path(__file__).resolve().parents[1]/'fixtures'/'sample-16.xml').read_bytes()
+def mets_blob():
+ b=mets_fixture();return hashlib.sha1(f'blob {len(b)}\0'.encode()+b).hexdigest()
 
 def digest(p):
  with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
@@ -25,7 +30,7 @@ def fixture(site,tmp):
   add(1,2,'component','fixture','file','Nelson Rockefeller fixture','/repositories/2/archival_objects/66306','Box 13 Folder 197')
   add(4,2,'component','sibling','file','Fixture neighbour',None,'')
   c.executemany('INSERT INTO containers VALUES(1,1,?,?)',[('box','13'),('folder','197')])
-  c.execute('INSERT INTO digital_objects VALUES (?,?,?,?,?,?,?,?,?)',('mets/fixture.xml','e'*40,'fixture-digital','FA057.xml','fixture','FA057','Fixture digital','exact',1))
+  c.execute('INSERT INTO digital_objects VALUES (?,?,?,?,?,?,?,?,?)',('mets/fixture.xml',mets_blob(),'fixture-digital','FA057.xml','fixture','FA057','Fixture digital','exact',1))
   c.execute('UPDATE nodes SET dimes_links=? WHERE id=1',(json.dumps(['/objects/Fixture123']),))
   c.execute("INSERT INTO catalogue_fts(catalogue_fts) VALUES('rebuild')")
  with zipfile.ZipFile(z,'w',compression=zipfile.ZIP_DEFLATED) as zz:zz.write(db,'catalogue.sqlite')
@@ -240,6 +245,18 @@ def check_discovery(page,ev,full,expected):
   page.locator('#archiveOpenDetail').click();page.wait_for_function("document.querySelector('#explorerStatus').textContent==='Details geladen.' && !document.querySelector('#explorerControls').disabled")
   assert 'fixture-digital' in page.locator('#detail').text_content()
   assert page.locator('#detail a[href="https://dimes.rockarch.org/objects/Fixture123"]').count()==1
+  media=page.locator('#detail .source-panel button');assert media.count()==1
+  if page.evaluate('navigator.onLine'):
+   # Serve only the pinned fixture bytes; never retrieve the actual media in CI.
+   pattern='https://raw.githubusercontent.com/RockefellerArchiveCenter/data/*/mets/fixture.xml'
+   page.route(pattern,lambda r:r.fulfill(status=200,content_type='application/xml',headers={'Access-Control-Allow-Origin':'*'},body=mets_fixture()))
+   try:
+    media.click();page.locator('#detail .source-panel a[href="https://iiif.rockarch.org/pdfs/kpHUChYHXsfoZJdomvyajf"]').wait_for(timeout=30000)
+    assert 'PDF öffnen' in page.locator('#detail .source-panel').inner_text()
+   finally:page.unroute(pattern)
+  else:
+   media.click();assert 'Offline:' in page.locator('#detail .source-panel').inner_text()
+  ev.log('media-link-passed',offline=page.evaluate('!navigator.onLine'),fixture=True)
  if full:visual_evidence(page,ev,'#archive-visual','digital-discovery-leaf')
  page.locator('#archiveRoot').click();ready();toggle.uncheck();ready()
  assert shapes.count()==expected and not toggle.is_checked()
@@ -447,15 +464,60 @@ def save_offline_selection(page):
  page.locator('#clearSelection').click();page.locator('#selectVisible').click();page.locator('#selectionLabel').fill('Offline fixture test');page.locator('#selectionSaveLocal').click()
  page.wait_for_function("document.querySelector('#explorerStatus').textContent==='1 Archivalien lokal gesichert.' && !document.querySelector('#explorerControls').disabled",timeout=300000)
 
+def check_deep_links(browser_type,profile,site_url,ev,full):
+ tag='catalogue-2026-12-19-v2' if full else 'catalogue-fixture-v2'
+ cases=[('visual',{'node':71133,'aid':'FA084.xml','chart':'sunburst','weight':'descriptions'} if full else {'aid':'FA057.xml','component':'fixture','digital':'only'}),('search',{'q':'Kennedy' if full else 'Nelson Rockefeller','scope':'global','resources':'true','autorun':'true'}),('timeline',{'zoom':'day','anchor':'1963-11-22','selected':'1963-11-22','event':'1963-11-22','path':'1960-01-01/1969-12-31,1963-01-01/1963-12-31,1963-11-01/1963-11-30'})]
+ for view,params in cases:
+  ev.stage='deep-link-'+view
+  with browser_type.launch_persistent_context(str(profile),headless=True,accept_downloads=True) as ctx:
+   ctx.set_offline(True)
+   page=ctx.pages[0] if ctx.pages else ctx.new_page();requests=[];page.on('request',lambda r:requests.append(r.url))
+   with ev.watch(page):
+    url=site_url+'?'+urllib.parse.urlencode({'v':'1','view':view,'catalogue':tag,**params})
+    response=page.goto(url,timeout=60000);assert response and response.from_service_worker
+    page.wait_for_function("document.querySelector('#researchLinkStatus').textContent.startsWith('Recherchelink angewendet') && document.querySelector('#catalogueReady').dataset.state==='ready'",timeout=300000)
+    assert page.locator('#activeVersion').inner_text()==tag
+    if view=='visual':
+     assert page.locator('#archivePath button').count()==(3 if full else 4)
+     if full:assert page.locator('#archiveChart path[data-archive-id]').count()==2937
+     else:assert page.locator('#archiveDigitalOnly').is_checked()
+    elif view=='search':
+     assert page.locator('#searchScope').input_value()=='global'
+     assert page.locator('#searchStatus').inner_text()==('831 Treffer insgesamt · 30 geladen' if full else '1 Treffer insgesamt · 1 geladen')
+    else:
+     assert page.locator('#timelineChart button').count()==30 and page.locator('#timelinePath button').count()==4
+     assert page.locator('#timelineChart button[aria-pressed=true]').get_attribute('data-from')=='1963-11-22'
+    page.evaluate("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__copiedLink=text;}}})")
+    page.locator('#share-'+view).click();page.wait_for_function("!!window.__copiedLink")
+    copied=urllib.parse.parse_qs(urllib.parse.urlsplit(page.evaluate('window.__copiedLink')).query)
+    assert copied['view']==[view] and copied['catalogue']==[tag]
+    if view=='visual':
+     if full:assert copied['node']==['71133']
+     page.locator('#linkPin').uncheck();page.evaluate("window.__copiedLink=''");page.locator('#share-visual').click();page.wait_for_function("!!window.__copiedLink")
+     moving=urllib.parse.parse_qs(urllib.parse.urlsplit(page.evaluate('window.__copiedLink')).query)
+     assert 'catalogue' not in moving and 'node' not in moving and (moving.get('component') or moving.get('uri'))
+    if view=='timeline':assert copied['path']==[params['path']] and copied['selected']==['1963-11-22']
+    assert not any('catalogue.sqlite.zip' in x for x in requests)
+    ev.log('deep-link-passed',view=view,offline=True,fullCatalogue=full)
+
 def check(browser_type,site_url,file,bad,profile,full,ev,expected_version):
  ev.stage='launch-first-profile'
  with browser_type.launch_persistent_context(str(profile),headless=True,accept_downloads=True) as ctx:
   page=ctx.pages[0] if ctx.pages else ctx.new_page()
+  first_requests=[];page.on('request',lambda r:first_requests.append(r.url))
   with ev.watch(page):
-   ev.stage='navigate-first';page.goto(site_url);assert_research_first(page,expected_version);ev.log('page-capabilities',**page.evaluate('()=>({secureContext:isSecureContext,storage:typeof navigator.storage,getDirectory:typeof navigator.storage?.getDirectory,locks:typeof navigator.locks,userAgent:navigator.userAgent})'));ev.wait(page,'initialize',"document.querySelector('#status').textContent.includes('bereit')",since=0)
+   ev.stage='navigate-first';page.goto(site_url if full else site_url+'?view=visual&catalogue=catalogue-fixture-v1&node=1&aid=FA057.xml&component=fixture&chart=sunburst&digital=only');assert_research_first(page,expected_version);ev.log('page-capabilities',**page.evaluate('()=>({secureContext:isSecureContext,storage:typeof navigator.storage,getDirectory:typeof navigator.storage?.getDirectory,locks:typeof navigator.locks,userAgent:navigator.userAgent})'));ev.wait(page,'initialize',"document.querySelector('#status').textContent.includes('bereit')",since=0)
+   if not full:assert not any('catalogue.sqlite.zip' in x for x in first_requests)
    if bad:
     since=ev.event_count(page);reveal(page,'#file').set_input_files(str(bad));reveal(page,'#install').click();ev.wait(page,'reject-mutated-zip',f"JSON.parse(document.querySelector('#events').textContent||'[]').slice({since}).some(x=>x.name==='import-error'&&x.error.includes('mismatch')) && !document.querySelector('#install').disabled",timeout=30000,allow_error=True,since=since)
    since=ev.event_count(page);reveal(page,'#file').set_input_files(str(file));reveal(page,'#install').click();ev.wait(page,'import-catalogue',"document.querySelector('#status').textContent==='Katalog geöffnet'",timeout=600000,since=since)
+   if not full:
+    page.wait_for_function("document.querySelector('#researchLinkStatus').textContent.startsWith('Recherchelink angewendet') && !document.querySelector('#archiveControls').disabled",timeout=120000)
+    assert page.locator('#archivePath button').count()==4 and page.locator('#archiveDigitalOnly').is_checked()
+    assert page.locator('#archiveCurrentDigital a[href="https://dimes.rockarch.org/objects/Fixture123"]').count()==1
+    page.locator('#archiveRoot').click();page.wait_for_function("!document.querySelector('#archiveControls').disabled && document.querySelector('#archivePath').children.length===1",timeout=120000)
+    page.locator('#archiveDigitalOnly').uncheck();page.wait_for_function("!document.querySelector('#archiveControls').disabled",timeout=120000)
+    page.locator('#archiveTreemap').click();ev.log('deep-link-first-install-passed')
    check_ready(page);ev.stage='published-build-status'
    page.wait_for_function("document.querySelector('#appUpdateStatus').textContent.includes('entspricht dem veröffentlichten Build')")
    check_archive_root(page,ev,full)
@@ -522,6 +584,7 @@ def check(browser_type,site_url,file,bad,profile,full,ev,expected_version):
     multi['restartActiveVersion']='catalogue-fixture-v2';multi['restartDownloadRequests']=0
     if browser_type.name in ('chromium','firefox'):save_offline_selection(page)
  offline=offline_restart(browser_type,profile,site_url,ev,reference if full else multi['secondReference'],full,expected_version) if browser_type.name in ('chromium','firefox') else {'status':'not-tested','reason':'Diagnostic WebKit; offline emulation not required'}
+ if browser_type.name in ('chromium','firefox'):check_deep_links(browser_type,profile,site_url,ev,full)
  return {'offline':offline,'multiVersion':multi,'status':'passed','fullCatalogue':full,'first':first,'restart':second,'restartEvidence':evidence,'networkRequestsOnRestart':requests}
 
 def main():

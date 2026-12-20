@@ -26,11 +26,18 @@ export const decorate=(db,r,m)=>({...r,digital_evidence:digitalEvidence(db,r.id)
 const columns='n.id,n.aid,n.kind,n.parent_id,n.title,n.level,n.date_text,n.signature,n.component_id,n.aspace_uri,f.blob';
 const join='FROM nodes n JOIN findings f ON f.aid=n.aid';
 export function node(db,m,id){const r=rows(db,`SELECT n.*,f.blob,f.xml_status,f.header_status ${join} WHERE n.id=?`,[validId(id)])[0];requireThat(r,'Node not found');return decorate(db,r,m);}
+function exactDigital(db,m,id){return rows(db,`SELECT path,blob,digital_id,title,status,aid,component_id FROM digital_objects WHERE node_id=? AND status='exact' ORDER BY path`,[id]).map(d=>({...d,source_url:`https://github.com/RockefellerArchiveCenter/data/blob/${m.source_commit}/${d.path}`}));}
 export function details(db,m,id){const r=node(db,m,id),ancestors=[],seen=new Set([id]);let parent=r.parent_id;
  while(parent!==null){requireThat(!seen.has(parent)&&seen.size<1000,'Invalid hierarchy');seen.add(parent);const p=node(db,m,parent);ancestors.unshift(p);parent=p.parent_id;}
- const digital=rows(db,`SELECT path,blob,digital_id,title,status,aid,component_id FROM digital_objects WHERE node_id=? AND status='exact' ORDER BY path`,[id]).map(d=>({...d,source_url:`https://github.com/RockefellerArchiveCenter/data/blob/${m.source_commit}/${d.path}`}));
+ const digital=exactDigital(db,m,id);
  const archivalDates=String(m.schema_version)==='2'?rows(db,'SELECT * FROM archival_date_fields WHERE node_id=? ORDER BY ordinal',[id]).map(d=>{const original=JSON.parse(r.raw_fields).dates[d.ordinal];return {...d,original_text:original.value,original_attributes:original.attributes};}):null;
  return {node:r,ancestors,digital,digitalUrls:explicitDigitalUrls(r.dimes_links),archivalDates,containers:rows(db,'SELECT type,value,source_id FROM containers WHERE node_id=? ORDER BY type,value',[id]),childCount:one(db,'SELECT count(*) FROM nodes WHERE parent_id=?',[id])};}
+// A numeric ID is valid only in the caller's pinned catalogue. Stable identities are resolved without title guesses.
+export function resolveArchive(db,m,target){
+ const clauses=[],args=[];for(const [key,column] of [['node','id'],['aid','aid'],['component','component_id'],['uri','aspace_uri']])if(target[key]){clauses.push(column+'=?');args.push(key==='node'?validId(Number(target[key])):target[key]);}
+ if(!target.node&&!target.component&&!target.uri&&target.aid)clauses.push("kind='resource'");
+ requireThat(clauses.length,'Missing archive identity');const found=rows(db,'SELECT id FROM nodes WHERE '+clauses.join(' AND ')+' LIMIT 2',args);requireThat(found.length===1,'Archive identity missing or ambiguous');const d=details(db,m,found[0].id);return [...d.ancestors,d.node].map(({id,aid,title,component_id,aspace_uri})=>({id,aid,title,component_id,aspace_uri}));
+}
 export function children(db,m,id,after=0,limit=100){node(db,m,id);requireThat(Number.isSafeInteger(after)&&after>=0&&Number.isSafeInteger(limit)&&limit>=1&&limit<=1000,'Invalid child page');const result=rows(db,`SELECT ${columns} ${join} WHERE n.parent_id=? AND n.id>? ORDER BY n.id LIMIT ?`,[id,after,limit+1]);return {results:result.slice(0,limit).map(r=>decorate(db,r,m)),more:result.length>limit,after:result.slice(0,limit).at(-1)?.id??after};}
 export function findingAids(db,m,filter='',limit=100){requireThat(typeof filter==='string'&&filter.length<=200&&Number.isSafeInteger(limit)&&limit>=1&&limit<=1000,'Invalid finding aid filter');return rows(db,`SELECT ${columns} ${join} WHERE n.kind='resource' AND (instr(lower(n.aid),lower(?))>0 OR instr(lower(n.title),lower(?))>0) ORDER BY n.aid,n.id LIMIT ?`,[filter,filter,limit]).map(r=>decorate(db,r,m));}
 // The synthetic archive root contains the resource nodes, not a new catalogue identity.
@@ -51,7 +58,7 @@ export function hierarchy(db,m,id=null,digitalOnly=false){
  const all=result.map(r=>({...r,digital_evidence:digitalEvidence(db,r.id)}));
  const visible=digitalOnly?all.filter(r=>r.digital_evidence.linked_descriptions>0):all;
  const sum=(key)=>visible.reduce((n,r)=>n+r.digital_evidence[key],0);
- return {current:current&&{id:current.id,aid:current.aid,title:current.title,level:current.level,digital_evidence:current.digital_evidence,digitalUrls:explicitDigitalUrls(current.dimes_links)},children:visible,total:visible.reduce((n,r)=>n+r.value,0),allChildren:all.length,indexBuildMs:digitalIndex(db).buildMs,linkedDescriptions:sum('linked_descriptions'),metsObjects:sum('mets_objects')};
+ return {current:current&&{id:current.id,aid:current.aid,title:current.title,level:current.level,digital_evidence:current.digital_evidence,digitalUrls:explicitDigitalUrls(current.dimes_links),digital:exactDigital(db,m,current.id)},children:visible,total:visible.reduce((n,r)=>n+r.value,0),allChildren:all.length,indexBuildMs:digitalIndex(db).buildMs,linkedDescriptions:sum('linked_descriptions'),metsObjects:sum('mets_objects')};
 }
 const identity=['id','aid','kind','component_id','aspace_uri','blob','source_url'];
 const entry=(r)=>Object.fromEntries([...identity,'title','date_text','signature'].map(k=>[k,r[k]]));

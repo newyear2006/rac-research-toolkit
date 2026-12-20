@@ -1,4 +1,4 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import init from '../../site/vendor/sqlite/dist/node.mjs';import {node,details,children,findingAids,hierarchy,digitalEvidence,explicitDigitalUrls,makeSelection,readSelection} from '../../browser-lab/explorer-data.mjs';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import init from '../../site/vendor/sqlite/dist/node.mjs';import {node,details,resolveArchive,children,findingAids,hierarchy,digitalEvidence,explicitDigitalUrls,makeSelection,readSelection} from '../../browser-lab/explorer-data.mjs';
 const sqlite=await init();const db=new sqlite.oo1.DB(':memory:','c');db.exec(readFileSync(new URL('./explorer-fixture.sql',import.meta.url),'utf8'));
 const m={source_commit:'a'.repeat(40),database:{sha256:'b'.repeat(64)},schema_version:'1'};
 db.exec("INSERT INTO findings VALUES('FA057.xml','blob','raw','parsed','original','exact','FA057',3)");
@@ -34,3 +34,5 @@ test('digital discovery deduplicates own and descendant evidence and preserves u
 test('explicit links are limited to original validated DIMES object or collection paths',()=>{
  assert.deepEqual(explicitDigitalUrls(JSON.stringify(['/objects/AbC','/collections/X9','//evil.test','https://evil.test','/objects/a?x=1','/objects/../x','javascript:alert(1)'])),['https://dimes.rockarch.org/objects/AbC','https://dimes.rockarch.org/collections/X9']);
 });
+
+test('resolve archive identity reconstructs ancestors, rejects mismatches',()=>{assert.deepEqual(resolveArchive(db,m,{aid:'FA057.xml',component:'leaf'}).map(n=>n.id),[3,2,1]);assert.deepEqual(resolveArchive(db,m,{aid:'FA057.xml'}).map(n=>n.id),[3]);assert.throws(()=>resolveArchive(db,m,{node:'4',component:'leaf'}),/ambiguous/);assert.throws(()=>resolveArchive(db,m,{component:"' OR 1=1"}),/ambiguous/);});

@@ -26,3 +26,5 @@ body{background:Canvas;color:CanvasText}header,main,footer{max-width:1180px}head
 
 /* Known catalogue links, not an online availability check. */
 .discovery-toggle{padding:.5rem .65rem;border:1px solid var(--border);border-radius:6px}#archiveCurrentDigital{font-size:.9rem;overflow-wrap:anywhere}#archiveCurrentDigital p{margin:.45rem 0}.digital-cell{min-width:8rem;font-size:.84rem}.digital-cell span,.digital-cell small{display:block}.digital-cell[data-digital-state=own] span{font-weight:700;color:light-dark(#116044,#8de2ba)}.digital-cell[data-digital-state=descendant] small{font-weight:600}.digital-cell[data-digital-state=none]{opacity:.8}
+
+.source-panel{border:1px solid #347b70;padding:0.75rem;margin:0.75rem 0;border-radius:0.5rem}.source-action{display:inline-block;background:#176354;color:white!important;padding:0.7rem 1rem;border-radius:0.35rem;margin:0.3rem 0;text-decoration:underline;font-weight:600}.source-action:focus-visible{outline:3px solid #d97706;outline-offset:3px}#researchLinkOutput:not([hidden]){width:100%}

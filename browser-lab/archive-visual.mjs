@@ -1,3 +1,4 @@
+import {appendMediaActions} from './media-links.mjs';
 import {partition,annulus,sectorStyle,treemapLabel,archiveWeights} from './visual-layout.mjs';
 const $=id=>document.getElementById(id);
 const colors=['#267568','#426f9d','#9a602b','#82568c','#587a40','#a04f57','#517987','#77663d'];
@@ -51,9 +52,9 @@ export function createArchiveVisual(rpc,act,showDetail){
   if(relocated)status.textContent+=' · Vorheriger Bereich ohne bekannte Verweise; zurück zum Archiv-Root.';
   currentInfo.replaceChildren();currentInfo.dataset.linked=String(r.linkedDescriptions);currentInfo.dataset.mets=String(r.metsObjects);currentInfo.dataset.ms=String(Math.round(performance.now()-started));currentInfo.dataset.indexMs=String(r.indexBuildMs);
   currentInfo.append(document.createTextNode(`${count(r.linkedDescriptions)} Beschreibungen mit bekannten Digitalisat-Verweisen in den sichtbaren Teilbäumen · ${count(r.metsObjects)} METS-Objekte. Online-Verfügbarkeit nicht geprüft.`));
-  if(current){const p=document.createElement('p');p.textContent=current.digital_evidence.own_mets||current.digital_evidence.own_dimes?`Aktueller Eintrag: eigener Digitalisat-Verweis (${count(current.digital_evidence.own_mets)} METS, ${count(current.digital_evidence.own_dimes)} DIMES).`:'Aktueller Eintrag: kein eigener bekannter Digitalisat-Verweis.';currentInfo.append(p);for(const url of current.digitalUrls){const a=document.createElement('a');a.href=url;a.textContent='DIMES-Verweis öffnen';a.target='_blank';a.rel='noopener noreferrer';currentInfo.append(a,document.createTextNode(' '));}if(current.digital_evidence.own_mets&&!current.digitalUrls.length){const hint=document.createElement('p');hint.textContent='METS-Metadaten vorhanden, aber kein ausdrücklicher DIMES-Link im Katalog. Beschreibung öffnen, um die Quelle zu prüfen.';currentInfo.append(hint);}}
+  if(current){const p=document.createElement('p');p.textContent=current.digital_evidence.own_mets||current.digital_evidence.own_dimes?`Aktueller Eintrag: eigener Digitalisat-Verweis (${count(current.digital_evidence.own_mets)} METS, ${count(current.digital_evidence.own_dimes)} DIMES).`:'Aktueller Eintrag: kein eigener bekannter Digitalisat-Verweis.';currentInfo.append(p);for(const url of current.digitalUrls){const a=document.createElement('a');a.href=url;a.textContent='Historische Quelle in DIMES öffnen ↗';a.className='source-action';a.target='_blank';a.rel='noopener noreferrer';currentInfo.append(a,document.createTextNode(' '));}if(current.digital_evidence.own_mets&&!current.digitalUrls.length){const hint=document.createElement('p');hint.textContent='Digitalisat im Katalog nachgewiesen, aber kein direkter öffentlicher Medienlink gespeichert. Beschreibung und Quellenmetadaten öffnen.';currentInfo.append(hint);}appendMediaActions(currentInfo,current.digital||[]);}
   if(!rows.length&&current)detail.textContent=`${current.title} · ${current.aid} · ${current.level}`;
- }catch(e){if(token===generation){toggle.checked=digitalOnly;status.textContent='Archivhierarchie konnte nicht geladen werden: '+String(e.message||e);}}}
+ }catch(e){if(token===generation){toggle.checked=digitalOnly;status.textContent='Archivhierarchie konnte nicht geladen werden: '+String(e.message||e);}return false;}return true;}
  function navigate(next){return act('archive-visual',()=>load(next));}
  function openSelected(){if(selected&&!disabled())navigate([...path,selected]);}
  weight.onchange=()=>{const id=selected?.id;for(const option of picker.options){const n=byId.get(Number(option.value));if(n)option.textContent=label(n);}draw();select(id);};
@@ -61,5 +62,7 @@ export function createArchiveVisual(rpc,act,showDetail){
  $('archiveTreemap').onclick=()=>{mode='treemap';draw();};$('archiveSunburst').onclick=()=>{mode='sunburst';draw();};$('archiveRoot').onclick=()=>navigate([]);picker.onchange=()=>select(Number(picker.value));$('archiveOpen').onclick=openSelected;
  // A failed automatic load can be retried through the navigation link.
  $('visualNav').addEventListener('click',()=>{if(!loaded&&!disabled())navigate([]);});
- reset();return {reset,start:()=>{reset();return load([]);}};
+ reset();return {reset,start:()=>{reset();return load([]);},
+ async restore(p){mode=p.chart||'treemap';weight.value=p.weight||'descriptions';const next=p.node||p.aid||p.component||p.uri?await rpc('explore','resolveArchive',p):[];if(!await load(next,p.digital==='only'))throw Error('Archivpfad nicht verfügbar');if(next.length&&path.at(-1)?.id!==next.at(-1).id)throw Error('Archivpfad hat keine bekannten Digitalisat-Verweise');},
+ state(){const n=path.at(-1);return {view:'visual',chart:mode,weight:weight.value,digital:digitalOnly?'only':'any',...(n?{node:n.id,aid:n.aid,component:n.component_id,uri:n.aspace_uri}: {})};}};
 }

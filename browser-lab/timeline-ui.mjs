@@ -1,3 +1,4 @@
+import {decodeTimelinePath} from './research-link.mjs';
 import {SCALES,validDay,panAnchor,eventWindow} from './timeline.mjs';
 const $=id=>document.getElementById(id), num=n=>n.toLocaleString('de-DE');
 const tracks=[['exact','Einzeltage'],['contained','Enthaltene Intervalle'],['overlap_only','Nur überlappend']];
@@ -32,5 +33,7 @@ export function createTimeline(rpc,act,transfer){
  for(const id of ['timelineScope','timelineQuery','timelinePhrase','timelineResources','timelineEvent','timelineBefore','timelineAfter','timelineDigitalOnly'])$(id).addEventListener('input',()=>{clear();status.textContent='Eingaben geändert – Zeitachse neu berechnen.';});
  function use(range){if(!applied||!range)return;transfer({...applied,...range,mode:$('timelineMatch').value});}
  $('timelineUseBin').onclick=()=>use(result?.bins[selected]);$('timelineUseEvent').onclick=()=>use(applied?.window);
- return {reset,refresh};
+ return {reset,refresh,
+ async restore(p){anchor=p.anchor||p.event||'1920-01-01';path=p.path?decodeTimelinePath(p.path,p.zoom):[];$('timelineScale').value=p.zoom||'decade';if(path.length&&(anchor<path.at(-1).range.from||anchor>path.at(-1).range.to))throw Error('Zeitanker außerhalb des Pfads');await refresh();if(!result)throw Error('Zeitleiste nicht verfügbar');if(p.selected){const i=result.bins.findIndex(b=>b.from===p.selected);if(i<0)throw Error('Zeitabschnitt nicht vorhanden');selected=i;drawSelection();}},
+ state(){if(!result)throw Error('Bitte Zeitachse zuerst berechnen');return {anchor,zoom:$('timelineScale').value,path:path.map(p=>p.range.from+'/'+p.range.to).join(','),selected:result?.bins[selected]?.from};}};
 }

@@ -63,6 +63,20 @@ jobs:
           python tests/browser-lab/test_live_cors.py
           python tests/browser-lab/test_pwa.py
           python tests/three-client/test_selection.py
+      - name: Test native PowerShell research link generation
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          Import-Module ./RacResearchToolkit/RacResearchToolkit.psd1 -Force
+          $u=Open-RacExplorer -Query 'Müller & Kennedy' -AllFields -Date ([datetime]'1963-11-22') -AsUrl
+          if ($u -cnotmatch 'q=M%C3%BCller%20%26%20Kennedy' -or $u -notmatch 'scope=global' -or $u -notmatch 'from=1963-11-22' -or $u -notmatch 'to=1963-11-22') { throw 'Search link mismatch' }
+          $u=Open-RacExplorer -View Timeline -Date ([datetime]'1963-11-22') -DaysBefore 7 -AsUrl
+          if ($u -notmatch 'view=timeline' -or $u -notmatch 'event=1963-11-22') { throw 'Timeline link mismatch' }
+          $u=Open-RacExplorer -View Visual -Node 71133 -Catalogue catalogue-2026-12-19-v2 -AsUrl
+          if ($u -notmatch 'node=71133' -or $u -notmatch 'catalogue=catalogue-2026-12-19-v2') { throw 'Pinned identity link mismatch' }
+          $u=[pscustomobject]@{aid='FA084.xml';component_id='test-component';aspace_uri=$null} | Open-RacExplorer -View Visual -AsUrl
+          if ($u -notmatch 'component=test-component') { throw 'Pipeline link mismatch' }
+          $failed=$false; try { Open-RacExplorer -View Visual -Node 71133 -AsUrl } catch { $failed=$true }; if (-not $failed) { throw 'Unpinned numeric ID accepted' }
       - name: Build exact vendor versions
         run: python tools/browser-lab/build.py --out site
       - name: Test SQL helpers against exact built SQLite WASM
