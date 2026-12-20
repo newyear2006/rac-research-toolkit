@@ -174,12 +174,26 @@ def check_archive_root(page,ev,full):
  if full and page.evaluate('navigator.onLine'):
   visual_evidence(page,ev,'#archive-visual','archive-root-sunburst')
   page.locator('#archiveTreemap').click();visual_evidence(page,ev,'#archive-visual','archive-root-treemap');page.locator('#archiveSunburst').click()
-  # Reproduce the actual dense hierarchy reported by the maintainer on this pinned catalogue.
-  for depth,title in [(2,'International Basic Economy Corporation (IBEC) records'),(3,'IBEC Microforms')]:
-   matches=page.locator('#archiveNode option').evaluate_all('(opts,title)=>opts.filter(o=>o.textContent.startsWith(title+" · ")).map(o=>o.value)',title)
-   assert len(matches)==1,(title,matches)
-   page.locator('#archiveNode').select_option(matches[0]);page.locator('#archiveOpen').click()
+  # Titles are not unique: resolve the pinned dense scenario by actual child count.
+  def matching_ids(title):
+   return page.locator('#archiveNode option').evaluate_all('(opts,title)=>opts.filter(o=>o.textContent.startsWith(title+" · ")).map(o=>o.value)',title)
+  def open_id(key,depth):
+   page.locator('#archiveNode').select_option(key);page.locator('#archiveOpen').click()
    page.wait_for_function("n=>!document.querySelector('#archiveControls').disabled && document.querySelector('#archivePath').children.length===n",arg=depth,timeout=120000)
+  parents=matching_ids('International Basic Economy Corporation (IBEC) records')
+  assert len(parents)==1,parents
+  open_id(parents[0],2)
+  candidates=matching_ids('IBEC Microforms');assert candidates,'IBEC Microforms not found'
+  counts={}
+  for key in candidates:
+   open_id(key,3)
+   counts[key]=page.locator('#archiveChart path[data-archive-id]').count()
+   page.locator('#archivePath button').nth(1).click()
+   page.wait_for_function("!document.querySelector('#archiveControls').disabled && document.querySelector('#archivePath').children.length===2",timeout=120000)
+  dense=[key for key,n in counts.items() if n==2937]
+  ev.log('ibec-visual-candidates',childCounts=counts,matchingIds=dense)
+  assert len(dense)==1,('Expected exactly one IBEC Microforms with 2937 direct children',counts)
+  open_id(dense[0],3)
   assert page.locator('#archiveChart path[data-archive-id]').count()==2937
   visual_evidence(page,ev,'#archive-visual','ibec-2937-sunburst')
   page.locator('#archiveRoot').click();page.wait_for_function("!document.querySelector('#archiveControls').disabled && document.querySelector('#archivePath').children.length===1",timeout=120000)
@@ -254,6 +268,8 @@ def visual_evidence(page,ev,section,name):
 def check_global(page,ev,full):
  ev.stage='global-search'
  page.locator('#searchScope').select_option('global')
+ # Match the full-catalogue three-client query contract explicitly.
+ reveal(page,'#includeResources').check()
  query='Kennedy' if full else 'Nelson digital'
  page.locator('#query').fill(query);page.locator('#search').click()
  total=831 if full else 1
