@@ -1,0 +1,68 @@
+name: '03 📦 Data – IIIF Thumbnail Inventory'
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rac-thumbnail-inventory
+  cancel-in-progress: false
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Offline tests and runtime audit
+        run: |
+          python tools/ci/check_action_runtime.py
+          python -m unittest discover -s tests -p test_thumbnail_inventory.py
+          python -m unittest discover -s tests -p 'test_media*.py'
+          python -m unittest discover -s tests -p test_online_discovery_register.py
+      - name: Retrieve published register and pinned catalogue (GitHub only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=rac-online-discovery-2026-12-18-v1
+          base="https://raw.githubusercontent.com/newyear2006/rac-research-data/refs/tags/$version/registers/$version"
+          curl --fail --silent --show-error --max-time 60 "$base/online-discovery.json" -o "$RUNNER_TEMP/online-discovery.json"
+          curl --fail --silent --show-error --max-time 60 "$base/online-discovery-manifest.json" -o "$RUNNER_TEMP/online-discovery-manifest.json"
+          gh release download catalogue-2026-12-19-v2 --repo newyear2006/rac-research-data --pattern catalogue.sqlite.zip --dir "$RUNNER_TEMP"
+      - name: Inventory photographic evidence in original EAD and METS (GitHub only)
+        run: |
+          python scripts/thumbnail_inventory.py --register "$RUNNER_TEMP/online-discovery.json" --manifest "$RUNNER_TEMP/online-discovery-manifest.json" --zip "$RUNNER_TEMP/catalogue.sqlite.zip" --db "$RUNNER_TEMP/catalogue.sqlite" --checkout "$RUNNER_TEMP/rac-thumbnail-metadata" --out thumbnail-inventory
+      - name: Upload full candidate evidence
+        if: success()
+        uses: actions/upload-artifact@v6
+        with:
+          name: rac-thumbnail-candidates-${{ github.run_id }}-${{ github.run_attempt }}
+          path: thumbnail-inventory/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload compact evidence
+        if: success()
+        id: evidence
+        uses: actions/upload-artifact@v6
+        with:
+          name: rac-thumbnail-inventory-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            thumbnail-inventory/summary.json
+            thumbnail-inventory/report.md
+            thumbnail-inventory/artifact-sha256.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Summary
+        if: always()
+        env:
+          ARTIFACT_URL: ${{ steps.evidence.outputs.artifact-url }}
+        run: |
+          if [[ -f thumbnail-inventory/report.md ]]; then
+            cat thumbnail-inventory/report.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            printf 'Inventory did not finish; see job logs. No images requested or published.\n' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          printf '\n[Compact evidence](%s)\n\nToolkit commit: `%s`\n' "$ARTIFACT_URL" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
