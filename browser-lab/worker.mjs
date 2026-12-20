@@ -3,7 +3,7 @@ import {catalogueStream} from './zip.mjs';
 import {timeline} from './timeline.mjs';
 import {querySpec,statisticsSpec} from './search.mjs';
 import {rows,one} from './sql.mjs';
-import {validateManifest,pathFor,markerFor,registry,matchingRecord,downloadRoutes} from './versions.mjs';
+import {validateManifest,pathFor,markerFor,registry,matchingRecord,hasFullVerification,validateCatalogueDb,downloadRoutes} from './versions.mjs';
 import {hashStored} from './hash-pages.mjs';
 let sqlite,pool,root,db,manifest,hashFactory,record,lockReady,versions,activeManifest,mirror;
 let stage='worker-loaded';
@@ -37,26 +37,34 @@ async function init(m,history=[],mirrorInfo=null){
   step('storage-estimate');return {sqlite:sqlite.version.libVersion,fts5:true,crossOriginIsolated:globalThis.crossOriginIsolated,files:pool.getFileNames(),installed:matchingRecord(manifest,record,pool.getFileNames()),selected:manifest.tag,versions:await list(),quota:await navigator.storage.estimate()};
 }
 async function digest(blob,expected,phase){const h=await hashFactory(),reader=blob.stream().getReader();let size=0,last=0;try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;check(size<=expected.bytes,'File too large');h.update(value);if(size-last>=8*1024*1024||size===expected.bytes){progress(phase,size,expected.bytes);last=size;}}const sha=h.digest();check(size===expected.bytes&&sha===expected.sha256,'SHA-256 or size mismatch: '+phase);return sha;}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}}
-function validateDb(candidate,full){
-  const t=now();candidate.exec('PRAGMA query_only=ON');const meta=Object.fromEntries(rows(candidate,'SELECT key,value FROM meta').map(r=>[r.key,r.value]));
-  check(meta.schema===manifest.schema_version&&meta.source_commit===manifest.source_commit&&meta.status===manifest.status,'Catalogue identity mismatch');
-  const count=one(candidate,'SELECT count(*) FROM nodes');check(count===manifest.node_rows,'Node count mismatch');
-  const integrity=one(candidate,full?'PRAGMA integrity_check':'PRAGMA quick_check');check(integrity==='ok','SQLite integrity check failed');
-  check(rows(candidate,'PRAGMA foreign_key_check').length===0,'Foreign key check failed');
-  const fts=rows(candidate,"SELECT rowid FROM catalogue_fts WHERE catalogue_fts MATCH ? LIMIT 1",['Nelson']);check(fts.length>0,'FTS5 catalogue probe found no match');
-  if(meta.schema==='2'){
-    rows(candidate,'SELECT node_id,ordinal,lower_bound,upper_bound,start_precision,end_precision,certainty,date_type,classification FROM archival_date_fields LIMIT 0');
-    rows(candidate,'SELECT t.id,d.title,d.status,d.node_id FROM catalogue_mets_titles t JOIN digital_objects d ON d.path=t.path LIMIT 0');
-    for(const table of ['catalogue_extra_fts','catalogue_mets_fts'])rows(candidate,`SELECT rowid FROM ${table} WHERE ${table} MATCH ? LIMIT 1`,['zzracnonexistenttokenzz']);
-  }
-  check(one(candidate,'PRAGMA query_only')===1,'query_only not enabled');
-  const nativeReadOnly=sqlite.capi.sqlite3_db_readonly(candidate.pointer,'main');check(nativeReadOnly===1,'SQLite did not open read-only');
-  return {count,integrity,nativeReadOnly,foreignKeys:'ok',fts5:true,meta,validationMs:Math.round(now()-t),readOnly:true};
-}
+function validateDb(candidate,full,record=null){return validateCatalogueDb(candidate,manifest,sqlite.capi.sqlite3_db_readonly(candidate.pointer,'main'),full,record);}
 function openReadOnly(path){check(pool.getFileNames().includes(path),'Verified OPFS file missing');return new sqlite.oo1.DB({filename:path,flags:'r',vfs:pool.vfsName});}
 async function activate(candidate){await writeJson('active-catalogue.json',{tag:manifest.tag,sha256:manifest.database.sha256});if(db)db.close();db=candidate;activeManifest=manifest;}
-async function reopen(){step('reopen');const t=now();record=await readRecord();check(matchingRecord(manifest,record,pool.getFileNames()),'No matching verified installation');if(db&&activeManifest?.tag===manifest.tag){const result=validateDb(db,false);return {...result,reopenMs:Math.round(now()-t),record,tag:manifest.tag,downloadedBytes:0,hashRecomputed:false};}const candidate=openReadOnly(record.path);try{const result=validateDb(candidate,false);await activate(candidate);return {...result,reopenMs:Math.round(now()-t),record,tag:manifest.tag,downloadedBytes:0,hashRecomputed:false};}catch(e){candidate.close();throw e;}}
-async function verifyStored(){step('verify-stored-hash');check(matchingRecord(manifest,await readRecord(),pool.getFileNames()),'No matching verified installation');const same=db&&activeManifest?.tag===manifest.tag;const candidate=same?db:openReadOnly(pathKey());try{const sha256=await hashStored(candidate,hashFactory,manifest.database,(n,total)=>progress('OPFS SHA-256',n,total));return {tag:manifest.tag,sha256,bytes:manifest.database.bytes,hashRecomputed:true};}catch(e){if(!/Stored database (SHA-256|size) mismatch/.test(String(e.message)))throw e;const r=await readRecord();if(same){db.close();db=null;activeManifest=null;}await writeRecord({...r,invalid:true,invalidAt:new Date().toISOString()});return {hashRecomputed:false,error:String(e.message),invalidatedActive:!!same,versions:await list()};}finally{if(!same)candidate.close();}}
+async function reopen(){
+ step('reopen');const t=now();record=await readRecord();check(matchingRecord(manifest,record,pool.getFileNames()),'No matching verified installation');
+ const same=!!db&&activeManifest?.tag===manifest.tag,candidate=same?db:openReadOnly(record.path);
+ try{
+  const full=!hasFullVerification(manifest,record);
+  if(full){step('verify-stored-hash');await hashStored(candidate,hashFactory,manifest.database,(n,total)=>progress('OPFS SHA-256',n,total));step('validate-imported-database');}
+  const result=validateDb(candidate,full,record);
+  if(full){record={...record,...result,verifiedAt:new Date().toISOString()};await writeRecord(record);}
+  if(!same)await activate(candidate);
+  return {...result,connectionReused:same,reopenMs:Math.round(now()-t),record,tag:manifest.tag,downloadedBytes:0,hashRecomputed:full};
+ }catch(e){if(!same)candidate.close();throw e;}
+}
+async function verifyStored(){
+ step('verify-stored-hash');const r=await readRecord();check(matchingRecord(manifest,r,pool.getFileNames()),'No matching verified installation');
+ const same=!!db&&activeManifest?.tag===manifest.tag,candidate=same?db:openReadOnly(pathKey());let validating=false;
+ try{
+  const sha256=await hashStored(candidate,hashFactory,manifest.database,(n,total)=>progress('OPFS SHA-256',n,total));
+  validating=true;step('validate-imported-database');const validation=validateDb(candidate,true);validating=false;await writeRecord({...r,...validation,verifiedAt:new Date().toISOString()});
+  return {...validation,tag:manifest.tag,sha256,bytes:manifest.database.bytes,hashRecomputed:true};
+ }catch(e){
+  if(!validating&&!/Stored database (SHA-256|size) mismatch/.test(String(e.message)))throw e;
+  if(same){db.close();db=null;activeManifest=null;}
+  await writeRecord({...r,invalid:true,invalidAt:new Date().toISOString()});return {hashRecomputed:false,error:String(e.message),invalidatedActive:same,versions:await list()};
+ }finally{if(!same)candidate.close();}
+}
 async function install(file,downloadedBytes=0){
   step('check-existing-installation');check(pool,'Initialize first');if(await readRecord())return {...await reopen(),reused:true};
   const path=pathKey();check(!pool.getFileNames().includes(path),'Unverified prior import exists. No overwrite; use a different browser profile or contact maintainer.');

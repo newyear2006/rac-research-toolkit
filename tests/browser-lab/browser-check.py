@@ -477,6 +477,9 @@ def check_deep_links(browser_type,profile,site_url,ev,full):
     response=page.goto(url,timeout=60000);assert response and response.from_service_worker
     page.wait_for_function("document.querySelector('#researchLinkStatus').textContent.startsWith('Recherchelink angewendet') && document.querySelector('#catalogueReady').dataset.state==='ready'",timeout=300000)
     assert page.locator('#activeVersion').inner_text()==tag
+    reopened=json.loads(page.locator('#installation').text_content());assert reopened['validationMode']=='fast' and not reopened['hashRecomputed']
+    if view!='visual':assert page.locator('#archiveChart [data-archive-id]').count()==0
+    if view!='timeline':assert page.locator('#timelineChart button').count()==0
     if view=='visual':
      assert page.locator('#archivePath button').count()==(3 if full else 4)
      if full:assert page.locator('#archiveChart path[data-archive-id]').count()==2937
@@ -497,6 +500,10 @@ def check_deep_links(browser_type,profile,site_url,ev,full):
      moving=urllib.parse.parse_qs(urllib.parse.urlsplit(page.evaluate('window.__copiedLink')).query)
      assert 'catalogue' not in moving and 'node' not in moving and (moving.get('component') or moving.get('uri'))
     if view=='timeline':assert copied['path']==[params['path']] and copied['selected']==['1963-11-22']
+    if view=='search':
+     page.locator('#visualNav').click();page.wait_for_function("document.querySelector('#archiveChart [data-archive-id]') && !document.querySelector('#archiveControls').disabled",timeout=120000)
+     page.locator('#timelineNav').click();page.wait_for_function("document.querySelector('#timelineChart button') && !document.querySelector('#timelineApply').disabled",timeout=120000)
+     ev.log('deferred-views-passed',offline=True,fullCatalogue=full)
     assert not any('catalogue.sqlite.zip' in x for x in requests)
     ev.log('deep-link-passed',view=view,offline=True,fullCatalogue=full)
 
@@ -522,11 +529,12 @@ def check(browser_type,site_url,file,bad,profile,full,ev,expected_version):
    page.wait_for_function("document.querySelector('#appUpdateStatus').textContent.includes('entspricht dem veröffentlichten Build')")
    check_archive_root(page,ev,full)
    ev.stage='copy-installation';check_copy(page,'#installation')
-   page.locator('#query').fill('Nelson Rockefeller');page.locator('#search').click();page.wait_for_function("document.querySelector('#searchStatus').textContent.includes('Treffer') && !document.querySelector('#search').disabled");assert page.locator('#results tr').count()>0;page.locator('#query').fill('');first=json.loads(page.locator('#installation').text_content());assert first['nativeReadOnly']==1 and first['fts5'] and not first['reused'];reference=ev.reference(page,full)
+   page.locator('#query').fill('Nelson Rockefeller');page.locator('#search').click();page.wait_for_function("document.querySelector('#searchStatus').textContent.includes('Treffer') && !document.querySelector('#search').disabled");assert page.locator('#results tr').count()>0;page.locator('#query').fill('');first=json.loads(page.locator('#installation').text_content());assert first['nativeReadOnly']==1 and first['fts5'] and not first['reused'];assert first['validationMode']=='full' and first['integrity']=='ok' and first['foreignKeys']=='ok';reference=ev.reference(page,full)
    if not full:check_explorer(page,ev,profile.parent)
    else:
     check_full_explorer(page,ev);check_dates(page,ev,True);check_timeline(page,ev,True);check_global(page,ev,True)
    since=ev.event_count(page);page.locator('#reopen').click();ev.wait(page,'reopen',"document.querySelector('#installation').textContent.includes('reopenMs')",timeout=300000,since=since)
+   warm=json.loads(page.locator('#installation').text_content());assert warm['validationMode']=='fast' and warm['connectionReused'] and not warm['hashRecomputed'];assert warm['integrity'] is None and warm['foreignKeys'] is None;ev.log('fast-reopen-passed',sameConnection=True,validationMs=warm['validationMs'],reopenMs=warm['reopenMs'])
    second=ctx.new_page()
    with ev.watch(second):
     ev.stage='navigate-second-tab';second.goto(site_url);ev.wait(second,'reject-second-tab',"document.querySelector('#status').textContent.includes('Another lab tab')",allow_error=True,since=0)
@@ -543,8 +551,14 @@ def check(browser_type,site_url,file,bad,profile,full,ev,expected_version):
   page=ctx.pages[0] if ctx.pages else ctx.new_page();requests=[];page.on('request',lambda r:requests.append(r.url))
   with ev.watch(page):
    ev.stage='navigate-restart';page.goto(site_url);ev.wait(page,'auto-reopen-after-restart',"document.querySelector('#status').textContent==='Katalog geöffnet'",timeout=300000,since=0);second=json.loads(page.locator('#installation').text_content());assert second['downloadedBytes']==0 and second['record']['sha256']==first['sha256'];assert not any('catalogue.sqlite.zip' in r for r in requests)
+   assert second['validationMode']=='fast' and not second['connectionReused'] and not second['hashRecomputed'];assert second['countSource']=='verified-marker' and second['integrity'] is None and second['foreignKeys'] is None;ev.log('fast-reopen-passed',sameConnection=False,validationMs=second['validationMs'],reopenMs=second['reopenMs'])
    assert ev.reference(page,full)==reference
    multi=None
+   if not full:
+    # A legacy marker with no proof of completed full checks must never take the fast path.
+    page.evaluate("async()=>{const r=await (await navigator.storage.getDirectory()).getDirectoryHandle('rac-browser-lab-v1');const files=JSON.parse(document.querySelector('#localVersions').textContent);const v=files.find(v=>v.active);const h=await r.getFileHandle('verified-'+v.tag+'-'+v.sha256+'.json');const marker=JSON.parse(await (await h.getFile()).text());delete marker.integrity;const w=await h.createWritable();await w.write(JSON.stringify(marker));await w.close();}")
+    since=ev.event_count(page);page.locator('#reopen').click();ev.wait(page,'legacy-marker-full-recheck',"JSON.parse(document.querySelector('#installation').textContent).validationMode==='full' && !document.querySelector('#reopen').disabled",timeout=300000,since=since)
+    repaired=json.loads(page.locator('#installation').text_content());assert repaired['hashRecomputed'] and repaired['record']['integrity']=='ok' and repaired['record']['foreignKeys']=='ok';ev.log('legacy-marker-full-recheck-passed')
    if full:
     since=ev.event_count(page);reveal(page,'#verify').click();ev.wait(page,'full-stored-hash',f"JSON.parse(document.querySelector('#events').textContent||'[]').slice({since}).some(x=>x.name==='stored-hash')",timeout=600000,since=since)
    if not full:

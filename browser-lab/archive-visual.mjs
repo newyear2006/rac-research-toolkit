@@ -62,7 +62,7 @@ export function createArchiveVisual(rpc,act,showDetail){
  $('archiveTreemap').onclick=()=>{mode='treemap';draw();};$('archiveSunburst').onclick=()=>{mode='sunburst';draw();};$('archiveRoot').onclick=()=>navigate([]);picker.onchange=()=>select(Number(picker.value));$('archiveOpen').onclick=openSelected;
  // A failed automatic load can be retried through the navigation link.
  $('visualNav').addEventListener('click',()=>{if(!loaded&&!disabled())navigate([]);});
- reset();return {reset,start:()=>{reset();return load([]);},
+ reset();return {reset,defer(){status.textContent='Archivhierarchie bei Bedarf laden.';$('archiveRoot').disabled=false;},start:()=>{reset();return load([]);},
  async restore(p){mode=p.chart||'treemap';weight.value=p.weight||'descriptions';const next=p.node||p.aid||p.component||p.uri?await rpc('explore','resolveArchive',p):[];if(!await load(next,p.digital==='only'))throw Error('Archivpfad nicht verfügbar');if(next.length&&path.at(-1)?.id!==next.at(-1).id)throw Error('Archivpfad hat keine bekannten Digitalisat-Verweise');},
  state(){const n=path.at(-1);return {view:'visual',chart:mode,weight:weight.value,digital:digitalOnly?'only':'any',...(n?{node:n.id,aid:n.aid,component:n.component_id,uri:n.aspace_uri}: {})};}};
 }
