@@ -173,3 +173,9 @@ v0.3.3d introduces exact METS-count and linked-description ratio layout weights,
 - Run 50611565784: v0.3.3d Chromium full/fixture and Firefox fixture browser evidence passed, 28 screenshots; public publication completion not independently checked (Pages-CORS upload optional).
 - Local 68 JavaScript/WASM tests passed. Chromium DOMParser smoke with three original METS fixture files: two explicit PDF links, legacy insecure Fedora URL ignored. No live media retrieval.
 - New browser tests: pending pinned archive link through first installation, explicit METS metadata interception, offline pinned search/visual/timeline restoration including IBEC, copy pinned/moving links; native PowerShell URL generation in browser build job. Pending CI; local HTTP navigation is blocked by the browser environment and pwsh is not installed. No catalogue or data repository changes.
+
+## 2026-12-20 — METS media inventory preview
+
+Maintainer reports multi-tab and PWA-to-browser deep links working in v0.3.3e.2, with some links under one second and a remaining 5–7 second transition delay. This is practical feedback, not verified CI or an identified cause of the delay. The last supplied fast-start browser run 50626567227 is separate.
+
+The media inventory reuses the established pinned Git acquisition, verifies every METS blob and total XML byte count, and classifies explicit FLocat addresses without dereferencing them. Local tests: 8/8 new tests (including three original METS fixtures, URI safety, scope, deduplication, malformed XML and tampered Git blob); 15/15 existing bulk tests; 14/14 existing METS tests; 26 Action files, no reviewed-runtime violations. Full pinned-tree acquisition and resulting counts not yet measured. No live media or RAC API requests, no app deployment or catalogue change. Direct asset probes remain paused after earlier 403.

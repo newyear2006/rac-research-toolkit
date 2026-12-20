@@ -1,0 +1,57 @@
+name: '03 📦 Data – METS Media Inventory'
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rac-mets-media-inventory
+  cancel-in-progress: false
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Validate reviewed Action runtimes
+        run: python tools/ci/check_action_runtime.py
+      - name: Test media inventory without network
+        run: python -m unittest discover -s tests -p test_media_inventory.py
+      - name: Inventory the pinned METS tree (Git metadata only)
+        run: python scripts/media_inventory.py --checkout "$RUNNER_TEMP/rac-media-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+      - name: Upload detailed media register
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: rac-media-register-${{ github.run_id }}-${{ github.run_attempt }}
+          path: media-evidence/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Upload compact evidence
+        if: always()
+        id: evidence
+        uses: actions/upload-artifact@v6
+        with:
+          name: rac-media-inventory-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            media-evidence/media-inventory.json
+            media-evidence/media-inventory.md
+            media-evidence/artifact-sha256.json
+            media-evidence/git-operations.jsonl
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Inventory summary
+        if: always()
+        env:
+          ARTIFACT_URL: ${{ steps.evidence.outputs.artifact-url }}
+        run: |
+          if [[ -f media-evidence/media-inventory.md ]]; then
+            cat media-evidence/media-inventory.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            printf 'Inventory did not finish; see job logs.\n' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          printf '\n[Inventory evidence](%s)\n\nToolkit commit: `%s`\n' "$ARTIFACT_URL" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

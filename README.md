@@ -8,6 +8,8 @@ Independent research software for exploring the public metadata of the [Rockefel
 
 **Development status (19 December 2026):** v0.3.1a.1 visual explorer UX accepted after production deployment; v0.3.1b standalone archive browsing deployed and usable; v0.3.1b.1 dense-chart refinement deployed, maintainer reports improved Sunburst; v0.3.2a full date inventory validated; v0.3.2b full date model and FTS benchmark validated; schema-2 candidate and legacy three-client checks validated; v0.3.2c precise date search and schema-2 release deployed in run 50541797370; maintainer confirmed the existing V1 search and explicit V2 installation/search; v0.3.2d historical timeline deployed in run 50595508544; maintainer reports good basic appearance, minor UX review open; v0.3.3a global/direct search deployed in run 50602679802; v0.3.3b full-result research statistics validated and deployed in run 50606331221; v0.3.3c optional digital discovery deployed in run 50609577963; v0.3.3d visual weights, timeline drill-down and digital filter passed browser CI run 50611565784 (publication completion not independently checked); v0.3.3e shareable research links and explicit media-link resolution implemented ([Deep links and historical sources](docs/research-links.md), browser/native CI pending); v0.3.0f research-first interface and three-client compatibility validated; Pages deployment and the corrected public compatibility probe passed; monitor visual edition v4 published and all eight practical acceptance checks passed; the full public installation of the latest UX and controlled PWA update remain separate checks. [Evidence and remaining checks](docs/validation-2026-12-19.md).
 
+**20 December follow-up:** maintainer confirms v0.3.3e.2 multi-tab use and PWA-to-browser deep links (some under one second; PWA/browser transition still takes 5–7 seconds). Formal CI evidence pending. v0.3.3f begins with a read-only [METS media inventory](docs/media-inventory.md); no live media checks or new catalogue release.
+
 ## What can I do today?
 
 | | Research task | Available now |
@@ -67,6 +69,7 @@ The source tree uses `browser-lab/`, `RacResearchToolkit/`, `scripts/`, `tools/`
 | Repeat normal tests | [Browser Integration Tests](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/browser-technology-lab.yml) |
 | Test the complete catalogue | [Full Catalogue Tests](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/browser-full-catalogue.yml) |
 | Compare PowerShell, Python and browser | [Three-Client Integration Tests](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/three-client-integration.yml) |
+| Inventory explicit historical media addresses | [METS Media Inventory](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/catalogue-media-inventory.yml) |
 | Publish tested application (main) | [Deploy Production](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/browser-deploy-production.yml) |
 | Verify full public installation | [Public Installation Test](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/browser-public-installation.yml) |
 | Check live download paths only | [Browser and CORS Compatibility](https://github.com/newyear2006/rac-research-toolkit/actions/workflows/browser-compatibility-monitor.yml) |

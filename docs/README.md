@@ -18,6 +18,7 @@ Current guide as of 2026-12-19. [Project overview](../README.md) · [Roadmap](..
 | [Measurement methodology](methodology.md) | Monitor semantics and request policy; distinct from the fixed metadata catalogue |
 | [Visual Archive Explorer](visual-archive-explorer.md) | v0.3.1a loaded-row Treemap/Sunburst preview; CI pending |
 | [Historical Date Explorer](historical-date-explorer.md) | Date inventory, precision semantics, planned date queries and timeline |
+| [METS media inventory](media-inventory.md) | Pinned media addresses, provenance, coverage and access-policy boundaries |
 | [Visual reporting](visual-reporting.md) | Dated immutable SVGs and reproducibility |
 | [Action runtime maintenance](action-runtime-maintenance.md) | Reviewed runtime baseline, dependency upgrade rules |
 
