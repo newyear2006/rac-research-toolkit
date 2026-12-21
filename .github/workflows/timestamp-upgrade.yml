@@ -1,0 +1,68 @@
+name: '06 Maintenance – OpenTimestamps upgrade'
+on:
+  workflow_dispatch:
+    inputs:
+      checkpoint_id:
+        description: 'Existing checkpoint directory (YYYY-MM-DD)'
+        required: true
+        default: '2026-12-20'
+        type: string
+permissions:
+  contents: read
+jobs:
+  upgrade:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Prepare and validate archived checkpoint
+        env:
+          CHECKPOINT_ID: ${{ inputs.checkpoint_id }}
+        run: |
+          set -euo pipefail
+          [[ "$CHECKPOINT_ID" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]
+          mkdir -p evidence
+          cp "timestamps/$CHECKPOINT_ID/checkpoint.json" evidence/checkpoint.json
+          cp "timestamps/$CHECKPOINT_ID/checkpoint.json.ots" evidence/checkpoint.json.ots
+          cp evidence/checkpoint.json.ots evidence/original-receipt.ots
+          python -m pip install 'opentimestamps-client==0.8.0'
+          ots info evidence/checkpoint.json.ots > evidence/ots-info-before.txt
+          hash=$(sha256sum evidence/checkpoint.json | cut -d' ' -f1)
+          grep -Fx "File sha256 hash: $hash" evidence/ots-info-before.txt
+          printf '%s\n' "$hash" > evidence/manifest-sha256.txt
+      - name: Upgrade working copy without restamping
+        run: |
+          set -euo pipefail
+          rc=0
+          timeout 180s ots upgrade evidence/checkpoint.json.ots > evidence/upgrade.log 2>&1 || rc=$?
+          cat evidence/upgrade.log
+          printf '%s\n' "$rc" > evidence/upgrade-exit-code.txt
+          test -s evidence/checkpoint.json.ots
+          ots info evidence/checkpoint.json.ots > evidence/ots-info-after.txt
+          hash=$(cat evidence/manifest-sha256.txt)
+          test "$(sha256sum evidence/checkpoint.json | cut -d' ' -f1)" = "$hash"
+          grep -Fx "File sha256 hash: $hash" evidence/ots-info-after.txt
+          if grep -q 'BitcoinBlockHeaderAttestation(' evidence/ots-info-after.txt; then
+            status='Bitcoin attestation present; independent verification NOT performed.'
+          else
+            status='No Bitcoin attestation reported; proof remains incomplete or upgrade failed.'
+          fi
+          printf '%s\nUpgrade exit code: %s\n' "$status" "$rc" > evidence/status.txt
+          cat evidence/status.txt | tee -a "$GITHUB_STEP_SUMMARY"
+          cat evidence/ots-info-after.txt
+          # ots upgrade can return nonzero for an incomplete receipt. Keep the evidence.
+          test "$rc" -eq 0
+          grep -q 'BitcoinBlockHeaderAttestation(' evidence/ots-info-after.txt
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: rac-timestamp-upgrade-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 30
