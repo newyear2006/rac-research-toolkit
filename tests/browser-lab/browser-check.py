@@ -144,6 +144,45 @@ class Evidence:
  def save(self):
   (self.out/'browser-diagnostics.json').write_text(json.dumps({'lastStage':self.stage,'lastPageState':self.last,'messages':self.messages},indent=2,ensure_ascii=False))
 
+def check_treemap_preview(page,ev):
+ ev.stage='treemap-preview'
+ page.locator('#archiveTreemap').click()
+ checkbox=page.locator('#archivePreview');status=page.locator('#archivePreviewStatus');chart=page.locator('#archiveChart')
+ assert not checkbox.is_checked() and status.get_attribute('data-started')=='0'
+ geometry="es=>es.map(e=>['data-archive-id','x','y','width','height','data-archive-weight'].map(a=>e.getAttribute(a)))"
+ original=chart.locator('[data-archive-id]').evaluate_all(geometry)
+ assert len(original)==1  # synthetic fixture has a single finding aid at root
+ requests=[]
+ listener=lambda r:requests.append(r.url)
+ page.on('request',listener)
+ try:
+  checkbox.check();chart.scroll_into_view_if_needed()
+  page.wait_for_function("document.querySelector('#archivePreviewStatus').dataset.painted==='1' && document.querySelector('#archivePreviewStatus').dataset.active==='0'")
+  assert 'TESTBILDER' in status.inner_text()
+  assert chart.locator('[data-demo-preview]').count()==1 and chart.locator('defs pattern image').count()==1
+  assert chart.locator('[data-archive-id]').evaluate_all(geometry)==original
+  assert chart.locator('[data-demo-preview]').get_attribute('fill').startswith('url(#rac-demo-')
+  started=status.get_attribute('data-started');assert int(started)>=1
+  page.locator('#archiveSunburst').click();assert checkbox.is_disabled() and chart.locator('[data-demo-preview]').count()==0
+  page.locator('#archiveTreemap').click();chart.scroll_into_view_if_needed()
+  page.wait_for_function("document.querySelector('#archivePreviewStatus').dataset.painted==='1'")
+  assert status.get_attribute('data-started')==started and int(status.get_attribute('data-cache-hits'))>0
+  if page.evaluate('navigator.onLine'):
+   folder=ev.out/'visual';folder.mkdir(exist_ok=True);old=page.viewport_size
+   try:
+    for width,height,label in [(1440,1000,'desktop'),(390,844,'mobile')]:
+     page.set_viewport_size({'width':width,'height':height});chart.scroll_into_view_if_needed()
+     page.wait_for_function("document.querySelector('#archivePreviewStatus').dataset.painted==='1'")
+     chart.screenshot(path=str(folder/f'treemap-testbilder-{label}.png'),animations='disabled')
+     ev.log('visual-evidence',scene='treemap-testbilder',width=width,height=height,file=f'visual/treemap-testbilder-{label}.png')
+   finally:
+    if old:page.set_viewport_size(old)
+  checkbox.uncheck();assert chart.locator('[data-demo-preview]').count()==0 and chart.locator('defs[data-demo-defs]').count()==0
+  assert chart.locator('[data-archive-id]').evaluate_all(geometry)==original
+  assert not any('rockarch.org' in url for url in requests),requests
+  ev.log('treemap-preview-passed',offline=page.evaluate('!navigator.onLine'),geometryUnchanged=True,cacheReuse=True,externalMediaRequests=0)
+ finally:page.remove_listener('request',listener)
+
 def check_archive_root(page,ev,full):
  ev.stage='archive-root'
  page.locator('#visualNav').click()
@@ -152,6 +191,7 @@ def check_archive_root(page,ev,full):
  expected=1250 if full else 1
  assert page.locator('#archiveChart [data-archive-id]').count()==expected
  assert ('683.644' if full else '4 Katalogbeschreibungen') in page.locator('#archiveStatus').inner_text()
+ if not full:check_treemap_preview(page,ev)
  # Use the known fixture resource or the largest complete-catalogue resource.
  first=page.locator('#archiveChart [data-archive-id]').first
  key=first.get_attribute('data-archive-id')
@@ -467,6 +507,7 @@ def offline_restart(browser_type,profile,site_url,ev,reference,full,expected_ver
    keys=page.evaluate("async()=>{const p='rac-shell-v1:'+new URL('./',location.href).href+':';const a=(await caches.keys()).filter(k=>k.startsWith(p));return (await Promise.all(a.map(async k=>(await (await caches.open(k)).keys()).map(r=>r.url)))).flat()}")
    assert any(k.endswith('/visual-layout.mjs') for k in keys) and any(k.endswith('/visual-ui.mjs') for k in keys) and any(k.endswith('/archive-visual.mjs') for k in keys)
    assert any(k.endswith('/timeline.mjs') for k in keys) and any(k.endswith('/timeline-ui.mjs') for k in keys) and any(k.endswith('/catalogue-service.mjs') for k in keys)
+   assert all(any(k.endswith('/'+name) for k in keys) for name in ('treemap-preview.mjs','preview-demo-landscape.svg','preview-demo-portrait.svg','preview-demo-document.svg'))
    assert keys and not any('catalogues/' in k or k.endswith('.zip') or k.endswith('.sqlite') for k in keys)
    assert not any('catalogue.sqlite.zip' in r or '/releases/assets/' in r for r in requests)
    assert json.loads(page.locator('#installation').text_content())['downloadedBytes']==0

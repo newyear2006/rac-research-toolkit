@@ -45,3 +45,6 @@ body{background:Canvas;color:CanvasText}header,main,footer{max-width:1180px}head
 .discovery-actions details{max-width:100%}
 .discovery-actions details a{display:block;width:fit-content}
 @media(max-width:600px){.discovery-actions .source-primary{width:100%;text-align:center;min-height:44px}}
+
+/* Synthetic preview does not intercept pointer events or change tile geometry. */
+#archiveChart rect[data-demo-preview]{paint-order:fill stroke}#archiveChart [data-demo-defs]{pointer-events:none}.archive-preview-toggle{margin-top:.75rem}#archivePreviewStatus{font-size:.88rem;margin:.25rem 0;overflow-wrap:anywhere}

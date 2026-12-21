@@ -1,3 +1,4 @@
+import {createTreemapPreview} from './treemap-preview.mjs';
 import {digitalMode,setDigitalMode,setupDigitalSelect} from './digital-filter-ui.mjs';
 import {appendDiscoveryActions} from './media-links.mjs';
 import {appendMediaActions} from './media-links.mjs';
@@ -10,6 +11,7 @@ export function createArchiveVisual(rpc,act,showDetail){
  const chart=$('archiveChart'),picker=$('archiveNode'),status=$('archiveStatus'),detail=$('archiveDetail');
  let path=[],rows=[],byId=new Map(),colorById=new Map(),total=0,mode='treemap',selected=null,loaded=false,generation=0,digitalOnly='any',current=null;
  const weight=$('archiveWeight'),weightInfo=$('archiveWeightInfo');
+ const preview=createTreemapPreview(chart,$('archivePreview'),$('archivePreviewStatus'));
  const toggle=$('archiveDigitalOnly'),openDetail=$('archiveOpenDetail'),currentInfo=$('archiveCurrentDigital');
  const disabled=()=>$('archiveControls').disabled;
  const evidence=n=>{const d=n.digital_evidence;const snapshot=n.discovery_counts?` · ${count(n.discovery_counts.online)} Online-Nachweise` : '';return ( d?.linked_descriptions?`${count(d.linked_descriptions)} mit Digitalisat-Verweis · ${count(d.mets_objects)} METS-Objekte${d.own_mets||d.own_dimes?' · eigener Verweis':''}`:'Keine historischen Katalogverweise')+snapshot;};
@@ -32,19 +34,20 @@ export function createArchiveVisual(rpc,act,showDetail){
   e.onpointerenter=()=>{if(!disabled())describe(byId.get(n.id));};e.onpointerleave=()=>describe(selected);
   e.onclick=()=>{if(!disabled()){select(n.id);openSelected();}};
   e.onkeydown=ev=>{if(!disabled()&&['Enter',' '].includes(ev.key)){ev.preventDefault();select(n.id);openSelected();}};
+  return e;
  }
  function draw(){
   const weighted=archiveWeights(rows,weight.value),sum=weighted.reduce((s,n)=>s+n.value,0);
-  chart.replaceChildren();chart.toggleAttribute('hidden',!weighted.length);
+  preview.cancel();chart.replaceChildren();chart.toggleAttribute('hidden',!weighted.length);const previewTiles=[];
   weightInfo.textContent=rows.length===weighted.length?'':`${count(rows.length-weighted.length)} Einträge ohne positives Gewicht sind weiterhin über das Auswahlfeld erreichbar.${!weighted.length&&rows.length?' Für ein Diagramm eine andere Gewichtung wählen.':''}`;$('archiveTreemap').setAttribute('aria-pressed',String(mode==='treemap'));$('archiveSunburst').setAttribute('aria-pressed',String(mode==='sunburst'));
   $('archiveTreemap').disabled=!rows.length;$('archiveSunburst').disabled=!rows.length;
-  if(mode==='treemap')partition(weighted,0,0,800,420).forEach(({node:n,x,y,w,h},i)=>{shape(n,'rect',{x,y,width:w,height:h},i);const text=treemapLabel(n.title||n.aid,w,h);if(text){const t=svg('text',{x:x+5,y:y+18});t.textContent=text;chart.append(t);}});
+  if(mode==='treemap')partition(weighted,0,0,800,420).forEach(({node:n,x,y,w,h},i)=>{const tile=shape(n,'rect',{x,y,width:w,height:h},i);const text=treemapLabel(n.title||n.aid,w,h);let caption=null;if(text){caption=svg('text',{x:x+5,y:y+18});caption.textContent=text;chart.append(caption);}previewTiles.push({id:n.id,x,y,w,h,shape:tile,color:tile.getAttribute('fill'),caption,originalLabel:text,title:n.title||n.aid});});
   else{let a=-Math.PI/2;weighted.forEach((n,i)=>{const b=i===weighted.length-1?3*Math.PI/2:a+2*Math.PI*n.value/sum;shape(n,'path',{d:annulus(a,b,52,196),style:sectorStyle(a,b,52)},i);a=b;});}
-  select(selected?.id);
+  select(selected?.id);preview.setTiles(previewTiles,mode);
  }
  function breadcrumbs(){const out=$('archivePath');out.replaceChildren();for(const [i,n] of [{title:'Archiv-Root'},...path].entries()){const b=document.createElement('button');b.type='button';b.textContent=n.title||n.aid;b.disabled=i===path.length;if(b.disabled)b.setAttribute('aria-current','location');b.onclick=()=>navigate(path.slice(0,i));out.append(b);}}
- function reset(){$('archiveDiagramControls').hidden=false;generation++;digitalOnly='any';weight.value='descriptions';toggle.checked=false;current=null;openDetail.disabled=true;currentInfo.replaceChildren();delete currentInfo.dataset.linked;delete currentInfo.dataset.discoveryMatches;delete currentInfo.dataset.mets;delete currentInfo.dataset.ms;delete currentInfo.dataset.indexMs;path=[];rows=[];byId=new Map();colorById=new Map();total=0;selected=null;loaded=false;picker.replaceChildren(new Option('Eintrag wählen …',''));status.textContent='Katalog öffnen, um das Archiv zu erkunden.';breadcrumbs();draw();$('archiveRoot').disabled=true;picker.disabled=true;}
- async function load(next,requested=digitalOnly){const token=++generation;status.textContent='Archivhierarchie wird geladen …';try{
+ function reset(){$('archivePreview').checked=false;$('archiveDiagramControls').hidden=false;generation++;digitalOnly='any';weight.value='descriptions';toggle.checked=false;current=null;openDetail.disabled=true;currentInfo.replaceChildren();delete currentInfo.dataset.linked;delete currentInfo.dataset.discoveryMatches;delete currentInfo.dataset.mets;delete currentInfo.dataset.ms;delete currentInfo.dataset.indexMs;path=[];rows=[];byId=new Map();colorById=new Map();total=0;selected=null;loaded=false;picker.replaceChildren(new Option('Eintrag wählen …',''));status.textContent='Katalog öffnen, um das Archiv zu erkunden.';breadcrumbs();draw();$('archiveRoot').disabled=true;picker.disabled=true;}
+ async function load(next,requested=digitalOnly){const token=++generation;preview.cancel();status.textContent='Archivhierarchie wird geladen …';try{
   const started=performance.now();let r=await rpc('explore','hierarchy',next.at(-1)?.id??null,requested==='any'?false:requested==='only'?true:requested);let relocated=false;
   if(requested!=='any'&&r.current&&!(requested==='only'?r.current.digital_evidence.linked_descriptions:r.current.discovery_counts?.[requested])){next=[];r=await rpc('explore','hierarchy',null,requested==='only'?true:requested);relocated=true;}
   if(token!==generation)return;path=next;rows=r.children;byId=new Map(rows.map(n=>[n.id,n]));colorById=new Map(rows.map((n,i)=>[n.id,colors[i%colors.length]]));total=r.total;selected=null;loaded=true;digitalOnly=requested;setDigitalMode('archiveDigitalOnly',requested);current=r.current;

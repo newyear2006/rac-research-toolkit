@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220" viewBox="0 0 320 220">
+ <rect width="320" height="220" fill="#8b7b68"/><rect x="63" y="14" width="194" height="192" rx="3" fill="#eee0c2"/>
+ <path d="M87 52h146M87 66h110M87 90h146M87 104h146M87 118h123M87 142h146M87 156h80" stroke="#77634a" stroke-width="5"/>
+ <text x="160" y="193" text-anchor="middle" fill="#40392e" font-family="sans-serif" font-size="24" font-weight="bold">TESTBILD</text>
+</svg>

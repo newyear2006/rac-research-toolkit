@@ -1,6 +1,6 @@
 # RAC Research Toolkit — roadmap
 
-**Status: 2026-12-20.** [Start researching](https://newyear2006.github.io/rac-research-toolkit/) · [README](README.md) · [Current checkpoint](docs/development-handoff-2026-12-20.md) · [Earlier evidence](docs/validation-2026-12-19.md) · [Workflows](WORKFLOWS.md)
+**Status: 2026-12-21.** [Start researching](https://newyear2006.github.io/rac-research-toolkit/) · [README](README.md) · [Current checkpoint](docs/development-handoff-2026-12-20.md) · [Earlier evidence](docs/validation-2026-12-19.md) · [Workflows](WORKFLOWS.md)
 
 ✅ Validated in stated scope · 🟢 Published / operational · 🟡 Implemented, verification open · 🔴 Blocked · 🎯 Next · ⬜ Planned · ⏸ Paused
 
@@ -15,7 +15,7 @@
 | v0.3.1a–c | 🟡 a accepted; b deployed and usable, display refinement pending | Visual Archive Explorer: browse instead of requiring a search term |
 | v0.3.2 | 🟡 Schema 2 published, date search deployed, V1→V2 switch accepted; timeline deployed; basic UX positive, minor issues open | Historical Date Explorer: precise date filters, event-centred research and interactive timeline |
 | v0.3.3a–f | ✅ Latest browser gate passed (f.3c); practical multi-tab and selected media access confirmed | Global search, statistics, visual research, deep links, fast startup, shared catalogue service, online discovery and direct media access |
-| v0.3.3g | 🎯 g.1 inventory complete; g.1a offline inspector supplied; g.2 next | Historical image Treemap with synthetic tests first; persistent cache later; external media pause remains |
+| v0.3.3g | 🟡 g.2 synthetic preview implemented; CI and deployment open | Optional synthetic image layer; g.1/g.1a complete; persistent media cache later; external media pause remains |
 | v0.4.0 | ⬜ Planned after historical image Treemap | Resolve historical archive citations |
 | v0.4.1 | ⬜ Planned | Prepare digitization requests |
 | v0.5.0 | ⬜ Planned | Historical source discovery |
@@ -180,3 +180,6 @@ Retain Playwright as the browser automation framework. Add success screenshots a
 - v0.3.3f.3c browser evidence run 50674943552 (build 3ff1961): Chromium full and fixture, Firefox fixture passed; 30 screenshots, unchanged register counts, offline and multi-tab behavior. Public final deployment and external media access are separate. v0.3.3g.1: [offline IIIF thumbnail candidate inventory](docs/thumbnail-inventory.md), pinned EAD/METS and online register, structured photo evidence vs title/ancestor hints, distinct ancestor coverage and literal image references. Implemented; full CI inventory pending. v0.3.3g.2: asynchronous historical image Treemap with synthetic-image tests first; v0.3.3g.3: optional persistent quota-aware media cache. Live image/manifest retrieval stays paused until access conditions are resolved; no guessed service IDs, image mirroring or automatic requests. Citation Resolver, OCR/HTR and cross-archive adapters follow.
 
 - v0.3.3g.1 full inventory run `50683010359`: 276 candidate nodes (1 saved genre observation, 42 own-title hints, 233 ancestor hints), 0 confirmed thumbnail URLs; 1,250 EAD and 23,106 METS files verified. v0.3.3g.1a standalone offline inspector applied by maintainer; optional manual diagnostic only, no deployment. Next v0.3.3g.2: local synthetic-image prototype; keep live media pause in force. See [current checkpoint](docs/development-handoff-2026-12-20.md).
+
+- 2026-12-21: v0.3.3g.2 [synthetic image Treemap](docs/thumbnail-inventory.md#v033g2--synthetic-image-treemap) implemented, with 300 ms dwell, visible CSS-pixel size thresholds, bounded queue, cancellation and session reuse. 67 core Node tests (8 new) and 27 exact-version SQLite-WASM tests passed locally; 5 shell tests passed. Simulated Chromium hierarchy and local response boundary exercised desktop/mobile rendering, switching and drill-down. Actual PWA/OPFS browser CI, offline restart, multi-tab integration and deployment remain open. No new catalogue or media traffic; no real images.
+- Licensing build `0b45f2f` passed Chromium full/fixture and Firefox fixture in run `50691445100`; public Pages check confirmed that commit. OpenTimestamps checkpoint run `50691290419` and upgrade run `50747309815` produced a preserved original and upgraded proof with three Bitcoin attestations; maintainer confirmed archival after hash-gated log LF repair. Independent blockchain verification remains open; it does not block development.

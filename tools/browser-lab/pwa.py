@@ -5,6 +5,7 @@ from pathlib import Path
 
 FILES = ('index.html','style.css','manifest.webmanifest','icon-192.png','icon-512.png',
          'LICENSE','LICENSING.md','COPYRIGHT.md','THIRD-PARTY-NOTICES.md','CONTRIBUTING.md','LICENSES/CC0-1.0.txt',
+         'preview-demo-landscape.svg','preview-demo-portrait.svg','preview-demo-document.svg',
          'build-info.json','catalogue-manifest.json','catalogue-history.json','catalogue-mirror.json',
          'vendor/sqlite/dist/index.mjs','vendor/sqlite/dist/sqlite3.wasm',
          'vendor/sqlite/dist/sqlite3-opfs-async-proxy.js','vendor/hash/dist/index.esm.js')
