@@ -1,3 +1,4 @@
 *.json -text
 *.ots -text
 *.txt -text
+*.log -text

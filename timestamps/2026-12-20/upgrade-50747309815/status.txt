@@ -1,0 +1,2 @@
+Bitcoin attestation present; independent verification NOT performed.
+Upgrade exit code: 0
