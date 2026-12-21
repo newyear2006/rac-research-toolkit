@@ -1,3 +1,4 @@
+import {createPhotoPilot} from './photo-pilot.mjs';
 import {createTreemapPreview} from './treemap-preview.mjs';
 import {digitalMode,setDigitalMode,setupDigitalSelect} from './digital-filter-ui.mjs';
 import {appendDiscoveryActions} from './media-links.mjs';
@@ -7,11 +8,12 @@ const $=id=>document.getElementById(id);
 const colors=['#267568','#426f9d','#9a602b','#82568c','#587a40','#a04f57','#517987','#77663d'];
 const count=n=>n.toLocaleString('de-DE');
 const svg=(tag,attrs)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));return e;};
-export function createArchiveVisual(rpc,act,showDetail){
+export function createArchiveVisual(rpc,act,showDetail,getVersion=()=>null){
  const chart=$('archiveChart'),picker=$('archiveNode'),status=$('archiveStatus'),detail=$('archiveDetail');
  let path=[],rows=[],byId=new Map(),colorById=new Map(),total=0,mode='treemap',selected=null,loaded=false,generation=0,digitalOnly='any',current=null;
  const weight=$('archiveWeight'),weightInfo=$('archiveWeightInfo');
- const preview=createTreemapPreview(chart,$('archivePreview'),$('archivePreviewStatus'));
+ let preview;const pilot=createPhotoPilot({rpc,getVersion,onChange:()=>preview?.refresh(),onNavigate:next=>{mode='treemap';return act('archive-visual',()=>load(next,'online'));}});
+ preview=createTreemapPreview(chart,$('archivePreview'),$('archivePreviewStatus'),pilot);
  const toggle=$('archiveDigitalOnly'),openDetail=$('archiveOpenDetail'),currentInfo=$('archiveCurrentDigital');
  const disabled=()=>$('archiveControls').disabled;
  const evidence=n=>{const d=n.digital_evidence;const snapshot=n.discovery_counts?` · ${count(n.discovery_counts.online)} Online-Nachweise` : '';return ( d?.linked_descriptions?`${count(d.linked_descriptions)} mit Digitalisat-Verweis · ${count(d.mets_objects)} METS-Objekte${d.own_mets||d.own_dimes?' · eigener Verweis':''}`:'Keine historischen Katalogverweise')+snapshot;};
@@ -41,12 +43,12 @@ export function createArchiveVisual(rpc,act,showDetail){
   preview.cancel();chart.replaceChildren();chart.toggleAttribute('hidden',!weighted.length);const previewTiles=[];
   weightInfo.textContent=rows.length===weighted.length?'':`${count(rows.length-weighted.length)} Einträge ohne positives Gewicht sind weiterhin über das Auswahlfeld erreichbar.${!weighted.length&&rows.length?' Für ein Diagramm eine andere Gewichtung wählen.':''}`;$('archiveTreemap').setAttribute('aria-pressed',String(mode==='treemap'));$('archiveSunburst').setAttribute('aria-pressed',String(mode==='sunburst'));
   $('archiveTreemap').disabled=!rows.length;$('archiveSunburst').disabled=!rows.length;
-  if(mode==='treemap')partition(weighted,0,0,800,420).forEach(({node:n,x,y,w,h},i)=>{const tile=shape(n,'rect',{x,y,width:w,height:h},i);const text=treemapLabel(n.title||n.aid,w,h);let caption=null;if(text){caption=svg('text',{x:x+5,y:y+18});caption.textContent=text;chart.append(caption);}previewTiles.push({id:n.id,x,y,w,h,shape:tile,color:tile.getAttribute('fill'),caption,originalLabel:text,title:n.title||n.aid});});
+  if(mode==='treemap')partition(weighted,0,0,800,420).forEach(({node:n,x,y,w,h},i)=>{const tile=shape(n,'rect',{x,y,width:w,height:h},i);const text=treemapLabel(n.title||n.aid,w,h);let caption=null;if(text){caption=svg('text',{x:x+5,y:y+18});caption.textContent=text;chart.append(caption);}previewTiles.push({id:n.id,aid:n.aid,x,y,w,h,shape:tile,color:tile.getAttribute('fill'),caption,originalLabel:text,title:n.title||n.aid});});
   else{let a=-Math.PI/2;weighted.forEach((n,i)=>{const b=i===weighted.length-1?3*Math.PI/2:a+2*Math.PI*n.value/sum;shape(n,'path',{d:annulus(a,b,52,196),style:sectorStyle(a,b,52)},i);a=b;});}
   select(selected?.id);preview.setTiles(previewTiles,mode);
  }
  function breadcrumbs(){const out=$('archivePath');out.replaceChildren();for(const [i,n] of [{title:'Archiv-Root'},...path].entries()){const b=document.createElement('button');b.type='button';b.textContent=n.title||n.aid;b.disabled=i===path.length;if(b.disabled)b.setAttribute('aria-current','location');b.onclick=()=>navigate(path.slice(0,i));out.append(b);}}
- function reset(){$('archivePreview').checked=false;$('archiveDiagramControls').hidden=false;generation++;digitalOnly='any';weight.value='descriptions';toggle.checked=false;current=null;openDetail.disabled=true;currentInfo.replaceChildren();delete currentInfo.dataset.linked;delete currentInfo.dataset.discoveryMatches;delete currentInfo.dataset.mets;delete currentInfo.dataset.ms;delete currentInfo.dataset.indexMs;path=[];rows=[];byId=new Map();colorById=new Map();total=0;selected=null;loaded=false;picker.replaceChildren(new Option('Eintrag wählen …',''));status.textContent='Katalog öffnen, um das Archiv zu erkunden.';breadcrumbs();draw();$('archiveRoot').disabled=true;picker.disabled=true;}
+ function reset(){pilot.reset();$('archivePreview').checked=false;$('archiveDiagramControls').hidden=false;generation++;digitalOnly='any';weight.value='descriptions';toggle.checked=false;current=null;openDetail.disabled=true;currentInfo.replaceChildren();delete currentInfo.dataset.linked;delete currentInfo.dataset.discoveryMatches;delete currentInfo.dataset.mets;delete currentInfo.dataset.ms;delete currentInfo.dataset.indexMs;path=[];rows=[];byId=new Map();colorById=new Map();total=0;selected=null;loaded=false;picker.replaceChildren(new Option('Eintrag wählen …',''));status.textContent='Katalog öffnen, um das Archiv zu erkunden.';breadcrumbs();draw();$('archiveRoot').disabled=true;picker.disabled=true;}
  async function load(next,requested=digitalOnly){const token=++generation;preview.cancel();status.textContent='Archivhierarchie wird geladen …';try{
   const started=performance.now();let r=await rpc('explore','hierarchy',next.at(-1)?.id??null,requested==='any'?false:requested==='only'?true:requested);let relocated=false;
   if(requested!=='any'&&r.current&&!(requested==='only'?r.current.digital_evidence.linked_descriptions:r.current.discovery_counts?.[requested])){next=[];r=await rpc('explore','hierarchy',null,requested==='only'?true:requested);relocated=true;}
@@ -71,7 +73,7 @@ export function createArchiveVisual(rpc,act,showDetail){
  $('archiveTreemap').onclick=()=>{mode='treemap';draw();};$('archiveSunburst').onclick=()=>{mode='sunburst';draw();};$('archiveRoot').onclick=()=>navigate([]);picker.onchange=()=>select(Number(picker.value));$('archiveOpen').onclick=openSelected;
  // A failed automatic load can be retried through the navigation link.
  $('visualNav').addEventListener('click',()=>{if(!loaded&&!disabled())navigate([]);});
- reset();return {reset,defer(){status.textContent='Archivhierarchie bei Bedarf laden.';$('archiveRoot').disabled=false;},start:()=>{reset();return load([]);},
+ reset();return {refreshPilot:pilot.report,reset,defer(){status.textContent='Archivhierarchie bei Bedarf laden.';$('archiveRoot').disabled=false;},start:()=>{reset();return load([]);},
  async restore(p){mode=p.chart||'treemap';weight.value=p.weight||'descriptions';const next=p.node||p.aid||p.component||p.uri?await rpc('explore','resolveArchive',p):[];if(!await load(next,p.digital||'any'))throw Error('Archivpfad nicht verfügbar');if(next.length&&path.at(-1)?.id!==next.at(-1).id)throw Error('Archivpfad hat keine bekannten Digitalisat-Verweise');},
  state(){const n=path.at(-1);return {view:'visual',chart:mode,weight:weight.value,digital:digitalOnly,...(n?{node:n.id,aid:n.aid,component:n.component_id,uri:n.aspace_uri}: {})};}};
 }

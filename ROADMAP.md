@@ -15,7 +15,7 @@
 | v0.3.1a–c | 🟡 a accepted; b deployed and usable, display refinement pending | Visual Archive Explorer: browse instead of requiring a search term |
 | v0.3.2 | 🟡 Schema 2 published, date search deployed, V1→V2 switch accepted; timeline deployed; basic UX positive, minor issues open | Historical Date Explorer: precise date filters, event-centred research and interactive timeline |
 | v0.3.3a–f | ✅ Latest browser gate passed (f.3c); practical multi-tab and selected media access confirmed | Global search, statistics, visual research, deep links, fast startup, shared catalogue service, online discovery and direct media access |
-| v0.3.3g | 🟡 g.2 synthetic preview implemented; CI and deployment open | Optional synthetic image layer; g.1/g.1a complete; persistent media cache later; external media pause remains |
+| v0.3.3g | 🟡 g.2 browser tests passed; g.2a local photo pilot implemented, CI open | Optional synthetic/local photo layer; g.1/g.1a complete; real IIIF address evidence and persistent cache later; external media pause remains |
 | v0.4.0 | ⬜ Planned after historical image Treemap | Resolve historical archive citations |
 | v0.4.1 | ⬜ Planned | Prepare digitization requests |
 | v0.5.0 | ⬜ Planned | Historical source discovery |
@@ -183,3 +183,5 @@ Retain Playwright as the browser automation framework. Add success screenshots a
 
 - 2026-12-21: v0.3.3g.2 [synthetic image Treemap](docs/thumbnail-inventory.md#v033g2--synthetic-image-treemap) implemented, with 300 ms dwell, visible CSS-pixel size thresholds, bounded queue, cancellation and session reuse. 67 core Node tests (8 new) and 27 exact-version SQLite-WASM tests passed locally; 5 shell tests passed. Simulated Chromium hierarchy and local response boundary exercised desktop/mobile rendering, switching and drill-down. Actual PWA/OPFS browser CI, offline restart, multi-tab integration and deployment remain open. No new catalogue or media traffic; no real images.
 - Licensing build `0b45f2f` passed Chromium full/fixture and Firefox fixture in run `50691445100`; public Pages check confirmed that commit. OpenTimestamps checkpoint run `50691290419` and upgrade run `50747309815` produced a preserved original and upgraded proof with three Bitcoin attestations; maintainer confirmed archival after hash-gated log LF repair. Independent blockchain verification remains open; it does not block development.
+
+- 2026-12-21: g.2 run `50753953827` (build `ddc1782`) full/fixture Chromium and fixture Firefox passed. g.2a [local photo pilot](docs/thumbnail-inventory.md#v033g2a--local-photo-pilot-fa003-2026-12-21) implemented for five exact FA003 portrait candidates, no historical image bytes or external URLs obtained. 71 core tests, 5 shell tests and simulated Chromium DOM passed locally. Actual g.2a CI and deployment open; prior access pause unchanged.

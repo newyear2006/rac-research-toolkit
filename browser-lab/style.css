@@ -48,3 +48,5 @@ body{background:Canvas;color:CanvasText}header,main,footer{max-width:1180px}head
 
 /* Synthetic preview does not intercept pointer events or change tile geometry. */
 #archiveChart rect[data-demo-preview]{paint-order:fill stroke}#archiveChart [data-demo-defs]{pointer-events:none}.archive-preview-toggle{margin-top:.75rem}#archivePreviewStatus{font-size:.88rem;margin:.25rem 0;overflow-wrap:anywhere}
+
+#archiveChart rect[data-pilot-preview]{paint-order:fill stroke}#archivePhotoPilot{margin:.5rem 0;padding:.6rem;border:1px solid currentColor;border-radius:.4rem}#archivePhotoPilot[hidden]{display:none}#archivePhotoPilot summary{cursor:pointer}#pilotSources{overflow-wrap:anywhere}

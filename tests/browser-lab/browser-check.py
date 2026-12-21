@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Actual browser smoke on synthetic SQLite (never deploy fixture), optional full immutable release."""
-import argparse, contextlib, traceback, hashlib, http.server, json, re, shutil, sqlite3, tempfile, threading, time, urllib.request, urllib.parse, zipfile
+import argparse, base64, contextlib, traceback, hashlib, http.server, json, re, shutil, sqlite3, tempfile, threading, time, urllib.request, urllib.parse, zipfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from wait_conditions import wait_expression
@@ -183,6 +183,32 @@ def check_treemap_preview(page,ev):
   ev.log('treemap-preview-passed',offline=page.evaluate('!navigator.onLine'),geometryUnchanged=True,cacheReuse=True,externalMediaRequests=0)
  finally:page.remove_listener('request',listener)
 
+def check_photo_pilot(page,ev,full):
+ ev.stage='local-photo-pilot'
+ panel=page.locator('#archivePhotoPilot')
+ if not full:
+  assert panel.is_hidden(), 'Pilot must not accept fixture or other catalogue identities'
+  return
+ assert panel.is_visible()
+ panel.locator('summary').click()
+ # Artificial raster bytes, not a photograph; never request or persist original images.
+ png=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAGUlEQVR4nGNcfvw6AymAiSTVoxpGNQwpDQAjDwJlhKgEQwAAAABJRU5ErkJggg==')
+ requests=[];listener=lambda r:requests.append(r.url);page.on('request',listener)
+ try:
+  for i,node in enumerate(['2986','2994','2998','3019','3020'],1):
+   page.locator('#pilotPhoto').select_option(node)
+   page.locator('#pilotFile').set_input_files({'name':'synthetic-test.png','mimeType':'image/png','buffer':png})
+   page.locator('#pilotConsent').check();page.locator('#pilotAdd').click()
+   page.wait_for_function("n=>document.querySelector('#pilotStatus').textContent.startsWith(n+' lokale Foto-Zuordnungen') && !document.querySelector('#pilotAdd').disabled",arg=i)
+   assert page.locator('#pilotSources li').count()==i
+  page.locator('#pilotClear').click();assert page.locator('#pilotSources li').count()==0
+  assert page.locator('#archiveChart [data-pilot-preview]').count()==0 and not page.locator('#pilotMode').is_checked()
+  assert not any('rockarch.org' in u for u in requests),requests
+  ev.log('local-photo-pilot-passed',identities=5,syntheticRasterOnly=True,externalMediaRequests=0)
+ finally:
+  page.remove_listener('request',listener)
+  if panel.evaluate('(e)=>e.open'):panel.locator('summary').click()
+
 def check_archive_root(page,ev,full):
  ev.stage='archive-root'
  page.locator('#visualNav').click()
@@ -192,6 +218,8 @@ def check_archive_root(page,ev,full):
  assert page.locator('#archiveChart [data-archive-id]').count()==expected
  assert ('683.644' if full else '4 Katalogbeschreibungen') in page.locator('#archiveStatus').inner_text()
  if not full:check_treemap_preview(page,ev)
+ check_photo_pilot(page,ev,full)
+ ev.stage='archive-root'
  # Use the known fixture resource or the largest complete-catalogue resource.
  first=page.locator('#archiveChart [data-archive-id]').first
  key=first.get_attribute('data-archive-id')

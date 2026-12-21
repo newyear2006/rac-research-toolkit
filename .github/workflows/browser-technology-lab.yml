@@ -56,7 +56,7 @@ jobs:
       - name: Static and core tests
         run: |
           for f in browser-lab/*.mjs; do node --check "$f"; done
-          node --test tests/browser-lab/test-core.mjs tests/browser-lab/test-versions.mjs tests/browser-lab/test-explorer-table.mjs tests/browser-lab/test-pwa-worker.mjs tests/browser-lab/test-visual-layout.mjs tests/browser-lab/test-timeline.mjs tests/browser-lab/test-catalogue-service.mjs tests/browser-lab/test-treemap-preview.mjs
+          node --test tests/browser-lab/test-core.mjs tests/browser-lab/test-versions.mjs tests/browser-lab/test-explorer-table.mjs tests/browser-lab/test-pwa-worker.mjs tests/browser-lab/test-visual-layout.mjs tests/browser-lab/test-timeline.mjs tests/browser-lab/test-catalogue-service.mjs tests/browser-lab/test-treemap-preview.mjs tests/browser-lab/test-photo-pilot.mjs
           python tests/browser-lab/test_mirror.py
           python tests/browser-lab/test_wait_conditions.py
           python tests/browser-lab/test_check_live_build.py
